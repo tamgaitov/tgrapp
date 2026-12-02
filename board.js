@@ -140,8 +140,8 @@
   .bd-donep .hd .sp { flex: 1; }
   .bd-donep .x { border: 0; background: none; color: var(--text-dim); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 18px; line-height: 1; }
   .bd-donep .x:hover { background: rgba(127,127,127,.15); }
-  .bd-donep .ls { overflow-y: auto; padding: 4px 8px 10px; -webkit-overflow-scrolling: touch; }
-  .bd-donep .dg { position: sticky; top: 0; background: var(--bg); padding: 10px 6px 5px; font-size: 11.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .03em; }
+  .bd-donep .ls { overflow-y: auto; padding: 0 8px 10px; -webkit-overflow-scrolling: touch; }
+  .bd-donep .dg { position: sticky; top: 0; z-index: 1; background: var(--bg); margin: 0 -8px; padding: 10px 14px 5px; box-shadow: 0 1px 0 var(--border); font-size: 11.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .03em; }
   .bd-donep .it { display: flex; gap: 9px; align-items: flex-start; padding: 7px 6px; border-radius: 9px; font-size: 13.5px; line-height: 1.35; }
   .bd-donep .it:hover { background: var(--bg-elevated); }
   .bd-donep .it .bd-check { width: 17px; height: 17px; flex-shrink: 0; border-radius: 6px; background: #33c27a; border: 1.6px solid #33c27a; margin-top: 1px;
