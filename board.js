@@ -132,6 +132,25 @@
   .bd-dch .n { margin-left: auto; font-weight: 600; font-size: 11px; opacity: .7; }
   .bd-daily .bd-card { position: relative; width: 220px; cursor: grab; }
   .bd-daily .bd-card.dragging { z-index: 20; cursor: grabbing; }
+  .bd-bar .bd-dcount { font-size: 11px; font-weight: 700; opacity: .75; }
+  .bd-donep { position: fixed; z-index: 1000; width: 340px; max-width: calc(100vw - 24px); max-height: min(60vh, 520px); display: flex; flex-direction: column;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.28); color: var(--text); overflow: hidden; }
+  .bd-donep .hd { display: flex; align-items: center; gap: 8px; padding: 12px 10px 10px 14px; border-bottom: 1px solid var(--border); font-weight: 700; font-size: 14.5px; }
+  .bd-donep .hd .ct { font-weight: 600; font-size: 12px; color: var(--text-dim); }
+  .bd-donep .hd .sp { flex: 1; }
+  .bd-donep .x { border: 0; background: none; color: var(--text-dim); width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 18px; line-height: 1; }
+  .bd-donep .x:hover { background: rgba(127,127,127,.15); }
+  .bd-donep .ls { overflow-y: auto; padding: 4px 8px 10px; -webkit-overflow-scrolling: touch; }
+  .bd-donep .dg { position: sticky; top: 0; background: var(--bg); padding: 10px 6px 5px; font-size: 11.5px; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: .03em; }
+  .bd-donep .it { display: flex; gap: 9px; align-items: flex-start; padding: 7px 6px; border-radius: 9px; font-size: 13.5px; line-height: 1.35; }
+  .bd-donep .it:hover { background: var(--bg-elevated); }
+  .bd-donep .it .bd-check { width: 17px; height: 17px; flex-shrink: 0; border-radius: 6px; background: #33c27a; border: 1.6px solid #33c27a; margin-top: 1px;
+    display: flex; align-items: center; justify-content: center; color: #fff; cursor: pointer; }
+  .bd-donep .it .bd-check svg { width: 11px; height: 11px; }
+  .bd-donep .it .tx { flex: 1; min-width: 0; word-break: break-word; color: var(--text-dim); text-decoration: line-through; }
+  .bd-donep .it .fo { font-size: 11px; color: var(--text-dim); opacity: .8; margin-top: 2px; text-decoration: none; display: block; }
+  .bd-donep .it .tm { font-size: 11px; color: var(--text-dim); opacity: .7; flex-shrink: 0; margin-top: 2px; }
+  .bd-donep .em { padding: 26px 10px; text-align: center; color: var(--text-dim); font-size: 13px; }
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -152,7 +171,6 @@
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
   const modes = lsGet('tgr_board_modes', {});
   const cams = lsGet('tgr_board_cams', {});
-  let showDone = lsGet('tgr_board_showdone', false);
   const isBoard = fid => fid && modes[fid] === 'board';
   const fbState = { id: lsGet('tgr_fb_last', null) };
 
@@ -335,6 +353,77 @@
     return allTasks.filter(t => ids.has(norm(t.folderId))).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   }
   const recentDone = new Set();
+
+  // ----- completed tasks: kept off the canvas, listed in a small popup grouped by completion day -----
+  let donePanel = null, doneBtn = null;
+  const CHK = '<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.5L13 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const doneList = scope => (scope || scopeTasks()).filter(t => t.done);
+  function updateDoneBtn(scope) {
+    if (!doneBtn || !CTX) return;
+    const n = doneList(scope).length;
+    doneBtn.querySelector('.bd-dcount').textContent = n ? String(n) : '';
+    doneBtn.classList.toggle('on', !!donePanel);
+  }
+  function dayLabel(ts) {
+    if (!ts) return 'Earlier';
+    const d = new Date(ts), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const d0 = new Date(d); d0.setHours(0, 0, 0, 0);
+    const diff = Math.round((t0 - d0) / 864e5);
+    if (diff === 0) return 'Today';
+    if (diff === 1) return 'Yesterday';
+    return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: d.getFullYear() === t0.getFullYear() ? undefined : 'numeric' });
+  }
+  function placeDonePanel() {
+    if (!donePanel) return;
+    const r = (doneBtn && doneBtn.isConnected ? doneBtn : board).getBoundingClientRect(), pw = donePanel.offsetWidth, ph = donePanel.offsetHeight;
+    const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left + r.width / 2 - pw / 2));
+    const top = Math.max(12, r.top - ph - 10);
+    donePanel.style.left = left + 'px'; donePanel.style.top = top + 'px';
+  }
+  function renderDonePanel() {
+    if (!donePanel) return;
+    if (!CTX || !isFolderCtx() || !board.isConnected || !board.offsetParent) { closeDonePanel(); return; }
+    const list = doneList().sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
+    const sig = list.map(t => t.id + ':' + t.completedAt + ':' + t.text).join('|');
+    if (donePanel._sig === sig) { placeDonePanel(); return; }
+    donePanel._sig = sig;
+    donePanel.querySelector('.ct').textContent = list.length;
+    const ls = donePanel.querySelector('.ls'); ls.innerHTML = '';
+    if (!list.length) { ls.innerHTML = '<div class="em">No completed tasks yet</div>'; placeDonePanel(); return; }
+    let cur = null;
+    list.forEach(t => {
+      const g = dayLabel(t.completedAt);
+      if (g !== cur) { cur = g; const h = document.createElement('div'); h.className = 'dg'; h.textContent = g; ls.appendChild(h); }
+      const it = document.createElement('div'); it.className = 'it';
+      const f = norm(t.folderId) !== CTX ? allFolders.find(x => x.id === norm(t.folderId)) : null;
+      const tm = t.completedAt ? new Date(t.completedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+      it.innerHTML = '<div class="bd-check" title="Mark as not done">' + CHK + '</div><div class="tx"></div><div class="tm">' + tm + '</div>';
+      it.querySelector('.tx').textContent = t.text;
+      if (f) { const s = document.createElement('span'); s.className = 'fo'; s.textContent = f.name; it.querySelector('.tx').appendChild(s); }
+      it.querySelector('.bd-check').addEventListener('click', e => { e.stopPropagation(); toggleTask(t); });
+      ls.appendChild(it);
+    });
+    placeDonePanel();
+  }
+  function closeDonePanel() {
+    if (!donePanel) return;
+    donePanel.remove(); donePanel = null;
+    document.removeEventListener('pointerdown', onDoneOutside, true);
+    updateDoneBtn();
+  }
+  function onDoneOutside(e) { if (donePanel && !donePanel.contains(e.target) && !(doneBtn && doneBtn.contains(e.target))) closeDonePanel(); }
+  function toggleDonePanel() {
+    if (donePanel) { closeDonePanel(); return; }
+    donePanel = document.createElement('div'); donePanel.className = 'bd-donep';
+    donePanel.innerHTML = '<div class="hd">Completed <span class="ct"></span><span class="sp"></span><button class="x" title="Close">&times;</button></div><div class="ls"></div>';
+    donePanel.querySelector('.x').addEventListener('click', closeDonePanel);
+    ['pointerdown', 'wheel', 'keydown'].forEach(ev => donePanel.addEventListener(ev, e => e.stopPropagation()));
+    document.body.appendChild(donePanel);
+    document.addEventListener('pointerdown', onDoneOutside, true);
+    renderDonePanel(); updateDoneBtn();
+  }
+  window.addEventListener('resize', placeDonePanel);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && donePanel) closeDonePanel(); });
   const htmlEls = new Map();     // shape id -> element (text, emoji, sticky, image)
   function boxOf(s) {
     if (!s) return null;
@@ -398,7 +487,7 @@
     }
     const scope = scopeTasks();
     const inDaily = new Set(isFolderCtx() && cardPos[dailyKey()] ? dailyAssigns().map(a => a.dl) : []);
-    const tasks = scope.filter(t => !t.done || showDone || recentDone.has(t.id) || inDaily.has(t.id));
+    const tasks = scope.filter(t => !t.done || recentDone.has(t.id) || inDaily.has(t.id));
     renderFrames(tasks);
     renderDaily(scope);
     const seen = new Set(), unplaced = [];
@@ -421,6 +510,8 @@
     for (const id of [...sel]) if (id.startsWith('c:') ? !cardEls.has(id.slice(2)) : !shapes.some(s => s.id === id && s.folderId === CTX)) sel.delete(id);
     drawObjects();
     renderCtx();
+    renderDonePanel();
+    updateDoneBtn(scope);
   }
 
   function fillCard(el, t) {
@@ -824,7 +915,8 @@
     mkBtn(toolsEl, IC.undo, 'Undo (Ctrl+Z)', false, undo).disabled = !undoStack.length;
     mkBtn(toolsEl, IC.redo, 'Redo (Ctrl+Shift+Z)', false, redo).disabled = !redoStack.length;
     if (isFolderCtx() && CTX) mkBtn(toolsEl, IC.cal, cardPos[dailyKey()] ? 'Remove Daily area' : 'Add Daily area (Mon-Sun)', !!cardPos[dailyKey()], toggleDaily);
-    if (isFolderCtx()) mkBtn(toolsEl, IC.done, showDone ? 'Hide done tasks' : 'Show done tasks', showDone, () => { showDone = !showDone; lsSet('tgr_board_showdone', showDone); draw(); renderTools(); });
+    if (isFolderCtx()) { doneBtn = mkBtn(toolsEl, IC.done + '<span class="bd-dcount"></span>', 'Completed tasks', !!donePanel, toggleDonePanel); updateDoneBtn(); }
+    else doneBtn = null;
     mkBtn(toolsEl, IC.fit, 'Fit everything', false, () => fit());
     renderOpts();
     requestAnimationFrame(() => { if (toolsEl.offsetHeight) optBar.style.bottom = 'calc(' + (toolsEl.offsetHeight + 20) + 'px + env(safe-area-inset-bottom, 0px))'; });
@@ -1340,7 +1432,10 @@
       const p = toWorld(e);
       if (a.kind === 'check') {
         const t = allTasks.find(x => x.id === a.card.dataset.tid);
-        if (t) { if (!t.done) recentDone.add(t.id); toggleTask(t); }
+        if (t) {
+          if (!t.done) { recentDone.add(t.id); setTimeout(() => { recentDone.delete(t.id); requestDraw(); }, 1200); }
+          toggleTask(t);
+        }
       } else if (a.kind === 'dmove') {
         if (a.moved) { const d = dailyHit(p.x, p.y); if (d >= 0) dropToDaily(a.tid, d, p.y); else removeFromDaily([a.tid]); drawPending = true; }
       } else if (a.kind === 'dframe') {
@@ -1601,6 +1696,7 @@
   // ---------- hook into the app's render ----------
   function syncLayout() {
     const id = ctxId();
+    if (donePanel && (!id || id !== CTX || !isFolderCtx())) closeDonePanel();
     contentEl.classList.toggle('bd-on', !!id);
     contentEl.classList.toggle('bd-todo', !!id && currentPage === 'todo');
     pageFB.style.display = currentPage === 'fboard' ? (id ? 'flex' : 'block') : 'none';
