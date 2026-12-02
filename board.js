@@ -132,6 +132,28 @@
   .bd-dch .n { margin-left: auto; font-weight: 600; font-size: 11px; opacity: .7; }
   .bd-daily .bd-card { position: relative; width: 220px; cursor: grab; }
   .bd-daily .bd-card.dragging { z-index: 20; cursor: grabbing; }
+  .bd-card .bd-tg { border: 1px solid var(--border); background: var(--bg-elevated); color: var(--text-dim); font: inherit; font-size: 11px; line-height: 1;
+    border-radius: 6px; padding: 2px 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+  .bd-card .bd-tg svg { transition: transform .15s; }
+  .bd-card .bd-tg.open svg { transform: rotate(90deg); }
+  .bd-card .bd-tg:hover { color: var(--text); }
+  .bd-card .bd-tg.ghost { border-color: transparent; background: none; opacity: 0; }
+  .bd-card:hover .bd-tg.ghost { opacity: .8; }
+  @media (hover: none) { .bd-card .bd-tg.ghost { opacity: .6; } }
+  .bd-card.xopen { z-index: 6; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
+  .bd-xp { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; cursor: default; }
+  .bd-xp .st { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; line-height: 1.35; }
+  .bd-xp .st .bd-check { width: 15px; height: 15px; border-radius: 5px; margin-top: 1px; }
+  .bd-xp .st .bd-check svg { width: 10px; height: 10px; }
+  .bd-xp .st.done .bd-check { background: #33c27a; border-color: #33c27a; }
+  .bd-xp .st.done .bd-check svg { opacity: 1; }
+  .bd-xp .st.done .tx { text-decoration: line-through; color: var(--text-dim); }
+  .bd-xp .st .tx { flex: 1; min-width: 0; word-break: break-word; }
+  .bd-xp input, .bd-xp textarea { font: inherit; font-size: 12.5px; color: var(--text); background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: 7px; padding: 5px 7px; outline: none; width: 100%; box-sizing: border-box; user-select: text; -webkit-user-select: text; }
+  .bd-xp input:focus, .bd-xp textarea:focus { border-color: var(--accent); }
+  .bd-xp textarea { resize: none; min-height: 54px; line-height: 1.4; margin-top: 4px; }
+  .bd-xp .lb { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text-dim); margin-top: 4px; }
   .bd-bar .bd-dcount { font-size: 11px; font-weight: 700; opacity: .75; }
   .bd-donep { position: fixed; z-index: 1000; width: 340px; max-width: calc(100vw - 24px); max-height: min(60vh, 520px); display: flex; flex-direction: column;
     background: var(--bg); border: 1px solid var(--border); border-radius: 14px; box-shadow: 0 12px 40px rgba(0,0,0,.28); color: var(--text); overflow: hidden; }
@@ -169,6 +191,7 @@
 
   const lsGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const CHK = '<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.5L13 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const modes = lsGet('tgr_board_modes', {});
   const cams = lsGet('tgr_board_cams', {});
   const isBoard = fid => fid && modes[fid] === 'board';
@@ -353,10 +376,18 @@
     return allTasks.filter(t => ids.has(norm(t.folderId))).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
   }
   const recentDone = new Set();
+  const openCards = new Set(lsGet('tgr_board_open', []));
+  const saveOpen = () => lsSet('tgr_board_open', [...openCards]);
+  // inputs inside an expanded card: hold board redraws while typing, flush them on blur
+  function holdWhileEditing(inp) {
+    inp.addEventListener('focus', () => { window.__editing = true; });
+    inp.addEventListener('blur', () => { window.__editing = false;
+      setTimeout(() => { if (window.__editing) return; if (window.__renderPending) { window.__renderPending = false; renderAll(); } else if (drawPending) draw(); }, 0); });
+    ['keydown', 'keyup', 'pointerdown', 'wheel'].forEach(ev => inp.addEventListener(ev, e => e.stopPropagation()));
+  }
 
   // ----- completed tasks: kept off the canvas, listed in a small popup grouped by completion day -----
   let donePanel = null, doneBtn = null;
-  const CHK = '<svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.5L13 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const doneList = scope => (scope || scopeTasks()).filter(t => t.done);
   function updateDoneBtn(scope) {
     if (!doneBtn || !CTX) return;
@@ -520,14 +551,45 @@
     el.style.borderLeft = (t.priority || 0) !== 0 ? '3px solid ' + p.color : '';
     const subs = allSubtasks.filter(s => s.taskId === t.id), meta = [];
     if (norm(t.folderId) !== CTX && norm(t.folderId) !== topChild(t.folderId)) { const f = allFolders.find(x => x.id === norm(t.folderId)); if (f) meta.push('<span>' + esc(f.name) + '</span>'); }
-    if (subs.length) meta.push('<span>' + subs.filter(s => s.done).length + '/' + subs.length + '</span>');
     if (t.deadline) meta.push('<span class="' + (isOverdue(t.deadline, t.done) ? 'od' : '') + '">' + fmtDeadline(t.deadline) + '</span>');
-    const sig = [t.text, t.done, t.priority, t.deadline, meta.join('')].join('|');
+    const open = openCards.has(t.id);
+    let tl = '';
+    if (subs.length) tl += subs.filter(s => s.done).length + '/' + subs.length;
+    if (t.note) tl += (tl ? ' · ' : '') + '📝';
+    const tg = '<button class="bd-tg' + (open ? ' open' : '') + (tl || open ? '' : ' ghost') + '" title="Subtasks and note">' +
+      '<svg width="8" height="8" viewBox="0 0 16 16" fill="none"><path d="M5 3L11 8L5 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + (tl ? '<span>' + tl + '</span>' : '') + '</button>';
+    const sig = [t.text, t.done, t.priority, t.deadline, meta.join(''), tl, open, open ? subs.map(s => s.id + s.done + s.text).join(',') + '|' + (t.note || '') : ''].join('|');
     if (el._sig === sig) return;
     el._sig = sig;
-    el.innerHTML = '<div class="bd-check"><svg viewBox="0 0 16 16" fill="none"><path d="M3 8.5L6.2 11.5L13 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
-      '<div class="bd-body"><div class="bd-text"></div>' + (meta.length ? '<div class="bd-meta">' + meta.join('') + '</div>' : '') + '</div>';
+    el.classList.toggle('xopen', open);
+    el.innerHTML = '<div class="bd-check">' + CHK + '</div>' +
+      '<div class="bd-body"><div class="bd-text"></div><div class="bd-meta">' + tg + meta.join('') + '</div></div>';
     el.querySelector('.bd-text').textContent = t.text;
+    el.querySelector('.bd-tg').addEventListener('click', e => { e.stopPropagation(); if (openCards.has(t.id)) openCards.delete(t.id); else openCards.add(t.id); saveOpen(); draw(); });
+    if (!open) return;
+    const xp = document.createElement('div'); xp.className = 'bd-xp';
+    subs.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(sb => {
+      const r = document.createElement('div'); r.className = 'st' + (sb.done ? ' done' : '');
+      r.innerHTML = '<div class="bd-check">' + CHK + '</div><div class="tx"></div>';
+      r.querySelector('.tx').textContent = sb.text;
+      r.querySelector('.bd-check').addEventListener('click', e => { e.stopPropagation(); toggleSubtask(sb); });
+      xp.appendChild(r);
+    });
+    const add = document.createElement('input'); add.placeholder = '+ subtask'; holdWhileEditing(add);
+    add.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && add.value.trim()) { addSubtask(t.id, add.value.trim()); add.value = ''; }
+      else if (e.key === 'Escape') add.blur();
+    });
+    xp.appendChild(add);
+    const lb = document.createElement('div'); lb.className = 'lb'; lb.textContent = 'Note'; xp.appendChild(lb);
+    const na = document.createElement('textarea'); na.placeholder = 'Add a note...'; na.value = t.note || ''; holdWhileEditing(na);
+    const fitNa = () => { na.style.height = 'auto'; na.style.height = Math.max(54, na.scrollHeight + 2) + 'px'; };
+    na.addEventListener('input', () => { fitNa(); growFrames(); });
+    na.addEventListener('blur', () => { const v = na.value.trim(); if (v !== (t.note || '')) setTaskNote(t, v); });
+    na.addEventListener('keydown', e => { if (e.key === 'Escape') na.blur(); });
+    xp.appendChild(na);
+    el.querySelector('.bd-body').appendChild(xp);
+    requestAnimationFrame(fitNa);
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -1120,7 +1182,7 @@
       : { id: it.id, s: it.s, orig: strip(it.s), box: boxOf(it.s) });
   }
   board.addEventListener('pointerdown', e => {
-    if (e.target.closest('.bd-bar, .bd-zoom, .inline-edit, [contenteditable="true"], .bd-fadd, .bd-finput, .bd-dbtn')) return;
+    if (e.target.closest('.bd-bar, .bd-zoom, .inline-edit, [contenteditable="true"], .bd-fadd, .bd-finput, .bd-dbtn, .bd-tg, .bd-xp')) return;
     if (e.button && e.button !== 0 && e.button !== 1) return;
     if (editing) { editing.blur(); e.preventDefault(); return; }
     if (document.activeElement && document.activeElement !== document.body && !board.contains(document.activeElement)) document.activeElement.blur();
