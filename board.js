@@ -50,18 +50,16 @@
   .bd-card .bd-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; font-size: 11px; color: var(--text-dim); }
   .bd-card .bd-meta span { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; }
   .bd-card .bd-meta .od { color: var(--danger); border-color: var(--danger); }
-  .bd-frame { position: absolute; border-radius: 16px; border: 1.5px solid; box-sizing: border-box; }
-  .bd-fhead { position: absolute; left: 0; right: 0; top: 0; height: 42px; display: flex; align-items: center; gap: 7px; padding: 0 8px 0 14px;
-    font-weight: 700; font-size: 14.5px; cursor: grab; white-space: nowrap; overflow: hidden; }
-  .bd-fhead .nm { overflow: hidden; text-overflow: ellipsis; }
-  .bd-fhead .ct { font-weight: 600; font-size: 11.5px; opacity: .7; }
-  .bd-fhead .sp { flex: 1; }
-  .bd-fadd { border: 0; background: none; color: inherit; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; font-size: 20px; line-height: 1; flex-shrink: 0; }
-  .bd-fadd:hover { background: rgba(127,127,127,.15); }
-  .bd-finput { flex: 1; min-width: 60px; font: inherit; font-size: 13.5px; font-weight: 500; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--accent);
-    background: var(--bg); color: var(--text); outline: none; }
-  .bd-fresize { position: absolute; right: 0; bottom: 0; width: 22px; height: 22px; cursor: nwse-resize; border-radius: 0 0 14px 0;
-    background: linear-gradient(135deg, transparent 55%, currentColor 55%, currentColor 62%, transparent 62%, transparent 72%, currentColor 72%, currentColor 79%, transparent 79%); opacity: .5; }
+  .bd-frame { position: absolute; border-radius: 14px; border: 1.5px solid; box-sizing: border-box; height: 56px; min-width: 170px; max-width: 280px; }
+  .bd-fhead { height: 100%; display: flex; align-items: center; gap: 9px; padding: 0 14px; font-weight: 700; font-size: 14.5px; cursor: pointer;
+    white-space: nowrap; overflow: hidden; user-select: none; -webkit-user-select: none; }
+  .bd-fhead .ic { display: flex; flex-shrink: 0; }
+  .bd-fhead .nm { overflow: hidden; text-overflow: ellipsis; flex: 1; min-width: 0; }
+  .bd-fhead .ct { font-weight: 700; font-size: 12px; min-width: 22px; height: 22px; padding: 0 6px; box-sizing: border-box; border-radius: 11px;
+    display: inline-flex; align-items: center; justify-content: center; background: currentColor; }
+  .bd-fhead .ct b { color: #fff; font-weight: 700; }
+  .bd-fhead .ct:empty { display: none; }
+  .bd-frame.open { box-shadow: 0 0 0 2.5px currentColor; }
   .bd-frame.drop { box-shadow: 0 0 0 3px var(--accent); }
   .bd-o { position: absolute; box-sizing: border-box; }
   .bd-text-o { font-weight: 600; line-height: 1.25; white-space: pre; padding: 2px 4px; border-radius: 4px; outline: none; min-width: 12px; min-height: 1.25em; }
@@ -172,6 +170,21 @@
   .bd-donep .it .tx { flex: 1; min-width: 0; word-break: break-word; color: var(--text-dim); text-decoration: line-through; }
   .bd-donep .it .fo { font-size: 11px; color: var(--text-dim); opacity: .8; margin-top: 2px; text-decoration: none; display: block; }
   .bd-donep .it .tm { font-size: 11px; color: var(--text-dim); opacity: .7; flex-shrink: 0; margin-top: 2px; }
+  .bd-folp .hd .ic { display: flex; }
+  .bd-folp .it { align-items: center; cursor: grab; user-select: none; -webkit-user-select: none; }
+  .bd-folp .it .bd-check { background: none; border-color: var(--text-dim); margin-top: 0; }
+  .bd-folp .it .bd-check svg { opacity: 0; }
+  .bd-folp .it .bd-check:hover svg { opacity: .5; }
+  .bd-folp .it .tx { color: var(--text); text-decoration: none; }
+  .bd-folp .it .dl { font-size: 10.5px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+  .bd-folp .grip { color: var(--text-dim); opacity: .55; flex-shrink: 0; display: flex; padding: 4px 2px; touch-action: none; cursor: grab; }
+  .bd-folp .hint { font-size: 11px; color: var(--text-dim); padding: 6px 14px 0; }
+  .bd-folp .add { border-top: 1px solid var(--border); padding: 8px; }
+  .bd-folp .add input { width: 100%; box-sizing: border-box; font: inherit; font-size: 13.5px; padding: 7px 9px; border-radius: 9px; border: 1px solid var(--border);
+    background: var(--bg-elevated); color: var(--text); outline: none; }
+  .bd-folp .add input:focus { border-color: var(--accent); }
+  .bd-folp.dragging { opacity: .25; pointer-events: none; transition: opacity .12s; }
+  .bd-ghost { position: fixed; z-index: 1001; width: 220px; pointer-events: none; transform: rotate(2deg); box-shadow: 0 10px 30px rgba(0,0,0,.3); }
   .bd-donep .em { padding: 26px 10px; text-align: center; color: var(--text-dim); font-size: 13px; }
   `;
   const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -387,7 +400,7 @@
   }
 
   // ----- completed tasks: kept off the canvas, listed in a small popup grouped by completion day -----
-  let donePanel = null, doneBtn = null;
+  let donePanel = null, doneBtn = null, folderPanel = null;
   const doneList = scope => (scope || scopeTasks()).filter(t => t.done);
   function updateDoneBtn(scope) {
     if (!doneBtn || !CTX) return;
@@ -445,6 +458,7 @@
   function onDoneOutside(e) { if (donePanel && !donePanel.contains(e.target) && !(doneBtn && doneBtn.contains(e.target))) closeDonePanel(); }
   function toggleDonePanel() {
     if (donePanel) { closeDonePanel(); return; }
+    closeFolderPanel();
     donePanel = document.createElement('div'); donePanel.className = 'bd-donep';
     donePanel.innerHTML = '<div class="hd">Completed <span class="ct"></span><span class="sp"></span><button class="x" title="Close">&times;</button></div><div class="ls"></div>';
     donePanel.querySelector('.x').addEventListener('click', closeDonePanel);
@@ -522,7 +536,7 @@
     renderFrames(tasks);
     renderDaily(scope);
     const seen = new Set(), unplaced = [];
-    tasks.forEach(t => {
+    tasks.filter(t => !topChild(t.folderId)).forEach(t => {
       seen.add(t.id);
       let el = cardEls.get(t.id);
       if (!el) { el = document.createElement('div'); el.className = 'bd-card'; el.dataset.tid = t.id; cardEls.set(t.id, el); }
@@ -533,15 +547,13 @@
       else { el.style.visibility = 'hidden'; unplaced.push({ t, el }); }
     });
     for (const [id, el] of cardEls) if (!seen.has(id)) { el.remove(); cardEls.delete(id); }
-    const loose = unplaced.filter(u => !topChild(u.t.folderId)), framed = unplaced.filter(u => topChild(u.t.folderId));
-    if (loose.length) autoPlace(loose);
+    if (unplaced.length) autoPlace(unplaced);
     placeFrames(tasks);
-    if (framed.length) autoPlace(framed);
-    growFrames();
     for (const id of [...sel]) if (id.startsWith('c:') ? !cardEls.has(id.slice(2)) : !shapes.some(s => s.id === id && s.folderId === CTX)) sel.delete(id);
     drawObjects();
     renderCtx();
     renderDonePanel();
+    renderFolderPanel();
     updateDoneBtn(scope);
   }
 
@@ -623,19 +635,19 @@
       let el = frameEls.get(f.id);
       if (!el) {
         el = document.createElement('div'); el.className = 'bd-frame'; el.dataset.fid = f.id;
-        el.innerHTML = '<div class="bd-fhead"><span class="ic"></span><span class="nm"></span><span class="ct"></span><span class="sp"></span><button class="bd-fadd" title="Add task here">+</button></div><div class="bd-fresize"></div>';
-        el.querySelector('.bd-fadd').addEventListener('click', e => { e.stopPropagation(); openFrameInput(el, f.id); });
+        el.innerHTML = '<div class="bd-fhead" title="Open list"><span class="ic"></span><span class="nm"></span><span class="ct"></span></div>';
         frameEls.set(f.id, el);
       }
       if (el.parentNode !== framesEl) framesEl.appendChild(el);
       const c = FRAME_COLORS[i % FRAME_COLORS.length];
-      el.style.borderColor = c + '66'; el.style.background = c + '12'; el.style.color = c;
-      el.querySelector('.ic').innerHTML = iconSVG(f.icon || 'folder', 15);
+      el.style.borderColor = c + '66'; el.style.background = c + '1a'; el.style.color = c;
+      el.querySelector('.ic').innerHTML = iconSVG(f.icon || 'folder', 20);
       el.querySelector('.nm').textContent = f.name;
       const n = tasks.filter(t => !t.done && topChild(t.folderId) === f.id).length;
-      el.querySelector('.ct').textContent = n ? n : '';
+      el.querySelector('.ct').innerHTML = n ? '<b>' + n + '</b>' : '';
+      el.classList.toggle('open', !!(folderPanel && folderPanel._fid === f.id));
       const p = cardPos[frameKey(f.id)];
-      if (p) { Object.assign(el.style, { left: p.x + 'px', top: p.y + 'px', width: p.w + 'px', height: p.h + 'px', visibility: '' }); el._placed = true; }
+      if (p) { Object.assign(el.style, { left: p.x + 'px', top: p.y + 'px', visibility: '' }); el._placed = true; }
       else { el.style.visibility = 'hidden'; el._placed = false; }
     });
     for (const [id, el] of frameEls) if (!seen.has(id)) { el.remove(); frameEls.delete(id); }
@@ -647,28 +659,16 @@
     childFolders().forEach(f => {
       const el = frameEls.get(f.id);
       if (!el || el._placed) return;
-      const n = tasks.filter(t => topChild(t.folderId) === f.id).length;
-      const w = 512, h = 60 + Math.max(1, Math.ceil(n / 2)) * 120;
+      const w = 220, h = 56;
       let pos = null;
-      for (let i = 0; i < 4000 && !pos; i++) { const r = { x: (i % 2) * (w + 40), y: Math.floor(i / 2) * 40, w, h }; if (!hit(r)) pos = r; }
+      for (let i = 0; i < 4000 && !pos; i++) { const r = { x: (i % 4) * (w + 20), y: Math.floor(i / 4) * (h + 20), w, h }; if (!hit(r)) pos = r; }
       rects.push(pos);
       Object.assign(el.style, { left: pos.x + 'px', top: pos.y + 'px', width: w + 'px', height: h + 'px', visibility: '' }); el._placed = true;
       cardPos[frameKey(f.id)] = { x: pos.x, y: pos.y, w, h };
       cardsCol.doc(frameKey(f.id)).set({ folderId: CTX, frameId: f.id, x: pos.x, y: pos.y, w, h });
     });
   }
-  function growFrames() {
-    for (const [fid, el] of frameEls) {
-      const p = cardPos[frameKey(fid)]; if (!p) continue;
-      let w = p.w, h = p.h;
-      for (const [tid, c] of cardEls) {
-        const t = allTasks.find(x => x.id === tid);
-        if (!t || topChild(t.folderId) !== fid || c.style.visibility === 'hidden') continue;
-        w = Math.max(w, c.offsetLeft + c.offsetWidth + 16 - p.x); h = Math.max(h, c.offsetTop + c.offsetHeight + 16 - p.y);
-      }
-      el.style.width = w + 'px'; el.style.height = h + 'px';
-    }
-  }
+  function growFrames() {}     // folders are compact tiles now; nothing to grow
   function openFrameInput(el, fid) {
     const head = el.querySelector('.bd-fhead');
     if (head.querySelector('.bd-finput')) return;
@@ -686,6 +686,125 @@
     inp.addEventListener('blur', close);
     inp.focus();
   }
+  // ----- folder panel: tap a folder tile -> its open tasks; drag one into Daily, onto another folder or out onto the board -----
+  const GRIP = '<svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="2.5" cy="3" r="1.4"/><circle cx="7.5" cy="3" r="1.4"/><circle cx="2.5" cy="8" r="1.4"/><circle cx="7.5" cy="8" r="1.4"/><circle cx="2.5" cy="13" r="1.4"/><circle cx="7.5" cy="13" r="1.4"/></svg>';
+  const folderTasks = fid => allTasks.filter(t => !t.done && topChild(t.folderId) === fid).sort((a, b) => (a.order || a.createdAt || 0) - (b.order || b.createdAt || 0));
+  function placeFolderPanel() {
+    if (!folderPanel) return;
+    const tile = frameEls.get(folderPanel._fid), r = (tile && tile.isConnected ? tile : board).getBoundingClientRect();
+    const pw = folderPanel.offsetWidth, ph = folderPanel.offsetHeight;
+    const left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left));
+    let top = r.bottom + 8;
+    if (top + ph > window.innerHeight - 12) top = Math.max(12, r.top - ph - 8);
+    folderPanel.style.left = left + 'px'; folderPanel.style.top = top + 'px';
+  }
+  function renderFolderPanel() {
+    if (!folderPanel) return;
+    const fid = folderPanel._fid, f = allFolders.find(x => x.id === fid);
+    if (!f || !CTX || !isFolderCtx() || topChild(fid) !== fid || !board.offsetParent) { closeFolderPanel(); return; }
+    const list = folderTasks(fid), inDaily = new Map(dailyAssigns().map(a => [a.dl, a.day || 0]));
+    const sig = f.name + f.icon + '|' + list.map(t => t.id + ':' + t.text + ':' + t.folderId + ':' + (inDaily.has(t.id) ? inDaily.get(t.id) : '')).join('|');
+    if (folderPanel._sig === sig) { placeFolderPanel(); return; }
+    folderPanel._sig = sig;
+    folderPanel.querySelector('.hd .ic').innerHTML = iconSVG(f.icon || 'folder', 17);
+    folderPanel.querySelector('.hd .nm').textContent = f.name;
+    folderPanel.querySelector('.hd .ct').textContent = list.length || '';
+    folderPanel.querySelector('.hint').style.display = list.length && cardPos[dailyKey()] ? '' : 'none';
+    const ls = folderPanel.querySelector('.ls'); ls.innerHTML = '';
+    if (!list.length) ls.innerHTML = '<div class="em">No open tasks</div>';
+    list.forEach(t => {
+      const it = document.createElement('div'); it.className = 'it'; it.dataset.tid = t.id;
+      it.innerHTML = '<span class="grip">' + GRIP + '</span><div class="bd-check" title="Done">' + CHK + '</div><div class="tx"></div>' +
+        (inDaily.has(t.id) ? '<span class="dl" title="In Daily">' + DAYS[inDaily.get(t.id)] + '</span>' : '');
+      it.querySelector('.tx').textContent = t.text;
+      const sub = norm(t.folderId) !== fid ? allFolders.find(x => x.id === norm(t.folderId)) : null;
+      if (sub) { const s2 = document.createElement('span'); s2.className = 'fo'; s2.textContent = sub.name; it.querySelector('.tx').appendChild(s2); }
+      it.querySelector('.bd-check').addEventListener('click', e => { e.stopPropagation(); toggleTask(t); });
+      it.addEventListener('pointerdown', e => startPanelDrag(e, t, it));
+      ls.appendChild(it);
+    });
+    placeFolderPanel();
+  }
+  function closeFolderPanel() {
+    if (!folderPanel) return;
+    const fid = folderPanel._fid;
+    folderPanel.remove(); folderPanel = null;
+    document.removeEventListener('pointerdown', onFolderOutside, true);
+    const el = frameEls.get(fid); if (el) el.classList.remove('open');
+  }
+  function onFolderOutside(e) { if (folderPanel && !folderPanel.contains(e.target) && !e.target.closest('.bd-frame') && !e.target.closest('.bd-ghost')) closeFolderPanel(); }
+  function toggleFolderPanel(fid) {
+    const same = folderPanel && folderPanel._fid === fid;
+    closeFolderPanel();
+    if (same) return;
+    if (donePanel) closeDonePanel();
+    folderPanel = document.createElement('div'); folderPanel.className = 'bd-donep bd-folp'; folderPanel._fid = fid;
+    folderPanel.innerHTML = '<div class="hd"><span class="ic"></span><span class="nm"></span><span class="ct"></span><span class="sp"></span><button class="x" title="Close">&times;</button></div>' +
+      '<div class="hint">Drag a task into Daily</div><div class="ls"></div><div class="add"><input placeholder="+ new task"></div>';
+    folderPanel.querySelector('.x').addEventListener('click', closeFolderPanel);
+    const inp = folderPanel.querySelector('.add input');
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Enter' && inp.value.trim()) { addTaskTo(fid, inp.value.trim()); inp.value = ''; }
+      else if (e.key === 'Escape') inp.blur();
+    });
+    ['pointerdown', 'wheel', 'keydown'].forEach(ev => folderPanel.addEventListener(ev, e => e.stopPropagation()));
+    document.body.appendChild(folderPanel);
+    document.addEventListener('pointerdown', onFolderOutside, true);
+    const el = frameEls.get(fid); if (el) el.classList.add('open');
+    renderFolderPanel();
+  }
+  function startPanelDrag(e, t, it) {
+    if (e.button > 0 || e.target.closest('.bd-check')) return;
+    if (e.pointerType === 'touch' && !e.target.closest('.grip')) return;     // on phones the list scrolls; drag by the grip
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY, fid = folderPanel._fid;
+    let ghost = null, day = -1, over = null, inBoard = false, wp = null;
+    const move = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+        ghost = document.createElement('div'); ghost.className = 'bd-card bd-ghost'; fillCard(ghost, t); ghost.classList.remove('xopen');
+        const xp = ghost.querySelector('.bd-xp'); if (xp) xp.remove();
+        document.body.appendChild(ghost); folderPanel && folderPanel.classList.add('dragging');
+      }
+      ghost.style.left = (ev.clientX - 30) + 'px'; ghost.style.top = (ev.clientY - 20) + 'px';
+      const r = board.getBoundingClientRect();
+      inBoard = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+      wp = inBoard ? toW({ x: ev.clientX - r.left, y: ev.clientY - r.top }) : null;
+      day = wp ? dailyHit(wp.x, wp.y) : -1;
+      over = wp && day < 0 ? frameAt(wp.x, wp.y) : null;
+      markDailyDrop(day);
+      frameEls.forEach((fe, id) => fe.classList.toggle('drop', id === over && over !== fid));
+    };
+    const up = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      document.removeEventListener('pointermove', move, true);
+      document.removeEventListener('pointerup', up, true);
+      document.removeEventListener('pointercancel', up, true);
+      markDailyDrop(-1); frameEls.forEach(fe => fe.classList.remove('drop'));
+      if (folderPanel) folderPanel.classList.remove('dragging');
+      if (!ghost) return;
+      ghost.remove();
+      if (ev.type !== 'pointerup' || !wp) return;
+      if (day >= 0) { dropToDaily(t.id, day, wp.y); toast('Added to ' + DAYS[day]); }
+      else if (over && over !== fid) setTaskFolder(t, over);
+      else if (!over) {                    // dropped on the board: the task leaves the folder and becomes a card there
+        const key = cardKey(t.id), before = cardPos[key] ? { folderId: CTX, taskId: t.id, ...cardPos[key] } : null;
+        const after = { folderId: CTX, taskId: t.id, x: Math.round(wp.x - 30), y: Math.round(wp.y - 20) };
+        cardPos[key] = { x: after.x, y: after.y };
+        commit([{ col: 'c', id: key, before, after }], true);
+        setTaskFolder(t, CTX);
+      }
+      requestDraw();
+    };
+    document.addEventListener('pointermove', move, true);
+    document.addEventListener('pointerup', up, true);
+    document.addEventListener('pointercancel', up, true);
+  }
+  window.addEventListener('resize', placeFolderPanel);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && folderPanel) closeFolderPanel(); });
+
   // New cards: first free grid slot (inside their frame, near the view for just-added tasks, else from the origin).
   function autoPlace(list) {
     const GW = 240, GH = 120, COLS = board.clientWidth && board.clientWidth < 700 ? 2 : 4;
@@ -1220,18 +1339,16 @@
     if (t === 'select' || t === 'hand') {
       const card = e.target.closest('.bd-card');
       if (t === 'select' && card && e.target.closest('.bd-check')) { act = { kind: 'check', card }; return; }
-      const fhead = !card && e.target.closest('.bd-fhead'), fres = !card && e.target.closest('.bd-fresize');
-      if (t === 'select' && (fhead || fres)) {
-        const fel = (fhead || fres).parentNode, fid = fel.dataset.fid, fp = cardPos[frameKey(fid)];
+      const fhead = !card && e.target.closest('.bd-fhead');
+      if (t === 'select' && fhead) {
+        const fel = fhead.parentNode, fid = fel.dataset.fid, fp = cardPos[frameKey(fid)];
         if (fp) {
           sel.clear(); renderSel(); renderCtx();
-          if (fres) { act = { kind: 'fresize', fel, fid, sx: p.x, sy: p.y, ow: fel.offsetWidth, oh: fel.offsetHeight, fp: { ...fp } }; return; }
-          const members = [...cardEls].filter(([tid, c]) => { const tk = allTasks.find(x => x.id === tid); return tk && topChild(tk.folderId) === fid && c.style.visibility !== 'hidden'; })
-            .map(([tid, c]) => ({ tid, el: c, ox: c.offsetLeft, oy: c.offsetTop }));
-          act = { kind: 'frame', fel, fid, sx: p.x, sy: p.y, fp: { ...fp }, members, moved: false };
+          act = { kind: 'frame', fel, fid, sx: p.x, sy: p.y, fp: { ...fp }, members: [], moved: false };
           return;
         }
       }
+      if (t === 'hand' && fhead) { startPan(sp); act.tapFid = fhead.parentNode.dataset.fid; return; }
       if (t === 'select') {
         if (e.target.closest('.bd-rot')) {
           const it = selItems()[0], s = it && it.s;
@@ -1492,7 +1609,10 @@
     if (a && a.kind === 'dframe' && e.type !== 'pointerup') { const dp = cardPos[dailyKey()]; if (dp && dailyEl) { dailyEl.style.left = dp.x + 'px'; dailyEl.style.top = dp.y + 'px'; } }
     if (a && e.type === 'pointerup') {
       const p = toWorld(e);
-      if (a.kind === 'check') {
+      if (a.kind === 'pan' && a.tapFid && Math.hypot(cam.x - a.cx, cam.y - a.cy) < 6) {
+        if (isDouble('f' + a.tapFid)) { closeFolderPanel(); finish(); navigateTo(a.tapFid); return; }
+        toggleFolderPanel(a.tapFid);
+      } else if (a.kind === 'check') {
         const t = allTasks.find(x => x.id === a.card.dataset.tid);
         if (t) {
           if (!t.done) { recentDone.add(t.id); setTimeout(() => { recentDone.delete(t.id); requestDraw(); }, 1200); }
@@ -1583,7 +1703,8 @@
           const np = { ...old, x: old.x + a.dx, y: old.y + a.dy }; cardPos[fk] = np;
           ch.push({ col: 'c', id: fk, before: { folderId: CTX, frameId: a.fid, ...old }, after: { folderId: CTX, frameId: a.fid, ...np } });
           a.members.forEach(m => { const k = cardKey(m.tid); cardPos[k] = { x: m.ox + a.dx, y: m.oy + a.dy }; ch.push({ col: 'c', id: k, before: { folderId: CTX, taskId: m.tid, x: m.ox, y: m.oy }, after: { folderId: CTX, taskId: m.tid, ...cardPos[k] } }); });
-        } else if (a.kind === 'frame' && isDouble('f' + a.fid)) { finish(); navigateTo(a.fid); return; }
+        } else if (a.kind === 'frame' && isDouble('f' + a.fid)) { closeFolderPanel(); finish(); navigateTo(a.fid); return; }
+        else if (a.kind === 'frame') toggleFolderPanel(a.fid);
         commit(ch);
       } else if (a.kind === 'cropH' || a.kind === 'cropPan') { /* stays in crop mode */ }
     }
