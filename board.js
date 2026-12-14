@@ -270,6 +270,8 @@
     trash: SV('<path d="M4 7H20"/><path d="M9 7V4H15V7"/><path d="M6 7L7 20H17L18 7"/>'),
     fit: SV('<path d="M4 9V4H9M15 4H20V9M20 15V20H15M9 20H4V15"/>'),
     done: SV('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M8 12.5L11 15.5L16.5 9"/>'),
+    copy: SV('<path d="M9 5H7.5C6.7 5 6 5.7 6 6.5V19.5C6 20.3 6.7 21 7.5 21H16.5C17.3 21 18 20.3 18 19.5V6.5C18 5.7 17.3 5 16.5 5H15"/><rect x="9" y="3" width="6" height="4" rx="1"/>'),
+    paste: SV('<path d="M9 5H7.5C6.7 5 6 5.7 6 6.5V19.5C6 20.3 6.7 21 7.5 21H16.5C17.3 21 18 20.3 18 19.5V6.5C18 5.7 17.3 5 16.5 5H15"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M12 10V17M9 14L12 17L15 14"/>'),
     dup: SV('<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5C16 4.7 15.3 4 14.5 4H5.5C4.7 4 4 4.7 4 5.5V14.5C4 15.3 4.7 16 5.5 16H8"/>'),
     front: SV('<rect x="9" y="9" width="11" height="11" rx="1.5" fill="currentColor" fill-opacity=".3"/><path d="M15 5H5V15"/>'),
     back: SV('<rect x="4" y="4" width="11" height="11" rx="1.5"/><path d="M9 19H19V9" opacity=".6"/>'),
@@ -1095,6 +1097,7 @@
     sepTo(toolsEl);
     mkBtn(toolsEl, IC.undo, 'Undo (Ctrl+Z)', false, undo).disabled = !undoStack.length;
     mkBtn(toolsEl, IC.redo, 'Redo (Ctrl+Shift+Z)', false, redo).disabled = !redoStack.length;
+    if (readClip()) mkBtn(toolsEl, IC.paste, 'Paste (Ctrl+V)', false, () => pasteClip(readClip(), true));
     if (isFolderCtx() && CTX) mkBtn(toolsEl, IC.cal, cardPos[dailyKey()] ? 'Remove Daily area' : 'Add Daily area (Mon-Sun)', !!cardPos[dailyKey()], toggleDaily);
     if (isFolderCtx()) { doneBtn = mkBtn(toolsEl, IC.done + '<span class="bd-dcount"></span>', 'Completed tasks', !!donePanel, toggleDonePanel); updateDoneBtn(); }
     else doneBtn = null;
@@ -1151,6 +1154,7 @@
     }
     mkBtn(ctxBar, IC.front, 'Bring to front', false, () => restack(1));
     mkBtn(ctxBar, IC.back, 'Send to back', false, () => restack(-1));
+    mkBtn(ctxBar, IC.copy, 'Copy (Ctrl+C)', false, () => { copySel(); toast('Copied'); });
     mkBtn(ctxBar, IC.dup, 'Duplicate (Ctrl+D)', false, duplicateSel);
     mkBtn(ctxBar, IC.trash, 'Delete (Del)', false, deleteSel);
   }
@@ -1193,6 +1197,66 @@
     if (!ch.length) return;
     sel = new Set(ids); commit(ch); drawObjects(); renderCtx();
   }
+
+  // ---------- copy / paste: one clipboard for all boards (and tabs, via localStorage) ----------
+  const CLIP_KEY = 'tgr_board_clip', CLIP_TAG = 'tgr-board-clip:';
+  let lastPtr = null, lastPaste = null, pasteSeen = false;
+  board.addEventListener('pointermove', e => { if (e.pointerType === 'mouse') lastPtr = toWorld(e); });
+  board.addEventListener('pointerleave', () => { lastPtr = null; });
+  window.addEventListener('storage', e => { if (e.key === CLIP_KEY && active()) renderTools(); });
+  const readClip = () => { const c = lsGet(CLIP_KEY, null); return c && ((c.objs && c.objs.length) || (c.cards && c.cards.length)) ? c : null; };
+  function copySel(cut) {
+    const items = selItems(); if (!items.length) return null;
+    const objs = items.filter(i => i.s).sort((a, b) => (a.s.z || 0) - (b.s.z || 0) || (a.s.createdAt || 0) - (b.s.createdAt || 0)).map(i => {
+      const d = strip(i.s); delete d.folderId;
+      if (d.type === 'arrow') Object.assign(d, arrowEnds(i.s));      // keep real end points even if it was stuck to something
+      return { id: i.id, d };
+    });
+    const cards = items.filter(i => i.card).map(i => {
+      const tid = i.id.slice(2), t = allTasks.find(x => x.id === tid), r = rectOf(i.card);
+      return t && { id: tid, text: t.text || '', x: r.x, y: r.y, w: r.w, h: r.h };
+    }).filter(Boolean);
+    const clip = { stamp: Date.now() + '' + Math.floor(Math.random() * 1e6), ctx: CTX, b: selBounds(), objs, cards };
+    lsSet(CLIP_KEY, clip);
+    if (cut) deleteSel();
+    renderTools();
+    return clip;
+  }
+  function pasteClip(clip, viaButton) {
+    if (!clip || !CTX) return;
+    const b = clip.b || { x: 0, y: 0, w: 0, h: 0 };
+    let at = (!viaButton && lastPtr) || viewCenter();
+    // pasting again at the same spot: step each copy down-right so they don't pile up
+    if (lastPaste && lastPaste.stamp === clip.stamp && lastPaste.ctx === CTX && Math.hypot(lastPaste.at.x - at.x, lastPaste.at.y - at.y) < 2) lastPaste.k++;
+    else lastPaste = { stamp: clip.stamp, ctx: CTX, at, k: 0 };
+    const off = lastPaste.k * 24;
+    const dx = Math.round(at.x - (b.x + b.w / 2) + off), dy = Math.round(at.y - (b.y + b.h / 2) + off);
+    const toTasks = isFolderCtx();
+    const idMap = {}, ch = [], ids = [], now = Date.now();
+    (clip.objs || []).forEach(o => { idMap[o.id] = newId(); });
+    if (!toTasks) (clip.cards || []).forEach(c => { idMap[c.id] = newId(); });
+    let z = Math.max(0, ...ctxShapes().map(s => s.z || 0));
+    const put = (id, d) => { d = { ...d, folderId: CTX, createdAt: now + ch.length, z: ++z }; ch.push({ col: 's', id, before: null, after: d }); ids.push(id); shapes.push({ id, ...d }); };
+    if (!toTasks) (clip.cards || []).forEach(c => put(idMap[c.id], { type: 'sticky', x: c.x + dx, y: c.y + dy, w: Math.max(160, Math.round(c.w)), h: Math.max(110, Math.round(c.h)), bg: STICKY_COLORS[0], text: c.text, size: 16 }));
+    (clip.objs || []).forEach(o => {
+      const d = moveData(o.d, dx, dy);
+      if (d.type === 'arrow') { d.from = (d.from && idMap[d.from]) || null; d.to = (d.to && idMap[d.to]) || null; }
+      put(idMap[o.id], d);
+    });
+    if (toTasks) (clip.cards || []).forEach(c => addTaskTo(CTX, c.text));
+    if (ch.length) commit(ch);
+    setTool('select'); sel = new Set(ids); drawObjects(); renderSel(); renderCtx();
+    if (toTasks && clip.cards && clip.cards.length) toast('Added ' + clip.cards.length + ' task' + (clip.cards.length > 1 ? 's' : ''));
+  }
+  const boardFocus = () => {
+    if (!active() || !board.isConnected || board.offsetParent === null) return false;
+    const ae = document.activeElement; return !(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable));
+  };
+  ['copy', 'cut'].forEach(type => document.addEventListener(type, e => {
+    if (!boardFocus() || !sel.size || cropping) return;
+    const clip = copySel(type === 'cut'); if (!clip) return;
+    if (e.clipboardData) { e.preventDefault(); e.clipboardData.setData('text/plain', CLIP_TAG + clip.stamp); clip.marked = true; lsSet(CLIP_KEY, clip); }
+  }));
 
   // ---------- object helpers ----------
   function moveData(d, dx, dy) {
@@ -1247,10 +1311,15 @@
   board.addEventListener('dragleave', e => { if (!board.contains(e.relatedTarget)) dropEl.style.display = 'none'; });
   board.addEventListener('drop', e => { e.preventDefault(); dropEl.style.display = 'none'; const fl = [...(e.dataTransfer.files || [])]; if (fl.length) addPhotos(fl, toWorld(e)); });
   document.addEventListener('paste', e => {
-    if (!active() || !board.isConnected || board.offsetParent === null) return;
-    const ae = document.activeElement; if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+    if (!boardFocus()) return;
+    pasteSeen = true;
     const fl = [...((e.clipboardData && e.clipboardData.files) || [])];
-    if (fl.length) { e.preventDefault(); addPhotos(fl); }
+    if (fl.length) { e.preventDefault(); addPhotos(fl, lastPtr); return; }
+    const clip = readClip(); if (!clip) return;
+    const txt = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+    // something else was copied after the board objects: leave it alone
+    if (clip.marked && txt && txt !== CLIP_TAG + clip.stamp) return;
+    e.preventDefault(); pasteClip(clip);
   });
 
   // ---------- text editing (text, sticky) ----------
@@ -1753,6 +1822,8 @@
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
     if (mod && k === 'y') { e.preventDefault(); redo(); return; }
     if (mod && k === 'd') { e.preventDefault(); duplicateSel(); return; }
+    if (mod && (k === 'c' || k === 'x') && !e.shiftKey) { if (sel.size && !cropping) copySel(false); return; }   // the copy/cut event finishes the job
+    if (mod && k === 'v' && !e.shiftKey) { pasteSeen = false; setTimeout(() => { if (!pasteSeen && boardFocus()) pasteClip(readClip()); }, 120); return; }
     if (mod && k === 'a') { e.preventDefault(); setTool('select'); sel = new Set(ctxShapes().map(s => s.id)); cardEls.forEach((c, tid) => sel.add('c:' + tid)); renderSel(); renderCtx(); return; }
     if (mod || e.altKey) return;
     if (cropping) { if (k === 'enter') endCrop(true); else if (k === 'escape') endCrop(false); return; }
