@@ -1,5 +1,5 @@
 // Offline cache. Bump VERSION after changing app files so devices pick up the update.
-const VERSION = 'tgrapp-v53';
+const VERSION = 'tgrapp-v54';
 const FILES = ['./', './index.html', './sync-db.js', './rpg.js', './extras.js', './stats.js', './motivation.js', './board.js', './xlsx.full.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 const OPTIONAL = ['./tgr-widget.js'];   // nice to have offline, but a missing one must not block the update

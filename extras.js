@@ -387,6 +387,9 @@
   .rpg-tab:hover { color: var(--text); }
   .rpg-tab.on { color: var(--text); border-bottom-color: var(--accent); }
   .rpg-hero-wrap { display: flex; gap: 18px; align-items: stretch; }
+  .rpg-px-toggle { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.35); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
+    font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1; padding: 5px 8px; cursor: pointer; letter-spacing: .04em; }
+  .rpg-px-toggle:hover { background: rgba(0,0,0,.55); }
   .rpg-stage { flex: 0 0 auto; width: 230px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding: 18px 10px 12px; border-radius: 18px;
     border: 1px solid var(--border); background: radial-gradient(120px 60px at 50% 92%, rgba(231,185,62,.18), transparent 70%), linear-gradient(180deg, var(--bg-elevated), var(--bg)); }
   .rpg-side { flex: 1; min-width: 0; }
@@ -2195,6 +2198,9 @@
   function renderHeroTab(c) {
     const wrap = el('div', 'rpg-hero-wrap');
     const stage = el('div', 'rpg-stage', R.draw(rpg.equipped, { height: 300 }));
+    const pxBtn = el('button', 'rpg-px-toggle', R.pixelOn() ? 'Pixel' : 'Smooth');
+    pxBtn.title = 'Switch art style'; pxBtn.addEventListener('click', () => { R.setPixel(!R.pixelOn()); renderAll(); });
+    stage.style.position = 'relative'; stage.appendChild(pxBtn);
     const side = el('div', 'rpg-side');
     const eqItems = R.SLOTS.map(s => R.item((rpg.equipped || {})[s.id])).filter(Boolean);
     const power = eqItems.reduce((a, it) => a + it.score, 0);

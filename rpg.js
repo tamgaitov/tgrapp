@@ -92,7 +92,9 @@
   const SETS = COLLECTIONS.map((c, ci) => ({ id: c.id, ci, band: c.band, kind: c.kind, name: c.name + ' set', items: SLOTS.map(s => c.id + '-' + s.id) }));
 
   const SKIN = '#e9b993', SKIN_D = '#c98f6c', HAIR = '#3b2a20', TUNIC = '#8c7a5e', TUNIC_D = '#6e5e46', PANTS = '#4e4339', SHOE = '#3a2a1e';
-  const K = 'stroke="#2a1f18" stroke-width="1.3" stroke-linejoin="round"';
+  // Pixel mode (default) renders the same SVG art into a low-res sprite; thicker outlines so they survive the pixel grid.
+  const K_SMOOTH = 'stroke="#2a1f18" stroke-width="1.3" stroke-linejoin="round"', K_PIXEL = 'stroke="#2a1f18" stroke-width="2.4" stroke-linejoin="round"';
+  let K = K_SMOOTH, PX = false;
   const glowC = (cx, cy, r, c) => `<circle cx="${cx}" cy="${cy}" r="${r * 1.7}" fill="${c}" opacity=".18"/><circle cx="${cx}" cy="${cy}" r="${r * 1.25}" fill="${c}" opacity=".25"/>`;
 
   // ---------- cape ----------
@@ -169,8 +171,9 @@
     if (P.fancy) s += `<path d="M30 63 Q39 54 48 63 M72 63 Q81 54 90 63" fill="none" stroke="${P.tr}" stroke-width="1.8"/>`;
     return s;
   }
-  const arms = sleeve => `<path d="M41 60 L31 110" stroke="#2a1f18" stroke-width="13" stroke-linecap="round"/><path d="M41 60 L31 110" stroke="${sleeve}" stroke-width="10.4" stroke-linecap="round"/>
-      <path d="M79 60 L89 110" stroke="#2a1f18" stroke-width="13" stroke-linecap="round"/><path d="M79 60 L89 110" stroke="${sleeve}" stroke-width="10.4" stroke-linecap="round"/>`;
+  const arms = sleeve => { const o = PX ? 15 : 13;
+    return `<path d="M41 60 L31 110" stroke="#2a1f18" stroke-width="${o}" stroke-linecap="round"/><path d="M41 60 L31 110" stroke="${sleeve}" stroke-width="10.4" stroke-linecap="round"/>
+      <path d="M79 60 L89 110" stroke="#2a1f18" stroke-width="${o}" stroke-linecap="round"/><path d="M79 60 L89 110" stroke="${sleeve}" stroke-width="10.4" stroke-linecap="round"/>`; };
   const hands = () => `<circle cx="31" cy="114" r="6" fill="${SKIN}" ${K}/><circle cx="89" cy="114" r="6" fill="${SKIN}" ${K}/>`;
   const GLOVES = {
     glove: P => [31, 89].map(x => `<path d="M${x - 7} 102 H${x + 7} L${x + 7} 117 Q${x} 123 ${x - 7} 117 Z" fill="${P.m}" ${K}/><path d="M${x - 8} 102 H${x + 8}" stroke="${P.fancy ? P.tr : P.d}" stroke-width="3"/>`).join(''),
@@ -180,7 +183,11 @@
       <path d="M${x - 7} 104 L${x + 7} 108 M${x - 7} 109 L${x + 7} 113 M${x - 7} 114 L${x + 6} 118" stroke="${P.l}" stroke-width="1.3"/>`).join('')
   };
   // ---------- head ----------
-  const head = () => `<circle cx="60" cy="36" r="15" fill="${SKIN}" ${K}/>
+  const head = () => PX
+    ? `<circle cx="60" cy="36" r="15" fill="${SKIN}" ${K}/><rect x="52" y="30" width="4" height="2" fill="${HAIR}"/><rect x="64" y="30" width="4" height="2" fill="${HAIR}"/>
+      <rect x="54" y="34" width="2" height="4" fill="#1d1713"/><rect x="64" y="34" width="2" height="4" fill="#1d1713"/><rect x="52" y="40" width="2" height="2" fill="#e39a86"/><rect x="66" y="40" width="2" height="2" fill="#e39a86"/>
+      <rect x="58" y="44" width="4" height="2" fill="#9a5a48"/>`
+    : `<circle cx="60" cy="36" r="15" fill="${SKIN}" ${K}/>
       <circle cx="54.5" cy="37" r="1.7" fill="#2a1f18"/><circle cx="65.5" cy="37" r="1.7" fill="#2a1f18"/>
       <path d="M56 44 Q60 46.5 64 44" fill="none" stroke="#7a4a3a" stroke-width="1.3" stroke-linecap="round"/>`;
   const hair = () => `<path d="M45 35 Q45 19 60 19 Q75 19 75 35 Q71 27 63 27 Q58 30 50 28 Q47 31 45 35 Z" fill="${HAIR}" ${K}/>`;
@@ -267,6 +274,10 @@
   // equipped: { slot: itemId }
   function draw(equipped, opts) {
     opts = opts || {};
+    const px = pixelOn(); PX = px; K = px ? K_PIXEL : K_SMOOTH;
+    try { return drawInner(equipped, opts, px); } finally { PX = false; K = K_SMOOTH; }
+  }
+  function drawInner(equipped, opts, px) {
     const eq = {};
     Object.keys(equipped || {}).forEach(s => { const it = item(equipped[s]); if (it && it.slot === s) eq[s] = it; });
     const P = s => palOf(eq[s]), S = s => eq[s].style;
@@ -290,6 +301,7 @@
     g += eq.gloves ? GLOVES[S('gloves')](P('gloves')) : hands();
     if (eq.shield && !OFF_BEFORE_HANDS.includes(S('shield'))) g += OFF[S('shield')](P('shield'));
     const h = opts.height || 190, w = Math.round(h * 120 / 192);
+    if (px) return pixelImg(g, [0, -4, 120, 192], w, h, 'rpg-hero');
     return `<svg class="rpg-hero" width="${w}" height="${h}" viewBox="0 -4 120 192" aria-hidden="true">${g}</svg>`;
   }
 
@@ -304,11 +316,83 @@
   };
   const PART = { helmet: HELMET, armor: ARMOR, gloves: GLOVES, legs: LEGS, boots: BOOTS, weapon: WEAPON, shield: OFF, cape: CAPE };
   function itemPicture(it, size) {
+    const px = pixelOn(); PX = px; K = px ? K_PIXEL : K_SMOOTH;
+    try { return itemInner(it, size, px); } finally { PX = false; K = K_SMOOTH; }
+  }
+  function itemInner(it, size, px) {
     const P = palOf(it);
     let g = PART[it.slot][it.style](P);
     if (it.slot === 'armor' && (PAULDRON_STYLES.includes(it.style) || P.pauldrons)) g += pauldrons(P);
     const cr = CROP[it.slot], vb = cr[it.style] || cr._;
+    if (px) { const v = vb.split(' ').map(Number), k = Math.min(size / v[2], size / v[3]);
+      // snap the crop to the 2-unit pixel grid so every icon shares the hero's pixel size
+      const x0 = Math.floor(v[0] / 2) * 2, y0 = Math.floor(v[1] / 2) * 2, x1 = Math.ceil((v[0] + v[2]) / 2) * 2, y1 = Math.ceil((v[1] + v[3]) / 2) * 2;
+      return pixelImg(g, [x0, y0, x1 - x0, y1 - y0], Math.round((x1 - x0) * k), Math.round((y1 - y0) * k), 'rpg-item-pic', size); }
     return `<svg class="rpg-item-pic" width="${size}" height="${size}" viewBox="${vb}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${g}</svg>`;
+  }
+
+  // ---------- pixel renderer ----------
+  // SVG → 4× supersampled canvas → 1 pixel per 2 SVG units, each pixel takes the most common real colour of its block
+  // (no blurry in-between shades), then a dark 1-px outline around the silhouette. Async; <img> tags get their src when ready.
+  const UNIT = 2, SS = 4, OUTLINE = [27, 20, 15];
+  const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+  const pxCache = new Map(), pxPending = new Map();
+  let pxBroken = false;
+  function pixelOn() { if (pxBroken) return false; try { return localStorage.getItem('tgr_rpg_style') !== 'smooth'; } catch (e) { return true; } }
+  function setPixel(on) { try { localStorage.setItem('tgr_rpg_style', on ? 'pixel' : 'smooth'); } catch (e) {} }
+  function hash(str) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + str.length.toString(36); }
+  function pixelImg(g, vb, w, h, cls, box) {
+    const pw = Math.round(vb[2] / UNIT), ph = Math.round(vb[3] / UNIT);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw * SS}" height="${ph * SS}" viewBox="${vb.join(' ')}" shape-rendering="crispEdges">${g}</svg>`;
+    const key = hash(svg);
+    const src = pxCache.get(key);
+    if (!src) queuePixel(key, svg, pw, ph);
+    const st = `image-rendering:pixelated;image-rendering:crisp-edges;object-fit:contain;flex-shrink:0;${box ? `width:${box}px;height:${box}px` : `width:${w}px;height:${h}px`}`;
+    return `<img class="${cls} rpg-px" data-px="${key}" src="${src || BLANK}" width="${box || w}" height="${box || h}" style="${st}" alt="" aria-hidden="true" draggable="false">`;
+  }
+  function queuePixel(key, svg, pw, ph) {
+    if (pxPending.has(key)) return;
+    pxPending.set(key, true);
+    const img = new Image();
+    img.onload = () => {
+      let url;
+      try { url = pixelate(img, pw, ph); } catch (e) { pxBroken = true; }
+      pxPending.delete(key);
+      if (!url) { url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); }
+      pxCache.set(key, url);
+      document.querySelectorAll('img[data-px="' + key + '"]').forEach(el => { el.src = url; });
+    };
+    img.onerror = () => { pxPending.delete(key); };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  }
+  function pixelate(img, pw, ph) {
+    const big = document.createElement('canvas'); big.width = pw * SS; big.height = ph * SS;
+    const bx = big.getContext('2d', { willReadFrequently: true }); bx.drawImage(img, 0, 0, big.width, big.height);
+    const src = bx.getImageData(0, 0, big.width, big.height).data;
+    const out = document.createElement('canvas'); out.width = pw; out.height = ph;
+    const ox = out.getContext('2d'), od = ox.createImageData(pw, ph), o = od.data;
+    const solid = new Uint8Array(pw * ph);
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+      const counts = new Map(); let clear = 0, best = null, bestN = 0;
+      for (let sy = 0; sy < SS; sy++) for (let sx = 0; sx < SS; sx++) {
+        const i = ((y * SS + sy) * big.width + x * SS + sx) * 4;
+        if (src[i + 3] < 110) { clear++; continue; }
+        const k = (src[i] >> 3) << 10 | (src[i + 1] >> 3) << 5 | (src[i + 2] >> 3);
+        const c = counts.get(k); if (c) c.n++; else counts.set(k, { n: 1, i });
+      }
+      if (clear * 2 > SS * SS) continue;
+      counts.forEach(c => { if (c.n > bestN) { bestN = c.n; best = c.i; } });
+      const j = (y * pw + x) * 4;
+      o[j] = src[best]; o[j + 1] = src[best + 1]; o[j + 2] = src[best + 2]; o[j + 3] = 255; solid[y * pw + x] = 1;
+    }
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+      if (solid[y * pw + x]) continue;
+      if ((x > 0 && solid[y * pw + x - 1]) || (x < pw - 1 && solid[y * pw + x + 1]) || (y > 0 && solid[(y - 1) * pw + x]) || (y < ph - 1 && solid[(y + 1) * pw + x])) {
+        const j = (y * pw + x) * 4; o[j] = OUTLINE[0]; o[j + 1] = OUTLINE[1]; o[j + 2] = OUTLINE[2]; o[j + 3] = 255;
+      }
+    }
+    ox.putImageData(od, 0, 0);
+    return out.toDataURL('image/png');
   }
 
   const coinSVG = s => `<svg class="rpg-coin" width="${s}" height="${s}" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="#f2c94c" stroke="#a87a12" stroke-width="1.4"/><circle cx="10" cy="10" r="5.6" fill="none" stroke="#c99a26" stroke-width="1.2"/><path d="M10 6.6V13.4" stroke="#a87a12" stroke-width="1.6" stroke-linecap="round"/></svg>`;
@@ -318,5 +402,5 @@
     <path d="${open ? 'M5 17 L9 6 H31 L35 17 Z' : 'M5 17 Q5 8 20 8 Q35 8 35 17 Z'}" fill="#a86f38" stroke="#3a2412" stroke-width="1.5" stroke-linejoin="round"/>
     <path d="M5 21 H35 M12 17 V34 M28 17 V34" stroke="#c9a14a" stroke-width="2"/><rect x="17" y="18" width="6" height="7" rx="1" fill="#e2b84a" stroke="#3a2412" stroke-width="1"/></svg>`;
 
-  window.RPG = { SLOTS, BANDS, COLLECTIONS, ITEMS, SETS, SET_DISCOUNT, item, col, draw, itemPicture, coinSVG, chestSVG };
+  window.RPG = { SLOTS, BANDS, COLLECTIONS, ITEMS, SETS, SET_DISCOUNT, item, col, draw, itemPicture, coinSVG, chestSVG, pixelOn, setPixel };
 })();
