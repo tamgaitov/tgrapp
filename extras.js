@@ -2178,7 +2178,7 @@
     }
     const tabs = el('div', 'rpg-tabs');
     const alerts = c.ready.length + c.chests;
-    [['hero', 'Hero'], ['shop', 'Shop'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['levels', 'Levels']].forEach(([k, label]) => {
+    [['hero', 'Hero'], ['shop', 'Shop'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['levels', 'Levels'], ['stats', 'Stats']].forEach(([k, label]) => {
       const b = el('button', 'rpg-tab' + (pTab === k ? ' on' : ''), label);
       b.addEventListener('click', () => { pTab = k; window.renderProfilePage(); });
       tabs.appendChild(b);
@@ -2187,6 +2187,7 @@
     if (pTab === 'hero') renderHeroTab(c);
     else if (pTab === 'shop') renderShopTab(c);
     else if (pTab === 'rewards') renderRewardsTab(c);
+    else if (pTab === 'stats') { if (window.TgrStats) window.TgrStats.render(pageP); }
     else renderProfLevels();
   };
 
@@ -2356,6 +2357,14 @@
     });
     pageP.appendChild(list);
   }
+
+  // Read-only view of this module's state for stats.js (Profile → Stats).
+  window.TgrCtx = {
+    get levels() { return levels; }, get boards() { return boards; }, get notes() { return notes; }, get nFolders() { return nFolders; },
+    get files() { return files; }, get mandalas() { return mandalas; }, get customs() { return customs; }, get rpg() { return rpg; },
+    levelData, coinData, boardStats, accountLevel, rankOf, achievements: () => achCache || computeAll(), achTotal: () => ACH.length,
+    DAILY_GOAL, DAILY_BONUS, pushToast, goProfile, esc, el
+  };
 
   // ================= files (Excel viewer) + Finance =================
   const filesCol = SyncDB.collection('files');
@@ -3509,6 +3518,7 @@
     }
     try { localStorage.setItem(SEEN_KEY, JSON.stringify(counts)); } catch (e) {}
     try { checkLevelUps(); } catch (e) {}
+    try { if (window.TgrStats) window.TgrStats.check(); } catch (e) {}
     showNextToast();
   }
   function showNextToast() {
