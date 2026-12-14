@@ -359,7 +359,7 @@
     color: #fff; font-weight: 800; }
   .prof-meta { display: flex; flex-direction: column; min-width: 0; }
   .prof-meta b { color: var(--sidebar-text); font-size: 14.5px; }
-  .prof-meta span { color: var(--sidebar-text-dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prof-meta span { display: block; color: var(--sidebar-text-dim); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #page-profile { max-width: 640px; }
   .prof-top { display: flex; gap: 22px; align-items: center; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 18px; padding: 22px; }
   .prof-av-btn { position: relative; background: none; border: none; padding: 0; cursor: pointer; border-radius: 50%; flex-shrink: 0; }
@@ -376,6 +376,74 @@
   .prof-rm:hover { color: var(--danger); }
   .prof-levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
   .prof-lv { display: flex; gap: 12px; align-items: center; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+  .prof-hero-mini { background: none; border: none; padding: 0; margin: -6px -4px -6px -6px; cursor: pointer; display: flex; border-radius: 8px; flex-shrink: 0; }
+  .prof-hero-mini:hover { background: rgba(255,255,255,.08); }
+  .prof-coins { display: inline-flex !important; align-items: center; gap: 4px; color: #e7b93e !important; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .coin-b { display: flex !important; align-items: center; gap: 5px; }
+  .rpg-coin { flex-shrink: 0; }
+  .rpg-tabs { display: flex; gap: 6px; margin: 20px 0 14px; border-bottom: 1px solid var(--border); }
+  .rpg-tab { background: none; border: none; border-bottom: 2px solid transparent; color: var(--text-dim); font: inherit; font-weight: 700; font-size: 14.5px;
+    padding: 8px 12px; cursor: pointer; margin-bottom: -1px; }
+  .rpg-tab:hover { color: var(--text); }
+  .rpg-tab.on { color: var(--text); border-bottom-color: var(--accent); }
+  .rpg-hero-wrap { display: flex; gap: 18px; align-items: stretch; }
+  .rpg-stage { flex: 0 0 auto; width: 230px; display: flex; align-items: flex-end; justify-content: center; padding: 18px 10px 12px; border-radius: 18px;
+    border: 1px solid var(--border); background: radial-gradient(120px 60px at 50% 92%, rgba(231,185,62,.18), transparent 70%), linear-gradient(180deg, var(--bg-elevated), var(--bg)); }
+  .rpg-side { flex: 1; min-width: 0; }
+  .rpg-wallet { display: flex; align-items: center; gap: 10px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; }
+  .rpg-wallet b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .rpg-wallet span { font-size: 12px; color: var(--text-dim); }
+  .rpg-wallet.small { padding: 7px 12px; gap: 7px; }
+  .rpg-wallet.small b { font-size: 16px; display: inline; }
+  .rpg-mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .rpg-mini-stats div { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 7px 10px; }
+  .rpg-mini-stats b { display: block; font-size: 16px; font-variant-numeric: tabular-nums; }
+  .rpg-mini-stats span { font-size: 11.5px; color: var(--text-dim); }
+  .rpg-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .rpg-slot { display: flex; align-items: center; gap: 9px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 6px 9px;
+    cursor: pointer; text-align: left; color: var(--text); font-family: inherit; min-width: 0; }
+  .rpg-slot:hover { border-color: var(--accent); }
+  .rpg-slot div { min-width: 0; }
+  .rpg-slot small { display: block; font-size: 10.5px; color: var(--text-dim); text-transform: uppercase; letter-spacing: .05em; }
+  .rpg-slot b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rpg-slot-empty { width: 34px; height: 34px; border-radius: 8px; border: 1.5px dashed var(--border); flex-shrink: 0; }
+  .rpg-slot svg, .rpg-inv-item svg { flex-shrink: 0; }
+  .rpg-inv { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rpg-inv-item { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 9px; padding: 4px; cursor: pointer; display: flex; }
+  .rpg-inv-item:hover { border-color: var(--accent); }
+  .rpg-hint { margin-top: 16px; font-size: 13px; color: var(--text-dim); line-height: 1.5; }
+  .rpg-hint b { color: var(--text); }
+  .rpg-shop-head { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+  .rpg-chips { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; min-width: 0; }
+  .rpg-chip { background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text-dim); border-radius: 999px; padding: 6px 11px; font: inherit;
+    font-size: 12.5px; font-weight: 600; cursor: pointer; }
+  .rpg-chip:hover { color: var(--text); }
+  .rpg-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .rpg-sets { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .rpg-set { display: flex; gap: 12px; align-items: center; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+  .rpg-set-pic { flex-shrink: 0; display: flex; }
+  .rpg-set-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+  .rpg-set-body b { font-size: 15px; }
+  .rpg-set-body .x-btn { margin-top: 6px; padding: 7px 12px; font-size: 13px; }
+  .rpg-tier { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--rpg-tier, var(--text-dim)); }
+  .rpg-price { display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+  .rpg-price s, .rpg-price small { color: var(--text-dim); font-weight: 500; font-size: 12px; }
+  .rpg-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+  .rpg-item { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; background: var(--bg-elevated); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; min-width: 0; }
+  .rpg-item.on { border-color: var(--accent); }
+  .rpg-item b { font-size: 13px; line-height: 1.25; min-height: 2.5em; }
+  .rpg-item .x-btn { margin-top: auto; width: 100%; padding: 6px 10px; font-size: 12.5px; }
+  .rpg-item-pic { align-self: center; height: 60px; display: flex; align-items: center; }
+  .rpg-set .x-btn:disabled, .rpg-item .x-btn:disabled { opacity: .5; cursor: default; }
+  .t0 { --rpg-tier: #b07a45; } .t1 { --rpg-tier: #9aa1a9; } .t2 { --rpg-tier: #8fb0d6; } .t3 { --rpg-tier: #5b8ee6; } .t4 { --rpg-tier: #e2b84a; }
+  .rpg-set.t4, .rpg-item.t4 { box-shadow: inset 0 0 0 1px rgba(226,184,74,.35); }
+  @media (max-width: 560px) {
+    .rpg-hero-wrap { flex-direction: column; }
+    .rpg-stage { width: auto; }
+    .rpg-items { grid-template-columns: repeat(2, 1fr); }
+  }
+  :root[data-theme="skyrim"] .rpg-tab, :root[data-theme="skyrim"] .rpg-set-body b { font-family: 'Cinzel', Georgia, serif; }
   :root[data-theme="skyrim"] .prof-info h1, :root[data-theme="skyrim"] .prof-meta b { font-family: 'Cinzel', Georgia, serif; letter-spacing: .05em; }
   @media (max-width: 520px) { .prof-top { flex-direction: column; text-align: center; } .prof-stats { justify-content: center; } }
 
@@ -609,12 +677,13 @@
   cellsCol.orderBy('filledAt', 'asc').onSnapshot(s => { cells = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
   const customCol = SyncDB.collection('customTrophies');
   const settingsCol = SyncDB.collection('appSettings');
-  let customs = [], shelfLayout = {}, profile = {}, widgetCfg = {};
+  let customs = [], shelfLayout = {}, profile = {}, widgetCfg = {}, rpg = { owned: [], equipped: {}, spent: 0 };
   customCol.orderBy('createdAt', 'asc').onSnapshot(s => { customs = s.docs.map(d => ({ id: d.id, ...d.data() })); if (currentPage === 'achievements') renderAll(); });
   settingsCol.orderBy('k', 'asc').onSnapshot(s => {
     const wg = s.docs.find(x => x.id === 'widget'); widgetCfg = wg ? wg.data() : {};
     const d = s.docs.find(x => x.id === 'shelf'); shelfLayout = (d && d.data().slots) || {};
     const pr = s.docs.find(x => x.id === 'profile'); profile = pr ? pr.data() : {};
+    const rg = s.docs.find(x => x.id === 'rpg'); rpg = rg ? { owned: [], equipped: {}, spent: 0, ...rg.data() } : { owned: [], equipped: {}, spent: 0 };
     if (window.renderProfileCard) window.renderProfileCard();
     if (currentPage === 'profile' && window.renderProfilePage) window.renderProfilePage();
     if (currentPage === 'achievements' && aTab === 'mine' && !dragState) renderAchievements();
@@ -1959,17 +2028,54 @@
   function accountLevel() {
     return levelOf(levels.reduce((a, lv) => a + levelData(lv).total, 0));
   }
+  // ---------- hero & coin shop ----------
+  // Coins = the XP you earn in Levels (tasks by difficulty, boards, gym...), 1 XP = 1 coin. Spent coins are stored in appSettings/rpg.
+  let pTab = 'hero', shopFilter = 'all';
+  const R = window.RPG;
+  function coinData() {
+    const per = levels.map(lv => levelData(lv));
+    const earned = per.reduce((a, d) => a + d.total, 0);
+    const today = per.reduce((a, d) => a + d.today, 0);
+    const spent = +rpg.spent || 0;
+    return { earned, today, spent, balance: Math.max(0, earned - spent) };
+  }
+  function saveRpg(next) { rpg = next; settingsCol.doc('rpg').set({ k: 'rpg', owned: next.owned, equipped: next.equipped, spent: next.spent }); renderAll(); }
+  const owns = id => (rpg.owned || []).includes(id);
+  function buyItems(ids, price, label) {
+    const c = coinData();
+    if (price > c.balance) return;
+    const equipped = { ...(rpg.equipped || {}) };
+    ids.forEach(id => { const it = R.item(id); if (it) equipped[it.slot] = id; });
+    saveRpg({ owned: [...new Set([...(rpg.owned || []), ...ids])], equipped, spent: (+rpg.spent || 0) + price });
+    toastQueue.push({ html: R.draw(equipped, { height: 46, noShadow: true }) + '<div><small>Bought · ' + price + ' coins</small><b>' + esc(label) + '</b></div>', open: () => goProfile('hero') });
+    showNextToast();
+  }
+  function toggleEquip(it) {
+    const equipped = { ...(rpg.equipped || {}) };
+    if (equipped[it.slot] === it.id) delete equipped[it.slot]; else equipped[it.slot] = it.id;
+    saveRpg({ ...rpg, equipped });
+  }
+  function setPrice(set) {
+    const missing = set.items.filter(id => !owns(id));
+    return { missing, price: Math.round(missing.reduce((a, id) => a + R.item(id).price, 0) * R.SET_DISCOUNT / 5) * 5,
+      full: set.items.reduce((a, id) => a + R.item(id).price, 0) };
+  }
+  function goProfile(tab) { currentPage = 'profile'; if (tab) pTab = tab; renderAll(); autoCollapseOnMobile(); }
+
   window.renderProfileCard = function () {
-    const acc = accountLevel();
+    const acc = accountLevel(), c = coinData();
     profCard.className = currentPage === 'profile' ? 'active' : '';
-    profCard.innerHTML = avatarHTML(34) + `<div class="prof-meta"><b>${PROFILE_NAME}</b><span>${levels.length ? 'Level ' + acc.level + ' · ' + rankOf(acc.level) : 'No levels yet'}</span></div>`;
+    profCard.innerHTML = avatarHTML(34) + `<button class="prof-hero-mini" title="Hero shop" aria-label="Hero shop">${R.draw(rpg.equipped, { height: 44, noShadow: true })}</button>
+      <div class="prof-meta"><b>${PROFILE_NAME}</b><span>${levels.length ? 'Level ' + acc.level + ' · ' + rankOf(acc.level) : 'No levels yet'}</span>
+      <span class="prof-coins">${R.coinSVG(11)}${c.balance}</span></div>`;
+    profCard.querySelector('.prof-hero-mini').addEventListener('click', e => { e.stopPropagation(); goProfile('shop'); });
   };
-  profCard.addEventListener('click', () => { currentPage = 'profile'; renderAll(); autoCollapseOnMobile(); });
+  profCard.addEventListener('click', () => goProfile('hero'));
 
   const pageP = document.createElement('div'); pageP.id = 'page-profile'; pageP.className = 'page-wrap'; pageP.style.display = 'none';
   contentEl.appendChild(pageP);
   window.renderProfilePage = function () {
-    const acc = accountLevel();
+    const acc = accountLevel(), c = coinData();
     const trophies = (achCache || computeAll()).reduce((a, r) => a + r.events.length, 0) + customs.length;
     pageP.innerHTML = '';
     const top = el('div', 'prof-top');
@@ -1981,7 +2087,8 @@
       <div class="lv-rank">${levels.length ? 'Level ' + acc.level + ' · ' + rankOf(acc.level) : 'Create a level to start'}</div>
       ${levels.length ? `<div class="lv-bar" style="--lv:var(--accent)"><i style="width:${Math.round(acc.into / acc.need * 100)}%"></i></div>
       <div class="lv-next">${acc.into} / ${acc.need} XP to level ${acc.level + 1}</div>` : ''}
-      <div class="prof-stats"><div><b>${levels.reduce((a, lv) => a + levelData(lv).total, 0)}</b><span>Total XP</span></div><div><b>${trophies}</b><span>Trophies</span></div></div>`;
+      <div class="prof-stats"><div><b>${c.earned}</b><span>Total XP</span></div><div><b>${trophies}</b><span>Trophies</span></div>
+      <div><b class="coin-b">${R.coinSVG(15)}${c.balance}</b><span>Coins</span></div></div>`;
     top.appendChild(avBtn); top.appendChild(info);
     pageP.appendChild(top);
     if (profile.avatar) {
@@ -1989,21 +2096,125 @@
       rm.addEventListener('click', () => { const { avatar, ...rest } = profile; settingsCol.doc('profile').set({ ...rest, k: 'profile' }); });
       pageP.appendChild(rm);
     }
-    if (levels.length) {
-      const h = el('div', 'lv-sec'); h.textContent = 'Levels'; h.style.marginTop = '22px'; pageP.appendChild(h);
-      const list = el('div', 'prof-levels');
-      levels.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(lv => {
-        const d = levelData(lv), col = lv.color || COLORS[0];
-        const r = el('div', 'prof-lv');
-        r.innerHTML = ringSVG(d, 58, col) + `<div class="lv-card-body"><div class="lv-card-name">${iconSVG(lv.icon || 'star', 14)}<span>${esc(lv.name)}</span></div>
-          <div class="lv-rank">${rankOf(d.level)}</div>
-          <div class="a-bar"><i style="width:${Math.round(d.into / d.need * 100)}%;background:${col}"></i></div>
-          <div class="a-bar-label">${d.into} / ${d.need} XP · ${d.total} XP total</div></div>`;
-        list.appendChild(r);
-      });
-      pageP.appendChild(list);
-    }
+
+    const tabs = el('div', 'rpg-tabs');
+    [['hero', 'Hero'], ['shop', 'Shop'], ['levels', 'Levels']].forEach(([k, label]) => {
+      const b = el('button', 'rpg-tab' + (pTab === k ? ' on' : '')); b.textContent = label;
+      b.addEventListener('click', () => { pTab = k; window.renderProfilePage(); });
+      tabs.appendChild(b);
+    });
+    pageP.appendChild(tabs);
+
+    if (pTab === 'hero') renderHeroTab(c);
+    else if (pTab === 'shop') renderShopTab(c);
+    else renderProfLevels();
   };
+
+  function renderHeroTab(c) {
+    const wrap = el('div', 'rpg-hero-wrap');
+    const stage = el('div', 'rpg-stage', R.draw(rpg.equipped, { height: 300 }));
+    const side = el('div', 'rpg-side');
+    const eqCount = Object.keys(rpg.equipped || {}).length;
+    const tierOf = slot => { const it = R.item((rpg.equipped || {})[slot]); return it ? it.tier : -1; };
+    const power = R.SLOTS.reduce((a, s) => a + (tierOf(s.id) + 1) * 10, 0);
+    side.innerHTML = `<div class="rpg-wallet">${R.coinSVG(22)}<div><b>${c.balance}</b><span>coins · +${c.today} today</span></div></div>
+      <div class="rpg-mini-stats"><div><b>${power}</b><span>Gear score</span></div><div><b>${eqCount}/8</b><span>Equipped</span></div><div><b>${(rpg.owned || []).length}</b><span>Owned</span></div></div>`;
+    const slots = el('div', 'rpg-slots');
+    R.SLOTS.forEach(sl => {
+      const it = R.item((rpg.equipped || {})[sl.id]);
+      const b = el('button', 'rpg-slot' + (it ? ' t' + it.tier : ''));
+      b.innerHTML = (it ? R.itemPicture(it, 34) : '<span class="rpg-slot-empty"></span>') +
+        `<div><small>${sl.label}</small><b>${it ? esc(it.name) : 'Empty'}</b></div>`;
+      b.title = it ? 'Unequip' : 'Find in the shop';
+      b.addEventListener('click', () => { if (it) toggleEquip(it); else { shopFilter = sl.id; pTab = 'shop'; window.renderProfilePage(); } });
+      slots.appendChild(b);
+    });
+    side.appendChild(slots);
+    const inv = (rpg.owned || []).map(R.item).filter(it => it && (rpg.equipped || {})[it.slot] !== it.id);
+    if (inv.length) {
+      const h = el('div', 'lv-sec'); h.textContent = 'Inventory'; h.style.margin = '14px 0 6px'; side.appendChild(h);
+      const row = el('div', 'rpg-inv');
+      inv.sort((a, b) => a.tier - b.tier).forEach(it => {
+        const b = el('button', 'rpg-inv-item t' + it.tier, R.itemPicture(it, 34)); b.title = 'Equip ' + it.name;
+        b.addEventListener('click', () => toggleEquip(it));
+        row.appendChild(b);
+      });
+      side.appendChild(row);
+    }
+    wrap.appendChild(stage); wrap.appendChild(side);
+    pageP.appendChild(wrap);
+    const hint = el('div', 'rpg-hint');
+    hint.innerHTML = levels.length ? 'You earn 1 coin for every XP: finish tasks in folders linked to your Levels (Easy ×0.5, Hard ×2, deadline +5), fill board squares, set gym records. Spend them in the <b>Shop</b>.'
+      : 'Coins come from XP. Create a level in <b>Levels</b> and link your ToDo folders to it, then every finished task pays coins.';
+    pageP.appendChild(hint);
+  }
+
+  function renderShopTab(c) {
+    const head = el('div', 'rpg-shop-head');
+    head.innerHTML = `<div class="rpg-wallet small">${R.coinSVG(18)}<b>${c.balance}</b><span>coins</span></div>`;
+    const chips = el('div', 'rpg-chips');
+    [['all', 'All'], ['sets', 'Full sets']].concat(R.SLOTS.map(s => [s.id, s.label])).forEach(([k, label]) => {
+      const b = el('button', 'rpg-chip' + (shopFilter === k ? ' on' : '')); b.textContent = label;
+      b.addEventListener('click', () => { shopFilter = k; window.renderProfilePage(); });
+      chips.appendChild(b);
+    });
+    head.appendChild(chips);
+    pageP.appendChild(head);
+
+    if (shopFilter === 'all' || shopFilter === 'sets') {
+      if (shopFilter === 'all') { const h = el('div', 'lv-sec'); h.textContent = 'Full sets · 15% off'; h.style.margin = '6px 0 8px'; pageP.appendChild(h); }
+      const grid = el('div', 'rpg-sets');
+      R.SETS.forEach(set => {
+        const sp = setPrice(set), eq = {}; set.items.forEach(id => { eq[R.item(id).slot] = id; });
+        const card = el('div', 'rpg-set t' + set.tier);
+        const done = !sp.missing.length;
+        card.innerHTML = `<div class="rpg-set-pic">${R.draw(eq, { height: 120 })}</div><div class="rpg-set-body">
+          <div class="rpg-tier">${esc(R.TIERS[set.tier].name)}</div><b>${esc(set.name)}</b>
+          <div class="rpg-price">${done ? 'Owned' : R.coinSVG(13) + sp.price + (sp.missing.length < set.items.length ? ` <small>for ${sp.missing.length} missing</small>` : ` <s>${sp.full}</s>`)}</div></div>`;
+        const btn = el('button', 'x-btn ' + (done ? '' : 'primary'));
+        if (done) { btn.textContent = 'Wear set'; btn.addEventListener('click', () => saveRpg({ ...rpg, equipped: { ...(rpg.equipped || {}), ...eq } })); }
+        else { btn.textContent = sp.price > c.balance ? 'Need ' + (sp.price - c.balance) + ' more' : 'Buy set'; btn.disabled = sp.price > c.balance;
+          btn.addEventListener('click', () => { if (confirm('Buy ' + set.name + ' for ' + sp.price + ' coins?')) buyItems(sp.missing, sp.price, set.name); }); }
+        card.querySelector('.rpg-set-body').appendChild(btn);
+        grid.appendChild(card);
+      });
+      pageP.appendChild(grid);
+    }
+    if (shopFilter !== 'sets') {
+      const list = R.ITEMS.filter(it => shopFilter === 'all' || it.slot === shopFilter);
+      if (shopFilter === 'all') { const h = el('div', 'lv-sec'); h.textContent = 'Single pieces'; h.style.margin = '18px 0 8px'; pageP.appendChild(h); }
+      const grid = el('div', 'rpg-items');
+      list.sort((a, b) => a.tier - b.tier || R.SLOTS.findIndex(s => s.id === a.slot) - R.SLOTS.findIndex(s => s.id === b.slot)).forEach(it => {
+        const have = owns(it.id), on = (rpg.equipped || {})[it.slot] === it.id;
+        const card = el('div', 'rpg-item t' + it.tier + (on ? ' on' : ''));
+        card.innerHTML = `<div class="rpg-item-pic">${R.itemPicture(it, 56)}</div><div class="rpg-tier">${esc(R.TIERS[it.tier].name)} · ${esc(R.SLOTS.find(s => s.id === it.slot).label)}</div>
+          <b>${esc(it.name)}</b><div class="rpg-price">${have ? (on ? 'Equipped' : 'Owned') : R.coinSVG(13) + it.price}</div>`;
+        const btn = el('button', 'x-btn' + (have ? '' : ' primary'));
+        if (have) { btn.textContent = on ? 'Take off' : 'Equip'; btn.addEventListener('click', () => toggleEquip(it)); }
+        else { btn.textContent = it.price > c.balance ? 'Need ' + (it.price - c.balance) : 'Buy'; btn.disabled = it.price > c.balance;
+          btn.addEventListener('click', () => buyItems([it.id], it.price, it.name)); }
+        card.appendChild(btn);
+        grid.appendChild(card);
+      });
+      pageP.appendChild(grid);
+    }
+  }
+
+  function renderProfLevels() {
+    if (!levels.length) { const e = el('div', 'x-empty'); e.textContent = 'No levels yet. Create one in Levels and link your ToDo folders.'; pageP.appendChild(e); return; }
+    const list = el('div', 'prof-levels');
+    levels.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).forEach(lv => {
+      const d = levelData(lv), col = lv.color || COLORS[0];
+      const r = el('div', 'prof-lv');
+      r.innerHTML = ringSVG(d, 58, col) + `<div class="lv-card-body"><div class="lv-card-name">${iconSVG(lv.icon || 'star', 14)}<span>${esc(lv.name)}</span></div>
+        <div class="lv-rank">${rankOf(d.level)}</div>
+        <div class="a-bar"><i style="width:${Math.round(d.into / d.need * 100)}%;background:${col}"></i></div>
+        <div class="a-bar-label">${d.into} / ${d.need} XP · ${d.total} XP total</div></div>`;
+      r.style.cursor = 'pointer'; r.addEventListener('click', () => goLevel(lv.id));
+      list.appendChild(r);
+    });
+    pageP.appendChild(list);
+  }
 
   // ================= files (Excel viewer) + Finance =================
   const filesCol = SyncDB.collection('files');
