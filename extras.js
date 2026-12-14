@@ -387,7 +387,7 @@
   .rpg-tab:hover { color: var(--text); }
   .rpg-tab.on { color: var(--text); border-bottom-color: var(--accent); }
   .rpg-hero-wrap { display: flex; gap: 18px; align-items: stretch; }
-  .rpg-stage { flex: 0 0 auto; width: 230px; display: flex; align-items: flex-end; justify-content: center; padding: 18px 10px 12px; border-radius: 18px;
+  .rpg-stage { flex: 0 0 auto; width: 230px; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; padding: 18px 10px 12px; border-radius: 18px;
     border: 1px solid var(--border); background: radial-gradient(120px 60px at 50% 92%, rgba(231,185,62,.18), transparent 70%), linear-gradient(180deg, var(--bg-elevated), var(--bg)); }
   .rpg-side { flex: 1; min-width: 0; }
   .rpg-wallet { display: flex; align-items: center; gap: 10px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 10px 14px; }
@@ -436,8 +436,36 @@
   .rpg-item .x-btn { margin-top: auto; width: 100%; padding: 6px 10px; font-size: 12.5px; }
   .rpg-item-pic { align-self: center; height: 60px; display: flex; align-items: center; }
   .rpg-set .x-btn:disabled, .rpg-item .x-btn:disabled { opacity: .5; cursor: default; }
-  .t0 { --rpg-tier: #b07a45; } .t1 { --rpg-tier: #9aa1a9; } .t2 { --rpg-tier: #8fb0d6; } .t3 { --rpg-tier: #5b8ee6; } .t4 { --rpg-tier: #e2b84a; }
-  .rpg-set.t4, .rpg-item.t4 { box-shadow: inset 0 0 0 1px rgba(226,184,74,.35); }
+  .b0 { --rb: #a08670; } .b1 { --rb: #3fae5a; } .b2 { --rb: #4f8ef7; } .b3 { --rb: #e2a93a; }
+  .rpg-band { color: var(--rb); }
+  .rpg-set.b2, .rpg-item.b2 { box-shadow: inset 0 0 0 1px rgba(79,142,247,.35); }
+  .rpg-set.b3, .rpg-item.b3, .rpg-slot.b3, .rpg-inv-item.b3 { box-shadow: inset 0 0 0 1px rgba(226,169,58,.55); background-image: linear-gradient(160deg, rgba(226,169,58,.10), transparent 60%); }
+  .rpg-slot.b2, .rpg-inv-item.b2 { box-shadow: inset 0 0 0 1px rgba(79,142,247,.35); }
+  .rpg-chip.b0.on, .rpg-chip.b1.on, .rpg-chip.b2.on, .rpg-chip.b3.on { background: var(--rb); border-color: var(--rb); color: #fff; }
+  .rpg-chip.b0, .rpg-chip.b1, .rpg-chip.b2, .rpg-chip.b3 { color: var(--rb); }
+  .rpg-set-pic { background: none; border: none; padding: 0; cursor: pointer; border-radius: 10px; }
+  .rpg-set-pic:hover { background: var(--accent-soft); }
+  .rpg-colbar { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--text-dim); margin: 10px 0; }
+  .rpg-colbar b { color: var(--text); }
+  .prof-hero-mini { position: relative; }
+  .prof-dot { position: absolute; top: 2px; right: 0; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4f; box-shadow: 0 0 0 2px var(--sidebar-bg); }
+  .prof-coins em { font-style: normal; color: #ff8a3d; margin-left: 6px; font-weight: 600; }
+  .rpg-badge { font-style: normal; background: #ff4d4f; color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
+  .rpg-rw-top { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  .rpg-rw-card { display: flex; align-items: center; gap: 10px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+  .rpg-rw-card b { display: block; font-size: 15px; }
+  .rpg-rw-card span { font-size: 12px; color: var(--text-dim); }
+  .rpg-rw-card .x-btn { padding: 7px 12px; font-size: 13px; }
+  .rpg-flame { display: flex; color: var(--text-dim); }
+  .rpg-ring { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #e7b93e; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; flex-shrink: 0; }
+  .rpg-ms { display: flex; flex-direction: column; gap: 6px; }
+  .rpg-m { display: flex; align-items: center; gap: 12px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; }
+  .rpg-m.ready { border-color: #e7b93e; }
+  .rpg-m.got { opacity: .6; }
+  .rpg-m-body { flex: 1; min-width: 0; }
+  .rpg-m-body b { display: block; font-size: 13.5px; margin-bottom: 5px; }
+  .rpg-m .x-btn { padding: 6px 12px; font-size: 12.5px; }
+  .rpg-m-done { font-size: 12px; color: var(--text-dim); font-weight: 600; }
   @media (max-width: 560px) {
     .rpg-hero-wrap { flex-direction: column; }
     .rpg-stage { width: auto; }
@@ -683,7 +711,7 @@
     const wg = s.docs.find(x => x.id === 'widget'); widgetCfg = wg ? wg.data() : {};
     const d = s.docs.find(x => x.id === 'shelf'); shelfLayout = (d && d.data().slots) || {};
     const pr = s.docs.find(x => x.id === 'profile'); profile = pr ? pr.data() : {};
-    const rg = s.docs.find(x => x.id === 'rpg'); rpg = rg ? { owned: [], equipped: {}, spent: 0, ...rg.data() } : { owned: [], equipped: {}, spent: 0 };
+    const rg = s.docs.find(x => x.id === 'rpg'); rpg = { owned: [], equipped: {}, spent: 0, bonus: 0, claimed: [], chests: 0, ...(rg ? rg.data() : {}) };
     if (window.renderProfileCard) window.renderProfileCard();
     if (currentPage === 'profile' && window.renderProfilePage) window.renderProfilePage();
     if (currentPage === 'achievements' && aTab === 'mine' && !dragState) renderAchievements();
@@ -2029,31 +2057,83 @@
     return levelOf(levels.reduce((a, lv) => a + levelData(lv).total, 0));
   }
   // ---------- hero & coin shop ----------
-  // Coins = the XP you earn in Levels (tasks by difficulty, boards, gym...), 1 XP = 1 coin. Spent coins are stored in appSettings/rpg.
-  let pTab = 'hero', shopFilter = 'all';
+  // Coins = XP from Levels (1 XP = 1 coin) + daily-goal bonus + claimed rewards and chests. Spent coins and purchases live in appSettings/rpg.
+  let pTab = 'hero';
+  const shop = { view: 'sets', band: 'all', slot: 'all', col: null };
   const R = window.RPG;
-  function coinData() {
-    const per = levels.map(lv => levelData(lv));
-    const earned = per.reduce((a, d) => a + d.total, 0);
-    const today = per.reduce((a, d) => a + d.today, 0);
-    const spent = +rpg.spent || 0;
-    return { earned, today, spent, balance: Math.max(0, earned - spent) };
+  const DAILY_GOAL = 5, DAILY_BONUS = 25, CHEST_EVERY = 10;
+  const MILESTONES = [
+    ...[[10, 50], [25, 100], [50, 200], [100, 400], [250, 800], [500, 1500], [1000, 3000]].map(([n, c]) => ({ id: 'tasks' + n, group: 'Tasks done', label: n + ' tasks done', need: n, reward: c, key: 'done' })),
+    ...[[3, 30], [7, 100], [14, 250], [30, 600], [60, 1200], [100, 2500]].map(([n, c]) => ({ id: 'streak' + n, group: 'Streaks', label: n + '-day streak', need: n, reward: c, key: 'best' })),
+    ...[[5, 60], [25, 250], [100, 900]].map(([n, c]) => ({ id: 'hard' + n, group: 'Hard tasks', label: n + ' Hard tasks', need: n, reward: c, key: 'hard' })),
+    ...[[10, 100], [50, 400]].map(([n, c]) => ({ id: 'dl' + n, group: 'On time', label: n + ' tasks before the deadline', need: n, reward: c, key: 'onTime' })),
+    ...[[10, 150], [20, 400]].map(([n, c]) => ({ id: 'day' + n, group: 'Big days', label: n + ' tasks in one day', need: n, reward: c, key: 'bestDay' })),
+    ...[[10, 150], [30, 500], [100, 2000]].map(([n, c]) => ({ id: 'goal' + n, group: 'Daily goal', label: 'Hit the daily goal ' + n + ' times', need: n, reward: c, key: 'goalDays' }))
+  ];
+  function taskStats() {
+    const done = allTasks.filter(t => t.done && t.completedAt);
+    const byDay = {};
+    done.forEach(t => { const d = tsDay(t.completedAt); byDay[d] = (byDay[d] || 0) + 1; });
+    const nums = Object.keys(byDay).map(dayNum).sort((a, b) => a - b);
+    let best = 0, run = 0, prev = null;
+    nums.forEach(n => { run = prev !== null && n - prev === 1 ? run + 1 : 1; best = Math.max(best, run); prev = n; });
+    const today = dayNum(dayStr());
+    let current = 0;
+    if (nums.length && today - nums[nums.length - 1] <= 1) { current = 1; for (let i = nums.length - 1; i > 0 && nums[i] - nums[i - 1] === 1; i--) current++; }
+    return { done: done.length, best, current, byDay, today: byDay[dayStr()] || 0,
+      hard: done.filter(t => t.difficulty === 'hard').length,
+      onTime: done.filter(t => t.deadline && tsDay(t.completedAt) <= t.deadline).length,
+      bestDay: Object.values(byDay).reduce((m, v) => Math.max(m, v), 0),
+      goalDays: Object.values(byDay).filter(v => v >= DAILY_GOAL).length };
   }
-  function saveRpg(next) { rpg = next; settingsCol.doc('rpg').set({ k: 'rpg', owned: next.owned, equipped: next.equipped, spent: next.spent }); renderAll(); }
+  function coinData() {
+    const per = levels.map(lv => levelData(lv)), st = taskStats();
+    const xp = per.reduce((a, d) => a + d.total, 0);
+    const goal = st.goalDays * DAILY_BONUS, bonus = +rpg.bonus || 0;
+    const earned = xp + goal + bonus, spent = +rpg.spent || 0;
+    const claimed = new Set(rpg.claimed || []);
+    const ready = MILESTONES.filter(m => st[m.key] >= m.need && !claimed.has(m.id));
+    const chests = Math.max(0, Math.floor(st.done / CHEST_EVERY) - (+rpg.chests || 0));
+    return { xp, goal, bonus, earned, spent, balance: Math.max(0, earned - spent), st, ready, chests, claimed,
+      today: per.reduce((a, d) => a + d.today, 0) + (st.today >= DAILY_GOAL ? DAILY_BONUS : 0) };
+  }
+  function saveRpg(next) {
+    rpg = { owned: [], equipped: {}, spent: 0, bonus: 0, claimed: [], chests: 0, ...next };
+    settingsCol.doc('rpg').set({ k: 'rpg', owned: rpg.owned, equipped: rpg.equipped, spent: rpg.spent, bonus: rpg.bonus, claimed: rpg.claimed, chests: rpg.chests });
+    renderAll();
+  }
   const owns = id => (rpg.owned || []).includes(id);
+  function pushToast(html, open) { toastQueue.push({ html, open: open || (() => goProfile('hero')) }); showNextToast(); }
   function buyItems(ids, price, label) {
-    const c = coinData();
-    if (price > c.balance) return;
+    if (price > coinData().balance) return;
     const equipped = { ...(rpg.equipped || {}) };
     ids.forEach(id => { const it = R.item(id); if (it) equipped[it.slot] = id; });
-    saveRpg({ owned: [...new Set([...(rpg.owned || []), ...ids])], equipped, spent: (+rpg.spent || 0) + price });
-    toastQueue.push({ html: R.draw(equipped, { height: 46, noShadow: true }) + '<div><small>Bought · ' + price + ' coins</small><b>' + esc(label) + '</b></div>', open: () => goProfile('hero') });
-    showNextToast();
+    saveRpg({ ...rpg, owned: [...new Set([...(rpg.owned || []), ...ids])], equipped, spent: (+rpg.spent || 0) + price });
+    pushToast(R.draw(equipped, { height: 46, noShadow: true }) + '<div><small>Bought · ' + price + ' coins</small><b>' + esc(label) + '</b></div>');
   }
   function toggleEquip(it) {
     const equipped = { ...(rpg.equipped || {}) };
     if (equipped[it.slot] === it.id) delete equipped[it.slot]; else equipped[it.slot] = it.id;
     saveRpg({ ...rpg, equipped });
+  }
+  function claim(m) {
+    const c = coinData(); if (c.claimed.has(m.id) || c.st[m.key] < m.need) return;
+    saveRpg({ ...rpg, bonus: (+rpg.bonus || 0) + m.reward, claimed: [...(rpg.claimed || []), m.id] });
+    pushToast(R.coinSVG(34) + '<div><small>Reward · +' + m.reward + ' coins</small><b>' + esc(m.label) + '</b></div>', () => goProfile('rewards'));
+  }
+  function openChest() {
+    if (coinData().chests < 1) return;
+    const pool = R.ITEMS.filter(it => it.band <= 1 && !owns(it.id));
+    const roll = Math.random();
+    if (pool.length && roll < 0.15) {
+      const cheap = pool.filter(it => it.band === 0), pick = (roll < 0.11 && cheap.length ? cheap : pool)[Math.floor(Math.random() * (roll < 0.11 && cheap.length ? cheap : pool).length)];
+      saveRpg({ ...rpg, chests: (+rpg.chests || 0) + 1, owned: [...(rpg.owned || []), pick.id] });
+      pushToast(R.itemPicture(pick, 40) + '<div><small>Chest · free item!</small><b>' + esc(pick.name) + '</b></div>');
+    } else {
+      const coins = 20 + Math.round(Math.pow(Math.random(), 2) * 130 / 5) * 5;
+      saveRpg({ ...rpg, chests: (+rpg.chests || 0) + 1, bonus: (+rpg.bonus || 0) + coins });
+      pushToast(R.chestSVG(38, true) + '<div><small>Chest opened</small><b>+' + coins + ' coins</b></div>', () => goProfile('rewards'));
+    }
   }
   function setPrice(set) {
     const missing = set.items.filter(id => !owns(id));
@@ -2063,12 +2143,12 @@
   function goProfile(tab) { currentPage = 'profile'; if (tab) pTab = tab; renderAll(); autoCollapseOnMobile(); }
 
   window.renderProfileCard = function () {
-    const acc = accountLevel(), c = coinData();
+    const acc = accountLevel(), c = coinData(), alerts = c.ready.length + c.chests;
     profCard.className = currentPage === 'profile' ? 'active' : '';
-    profCard.innerHTML = avatarHTML(34) + `<button class="prof-hero-mini" title="Hero shop" aria-label="Hero shop">${R.draw(rpg.equipped, { height: 44, noShadow: true })}</button>
+    profCard.innerHTML = avatarHTML(34) + `<button class="prof-hero-mini" title="Hero shop" aria-label="Hero shop">${R.draw(rpg.equipped, { height: 44, noShadow: true })}${alerts ? '<i class="prof-dot"></i>' : ''}</button>
       <div class="prof-meta"><b>${PROFILE_NAME}</b><span>${levels.length ? 'Level ' + acc.level + ' · ' + rankOf(acc.level) : 'No levels yet'}</span>
-      <span class="prof-coins">${R.coinSVG(11)}${c.balance}</span></div>`;
-    profCard.querySelector('.prof-hero-mini').addEventListener('click', e => { e.stopPropagation(); goProfile('shop'); });
+      <span class="prof-coins">${R.coinSVG(11)}${c.balance}${c.st.current ? `<em title="Streak">${c.st.current}d streak</em>` : ''}</span></div>`;
+    profCard.querySelector('.prof-hero-mini').addEventListener('click', e => { e.stopPropagation(); goProfile(alerts ? 'rewards' : 'shop'); });
   };
   profCard.addEventListener('click', () => goProfile('hero'));
 
@@ -2087,8 +2167,8 @@
       <div class="lv-rank">${levels.length ? 'Level ' + acc.level + ' · ' + rankOf(acc.level) : 'Create a level to start'}</div>
       ${levels.length ? `<div class="lv-bar" style="--lv:var(--accent)"><i style="width:${Math.round(acc.into / acc.need * 100)}%"></i></div>
       <div class="lv-next">${acc.into} / ${acc.need} XP to level ${acc.level + 1}</div>` : ''}
-      <div class="prof-stats"><div><b>${c.earned}</b><span>Total XP</span></div><div><b>${trophies}</b><span>Trophies</span></div>
-      <div><b class="coin-b">${R.coinSVG(15)}${c.balance}</b><span>Coins</span></div></div>`;
+      <div class="prof-stats"><div><b>${c.xp}</b><span>Total XP</span></div><div><b>${trophies}</b><span>Trophies</span></div>
+      <div><b class="coin-b">${R.coinSVG(15)}${c.balance}</b><span>Coins</span></div><div><b>${c.st.current}</b><span>Day streak</span></div></div>`;
     top.appendChild(avBtn); top.appendChild(info);
     pageP.appendChild(top);
     if (profile.avatar) {
@@ -2096,81 +2176,97 @@
       rm.addEventListener('click', () => { const { avatar, ...rest } = profile; settingsCol.doc('profile').set({ ...rest, k: 'profile' }); });
       pageP.appendChild(rm);
     }
-
     const tabs = el('div', 'rpg-tabs');
-    [['hero', 'Hero'], ['shop', 'Shop'], ['levels', 'Levels']].forEach(([k, label]) => {
-      const b = el('button', 'rpg-tab' + (pTab === k ? ' on' : '')); b.textContent = label;
+    const alerts = c.ready.length + c.chests;
+    [['hero', 'Hero'], ['shop', 'Shop'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['levels', 'Levels']].forEach(([k, label]) => {
+      const b = el('button', 'rpg-tab' + (pTab === k ? ' on' : ''), label);
       b.addEventListener('click', () => { pTab = k; window.renderProfilePage(); });
       tabs.appendChild(b);
     });
     pageP.appendChild(tabs);
-
     if (pTab === 'hero') renderHeroTab(c);
     else if (pTab === 'shop') renderShopTab(c);
+    else if (pTab === 'rewards') renderRewardsTab(c);
     else renderProfLevels();
   };
 
+  const bandTag = b => `<span class="rpg-band b${b}">${R.BANDS[b].name}</span>`;
   function renderHeroTab(c) {
     const wrap = el('div', 'rpg-hero-wrap');
     const stage = el('div', 'rpg-stage', R.draw(rpg.equipped, { height: 300 }));
     const side = el('div', 'rpg-side');
-    const eqCount = Object.keys(rpg.equipped || {}).length;
-    const tierOf = slot => { const it = R.item((rpg.equipped || {})[slot]); return it ? it.tier : -1; };
-    const power = R.SLOTS.reduce((a, s) => a + (tierOf(s.id) + 1) * 10, 0);
+    const eqItems = R.SLOTS.map(s => R.item((rpg.equipped || {})[s.id])).filter(Boolean);
+    const power = eqItems.reduce((a, it) => a + it.score, 0);
     side.innerHTML = `<div class="rpg-wallet">${R.coinSVG(22)}<div><b>${c.balance}</b><span>coins · +${c.today} today</span></div></div>
-      <div class="rpg-mini-stats"><div><b>${power}</b><span>Gear score</span></div><div><b>${eqCount}/8</b><span>Equipped</span></div><div><b>${(rpg.owned || []).length}</b><span>Owned</span></div></div>`;
+      <div class="rpg-mini-stats"><div><b>${power}</b><span>Gear score</span></div><div><b>${eqItems.length}/8</b><span>Equipped</span></div><div><b>${(rpg.owned || []).length}/${R.ITEMS.length}</b><span>Collected</span></div></div>`;
     const slots = el('div', 'rpg-slots');
     R.SLOTS.forEach(sl => {
       const it = R.item((rpg.equipped || {})[sl.id]);
-      const b = el('button', 'rpg-slot' + (it ? ' t' + it.tier : ''));
-      b.innerHTML = (it ? R.itemPicture(it, 34) : '<span class="rpg-slot-empty"></span>') +
-        `<div><small>${sl.label}</small><b>${it ? esc(it.name) : 'Empty'}</b></div>`;
-      b.title = it ? 'Unequip' : 'Find in the shop';
-      b.addEventListener('click', () => { if (it) toggleEquip(it); else { shopFilter = sl.id; pTab = 'shop'; window.renderProfilePage(); } });
+      const b = el('button', 'rpg-slot' + (it ? ' b' + it.band : ''));
+      b.innerHTML = (it ? R.itemPicture(it, 34) : '<span class="rpg-slot-empty"></span>') + `<div><small>${sl.label}</small><b>${it ? esc(it.name) : 'Empty'}</b></div>`;
+      b.title = it ? 'Take off' : 'Find in the shop';
+      b.addEventListener('click', () => { if (it) toggleEquip(it); else { Object.assign(shop, { view: 'items', slot: sl.id, col: null, band: 'all' }); pTab = 'shop'; window.renderProfilePage(); } });
       slots.appendChild(b);
     });
     side.appendChild(slots);
     const inv = (rpg.owned || []).map(R.item).filter(it => it && (rpg.equipped || {})[it.slot] !== it.id);
     if (inv.length) {
-      const h = el('div', 'lv-sec'); h.textContent = 'Inventory'; h.style.margin = '14px 0 6px'; side.appendChild(h);
+      const h = el('div', 'lv-sec'); h.textContent = 'Inventory · tap to wear'; h.style.margin = '14px 0 6px'; side.appendChild(h);
       const row = el('div', 'rpg-inv');
-      inv.sort((a, b) => a.tier - b.tier).forEach(it => {
-        const b = el('button', 'rpg-inv-item t' + it.tier, R.itemPicture(it, 34)); b.title = 'Equip ' + it.name;
+      inv.sort((a, b) => a.ci - b.ci).forEach(it => {
+        const b = el('button', 'rpg-inv-item b' + it.band, R.itemPicture(it, 34)); b.title = it.name;
         b.addEventListener('click', () => toggleEquip(it));
         row.appendChild(b);
       });
       side.appendChild(row);
     }
+    // wear a whole owned set in one tap
+    const ownedSets = R.SETS.filter(s => s.items.every(owns));
+    if (ownedSets.length) {
+      const h = el('div', 'lv-sec'); h.textContent = 'Your sets'; h.style.margin = '14px 0 6px'; side.appendChild(h);
+      const row = el('div', 'rpg-chips');
+      ownedSets.forEach(s => { const b = el('button', 'rpg-chip'); b.textContent = 'Wear ' + s.name;
+        b.addEventListener('click', () => { const eq = {}; s.items.forEach(id => { eq[R.item(id).slot] = id; }); saveRpg({ ...rpg, equipped: eq }); }); row.appendChild(b); });
+      side.appendChild(row);
+    }
     wrap.appendChild(stage); wrap.appendChild(side);
     pageP.appendChild(wrap);
     const hint = el('div', 'rpg-hint');
-    hint.innerHTML = levels.length ? 'You earn 1 coin for every XP: finish tasks in folders linked to your Levels (Easy ×0.5, Hard ×2, deadline +5), fill board squares, set gym records. Spend them in the <b>Shop</b>.'
+    hint.innerHTML = levels.length ? `1 XP = 1 coin: tasks in folders linked to your Levels (Easy ×0.5, Hard ×2, deadline +5), board squares, gym records. Plus <b>+${DAILY_BONUS}</b> for every day with ${DAILY_GOAL}+ tasks done, a chest every ${CHEST_EVERY} tasks and milestone rewards in <b>Rewards</b>.`
       : 'Coins come from XP. Create a level in <b>Levels</b> and link your ToDo folders to it, then every finished task pays coins.';
     pageP.appendChild(hint);
   }
 
+  function chipRow(items, cur, onPick) {
+    const row = el('div', 'rpg-chips');
+    items.forEach(([k, label, cls]) => {
+      const b = el('button', 'rpg-chip' + (cls ? ' ' + cls : '') + (String(cur) === String(k) ? ' on' : '')); b.innerHTML = label;
+      b.addEventListener('click', () => { onPick(k); window.renderProfilePage(); });
+      row.appendChild(b);
+    });
+    return row;
+  }
   function renderShopTab(c) {
     const head = el('div', 'rpg-shop-head');
     head.innerHTML = `<div class="rpg-wallet small">${R.coinSVG(18)}<b>${c.balance}</b><span>coins</span></div>`;
-    const chips = el('div', 'rpg-chips');
-    [['all', 'All'], ['sets', 'Full sets']].concat(R.SLOTS.map(s => [s.id, s.label])).forEach(([k, label]) => {
-      const b = el('button', 'rpg-chip' + (shopFilter === k ? ' on' : '')); b.textContent = label;
-      b.addEventListener('click', () => { shopFilter = k; window.renderProfilePage(); });
-      chips.appendChild(b);
-    });
-    head.appendChild(chips);
+    head.appendChild(chipRow([['sets', 'Full sets'], ['items', 'Single pieces']], shop.view, k => { shop.view = k; shop.col = null; }));
     pageP.appendChild(head);
-
-    if (shopFilter === 'all' || shopFilter === 'sets') {
-      if (shopFilter === 'all') { const h = el('div', 'lv-sec'); h.textContent = 'Full sets · 15% off'; h.style.margin = '6px 0 8px'; pageP.appendChild(h); }
+    pageP.appendChild(chipRow([['all', 'All prices']].concat(R.BANDS.map((b, i) => [i, b.name, 'b' + i])), shop.band, k => { shop.band = k; }));
+    if (shop.view === 'items') {
+      const r = chipRow([['all', 'All slots']].concat(R.SLOTS.map(s => [s.id, s.label])), shop.slot, k => { shop.slot = k; });
+      r.style.marginTop = '6px'; pageP.appendChild(r);
+    }
+    const bandOk = b => shop.band === 'all' || +shop.band === b;
+    if (shop.view === 'sets') {
       const grid = el('div', 'rpg-sets');
-      R.SETS.forEach(set => {
+      R.SETS.filter(s => bandOk(s.band)).forEach(set => {
         const sp = setPrice(set), eq = {}; set.items.forEach(id => { eq[R.item(id).slot] = id; });
-        const card = el('div', 'rpg-set t' + set.tier);
+        const card = el('div', 'rpg-set b' + set.band);
         const done = !sp.missing.length;
-        card.innerHTML = `<div class="rpg-set-pic">${R.draw(eq, { height: 120 })}</div><div class="rpg-set-body">
-          <div class="rpg-tier">${esc(R.TIERS[set.tier].name)}</div><b>${esc(set.name)}</b>
+        card.innerHTML = `<button class="rpg-set-pic" title="See pieces">${R.draw(eq, { height: 128 })}</button><div class="rpg-set-body">
+          <div class="rpg-tier">${bandTag(set.band)} ${esc(set.kind)}</div><b>${esc(set.name)}</b>
           <div class="rpg-price">${done ? 'Owned' : R.coinSVG(13) + sp.price + (sp.missing.length < set.items.length ? ` <small>for ${sp.missing.length} missing</small>` : ` <s>${sp.full}</s>`)}</div></div>`;
+        card.querySelector('.rpg-set-pic').addEventListener('click', () => { Object.assign(shop, { view: 'items', col: set.id, slot: 'all' }); window.renderProfilePage(); });
         const btn = el('button', 'x-btn ' + (done ? '' : 'primary'));
         if (done) { btn.textContent = 'Wear set'; btn.addEventListener('click', () => saveRpg({ ...rpg, equipped: { ...(rpg.equipped || {}), ...eq } })); }
         else { btn.textContent = sp.price > c.balance ? 'Need ' + (sp.price - c.balance) + ' more' : 'Buy set'; btn.disabled = sp.price > c.balance;
@@ -2179,25 +2275,70 @@
         grid.appendChild(card);
       });
       pageP.appendChild(grid);
+      return;
     }
-    if (shopFilter !== 'sets') {
-      const list = R.ITEMS.filter(it => shopFilter === 'all' || it.slot === shopFilter);
-      if (shopFilter === 'all') { const h = el('div', 'lv-sec'); h.textContent = 'Single pieces'; h.style.margin = '18px 0 8px'; pageP.appendChild(h); }
-      const grid = el('div', 'rpg-items');
-      list.sort((a, b) => a.tier - b.tier || R.SLOTS.findIndex(s => s.id === a.slot) - R.SLOTS.findIndex(s => s.id === b.slot)).forEach(it => {
+    if (shop.col) {
+      const bar = el('div', 'rpg-colbar', `Showing <b>${esc(R.col(shop.col).name)}</b> pieces`);
+      const x = el('button', 'rpg-chip'); x.textContent = 'Show all'; x.addEventListener('click', () => { shop.col = null; window.renderProfilePage(); });
+      bar.appendChild(x); pageP.appendChild(bar);
+    }
+    const grid = el('div', 'rpg-items');
+    R.ITEMS.filter(it => bandOk(it.band) && (shop.slot === 'all' || it.slot === shop.slot) && (!shop.col || it.col === shop.col))
+      .sort((a, b) => a.price - b.price).forEach(it => {
         const have = owns(it.id), on = (rpg.equipped || {})[it.slot] === it.id;
-        const card = el('div', 'rpg-item t' + it.tier + (on ? ' on' : ''));
-        card.innerHTML = `<div class="rpg-item-pic">${R.itemPicture(it, 56)}</div><div class="rpg-tier">${esc(R.TIERS[it.tier].name)} · ${esc(R.SLOTS.find(s => s.id === it.slot).label)}</div>
+        const card = el('div', 'rpg-item b' + it.band + (on ? ' on' : ''));
+        card.innerHTML = `<div class="rpg-item-pic">${R.itemPicture(it, 56)}</div><div class="rpg-tier">${bandTag(it.band)} ${esc(R.SLOTS.find(s => s.id === it.slot).label)}</div>
           <b>${esc(it.name)}</b><div class="rpg-price">${have ? (on ? 'Equipped' : 'Owned') : R.coinSVG(13) + it.price}</div>`;
         const btn = el('button', 'x-btn' + (have ? '' : ' primary'));
-        if (have) { btn.textContent = on ? 'Take off' : 'Equip'; btn.addEventListener('click', () => toggleEquip(it)); }
+        if (have) { btn.textContent = on ? 'Take off' : 'Wear'; btn.addEventListener('click', () => toggleEquip(it)); }
         else { btn.textContent = it.price > c.balance ? 'Need ' + (it.price - c.balance) : 'Buy'; btn.disabled = it.price > c.balance;
           btn.addEventListener('click', () => buyItems([it.id], it.price, it.name)); }
         card.appendChild(btn);
         grid.appendChild(card);
       });
-      pageP.appendChild(grid);
+    pageP.appendChild(grid);
+  }
+
+  function renderRewardsTab(c) {
+    const st = c.st;
+    const top = el('div', 'rpg-rw-top');
+    const streak = el('div', 'rpg-rw-card');
+    streak.innerHTML = `<div class="rpg-flame">${st.current ? '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 2C13 6 17 8 17 13A5 5 0 0 1 7 13C7 10 9 9 9 6C11 8 11 9 12 10C13 8 12 5 12 2Z" fill="#ff8a3d" stroke="#b8451a" stroke-width="1.2" stroke-linejoin="round"/></svg>' : '<svg width="30" height="30" viewBox="0 0 24 24"><path d="M12 2C13 6 17 8 17 13A5 5 0 0 1 7 13C7 10 9 9 9 6C11 8 11 9 12 10C13 8 12 5 12 2Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>'}</div>
+      <div><b>${st.current} day${st.current === 1 ? '' : 's'}</b><span>Streak · best ${st.best}</span></div>`;
+    const goal = el('div', 'rpg-rw-card');
+    const gp = Math.min(st.today, DAILY_GOAL);
+    goal.innerHTML = `<div class="rpg-ring">${gp}/${DAILY_GOAL}</div><div style="flex:1;min-width:0"><b>Daily goal</b><span>${st.today >= DAILY_GOAL ? 'Done today · +' + DAILY_BONUS + ' coins' : 'Finish ' + (DAILY_GOAL - st.today) + ' more today for +' + DAILY_BONUS}</span>
+      <div class="a-bar" style="margin-top:6px"><i style="width:${gp / DAILY_GOAL * 100}%;background:#e7b93e"></i></div></div>`;
+    const chest = el('div', 'rpg-rw-card');
+    const toNext = CHEST_EVERY - st.done % CHEST_EVERY;
+    chest.innerHTML = `${R.chestSVG(40, false)}<div style="flex:1;min-width:0"><b>${c.chests ? c.chests + ' chest' + (c.chests > 1 ? 's' : '') : 'Next chest'}</b><span>${c.chests ? 'Coins or a free item' : toNext + ' more task' + (toNext > 1 ? 's' : '')}</span></div>`;
+    if (c.chests) { const b = el('button', 'x-btn primary'); b.textContent = 'Open'; b.addEventListener('click', openChest); chest.appendChild(b); }
+    top.appendChild(streak); top.appendChild(goal); top.appendChild(chest);
+    pageP.appendChild(top);
+
+    if (c.ready.length > 1) {
+      const all = el('button', 'x-btn primary'); all.style.margin = '14px 0 0';
+      const sum = c.ready.reduce((a, m) => a + m.reward, 0);
+      all.innerHTML = 'Claim all · +' + sum + ' coins';
+      all.addEventListener('click', () => { saveRpg({ ...rpg, bonus: (+rpg.bonus || 0) + sum, claimed: [...(rpg.claimed || []), ...c.ready.map(m => m.id)] });
+        pushToast(R.coinSVG(34) + '<div><small>Rewards claimed</small><b>+' + sum + ' coins</b></div>', () => goProfile('rewards')); });
+      pageP.appendChild(all);
     }
+    const groups = [...new Set(MILESTONES.map(m => m.group))];
+    groups.forEach(g => {
+      const h = el('div', 'lv-sec'); h.textContent = g; h.style.margin = '18px 0 8px'; pageP.appendChild(h);
+      const list = el('div', 'rpg-ms');
+      MILESTONES.filter(m => m.group === g).forEach(m => {
+        const have = Math.min(st[m.key], m.need), got = c.claimed.has(m.id), ready = !got && st[m.key] >= m.need;
+        const row = el('div', 'rpg-m' + (got ? ' got' : ready ? ' ready' : ''));
+        row.innerHTML = `<div class="rpg-m-body"><b>${esc(m.label)}</b><div class="a-bar"><i style="width:${have / m.need * 100}%;background:${got ? 'var(--text-dim)' : '#e7b93e'}"></i></div>
+          <div class="a-bar-label">${have} / ${m.need}</div></div><div class="rpg-price">${R.coinSVG(13)}${m.reward}</div>`;
+        if (ready) { const b = el('button', 'x-btn primary'); b.textContent = 'Claim'; b.addEventListener('click', () => claim(m)); row.appendChild(b); }
+        else if (got) row.appendChild(el('span', 'rpg-m-done', 'Claimed'));
+        list.appendChild(row);
+      });
+      pageP.appendChild(list);
+    });
   }
 
   function renderProfLevels() {
