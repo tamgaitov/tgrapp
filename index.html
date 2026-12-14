@@ -2643,7 +2643,19 @@
   })();
 
   if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(reg => {
+      const check = () => reg.update().catch(() => {});
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') check(); });
+      setInterval(check, 30 * 60 * 1000);
+    }).catch(() => {}));
+    // A new version took over: reload once so the new code runs (not while typing).
+    let swReloaded = false; const hadCtrl = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloaded || !hadCtrl) return;
+      swReloaded = true;
+      const go = () => { const a = document.activeElement; if (a && (a.isContentEditable || /INPUT|TEXTAREA/.test(a.tagName))) setTimeout(go, 4000); else location.reload(); };
+      go();
+    });
   }
 
   renderAll();
