@@ -404,9 +404,16 @@
   // ----- completed tasks: kept off the canvas, listed in a small popup grouped by completion day -----
   let donePanel = null, doneBtn = null, folderPanel = null;
   const doneList = scope => (scope || scopeTasks()).filter(t => t.done);
+  // habit marks (Territory progress) are listed in the Completed popup of the top-level «Личные» folder
+  const HABIT_FOLDER = 'Личные';
+  function habitDone() {
+    const f = allFolders.find(x => x.id === CTX);
+    if (!f || norm(f.parentId) !== null || (f.name || '').trim() !== HABIT_FOLDER || !window.__tgr || !window.__tgr.habitMarks) return [];
+    return window.__tgr.habitMarks();
+  }
   function updateDoneBtn(scope) {
     if (!doneBtn || !CTX) return;
-    const n = doneList(scope).length;
+    const n = doneList(scope).length + habitDone().length;
     doneBtn.querySelector('.bd-dcount').textContent = n ? String(n) : '';
     doneBtn.classList.toggle('on', !!donePanel);
   }
@@ -429,16 +436,29 @@
   function renderDonePanel() {
     if (!donePanel) return;
     if (!CTX || !isFolderCtx() || !board.isConnected || !board.offsetParent) { closeDonePanel(); return; }
-    const list = doneList().sort((a, b) => (b.completedAt || 0) - (a.completedAt || 0));
-    const sig = list.map(t => t.id + ':' + t.completedAt + ':' + t.text).join('|');
+    const list = doneList().map(t => ({ t, ts: t.completedAt || 0 }))
+      .concat(habitDone().map(h => ({ h, ts: h.ts })))
+      .sort((a, b) => b.ts - a.ts);
+    const sig = list.map(x => x.t ? x.t.id + ':' + x.t.completedAt + ':' + x.t.text : 'h:' + x.h.id + ':' + x.h.ts + ':' + x.h.name).join('|');
     if (donePanel._sig === sig) { placeDonePanel(); return; }
     donePanel._sig = sig;
     donePanel.querySelector('.ct').textContent = list.length;
     const ls = donePanel.querySelector('.ls'); ls.innerHTML = '';
     if (!list.length) { ls.innerHTML = '<div class="em">No completed tasks yet</div>'; placeDonePanel(); return; }
     let cur = null;
-    list.forEach(t => {
-      const g = dayLabel(t.completedAt);
+    list.forEach(({ t, h, ts }) => {
+      const g = dayLabel(ts);
+      if (h) {
+        if (g !== cur) { cur = g; const hd = document.createElement('div'); hd.className = 'dg'; hd.textContent = g; ls.appendChild(hd); }
+        const it = document.createElement('div'); it.className = 'it';
+        const tm = h.timed ? new Date(h.ts).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+        it.innerHTML = '<div class="bd-check" title="Remove this mark">' + CHK + '</div><div class="tx"></div><div class="tm">' + tm + '</div>';
+        it.querySelector('.tx').textContent = h.name;
+        const s = document.createElement('span'); s.className = 'fo'; s.textContent = 'Territory progress'; it.querySelector('.tx').appendChild(s);
+        it.querySelector('.bd-check').addEventListener('click', e => { e.stopPropagation(); if (confirm('Remove the "' + h.name + '" mark?')) window.__tgr.unmarkHabit(h.id); });
+        ls.appendChild(it);
+        return;
+      }
       if (g !== cur) { cur = g; const h = document.createElement('div'); h.className = 'dg'; h.textContent = g; ls.appendChild(h); }
       const it = document.createElement('div'); it.className = 'it';
       const f = norm(t.folderId) !== CTX ? allFolders.find(x => x.id === norm(t.folderId)) : null;

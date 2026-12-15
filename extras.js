@@ -4067,6 +4067,15 @@
   const hb = document.querySelector('#sidebar-header .header-btns');
   if (hb) hb.insertBefore(gear, hb.firstChild);
 
-  window.__tgr = { goLevel, goTerritory, goAch, goNote };
+  // habit marks for the ToDo "Completed" popup (shown in the «Личные» folder)
+  function habitMarks() {
+    return cells.map(c => {
+      const b = boards.find(x => x.id === c.boardId); if (!b) return null;
+      const ts = c.filledAt && tsDay(c.filledAt) === c.date ? c.filledAt : new Date(c.date + 'T12:00:00').getTime();
+      return { id: c.id, name: b.name, ts, timed: ts === c.filledAt };
+    }).filter(Boolean);
+  }
+  const unmarkHabit = id => cellsCol.doc(id).delete();
+  window.__tgr = { goLevel, goTerritory, goAch, goNote, habitMarks, unmarkHabit };
   renderAll();
 })();
