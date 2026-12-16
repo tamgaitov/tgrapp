@@ -12,7 +12,6 @@ const BUILDINGS = [
 ];
 const SOON = {
   clothes: 'Clothes shop. Coming soon: outfits for your character, paid with coins.',
-  cars: 'Car dealership. Coming soon: buy cars and motorbikes and drive around town.'
 };
 
 const CSS = `
@@ -51,6 +50,8 @@ const CSS = `
 #city .c-card button{width:100%;height:44px;border:none;border-radius:12px;background:#4c8bf5;color:#fff;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
 #city .c-pill{padding:7px 12px;font-size:15px}
 #city .c-editb{display:none;background:#ffd43b}
+#city .c-speed{display:none;font-variant-numeric:tabular-nums}
+#city.driving .c-speed{display:flex}
 #city.inside .c-editb{display:flex}
 #city.editing .c-joy,#city.editing .c-act,#city.editing .c-view{display:none!important}
 #city .c-edit{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);
@@ -98,7 +99,7 @@ export function open(api) {
   if (!document.getElementById('city-css')) { const st = document.createElement('style'); st.id = 'city-css'; st.textContent = CSS; document.head.appendChild(st); }
   const root = document.createElement('div'); root.id = 'city';
   root.innerHTML = `<div class="c-load">Loading city…</div>
-    <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><div class="c-sp"></div>
+    <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><div class="c-pill c-speed"><span>0</span>&nbsp;km/h</div><div class="c-sp"></div>
       <button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st person</button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
     <div class="c-tasks"></div>
     <div class="c-joy idle"><i></i></div>
@@ -402,13 +403,13 @@ export function open(api) {
   }
 
   // ---------- input ----------
-  let W = cityW, editing = false, shopOn = false;
+  let W = cityW, editing = false, shopOn = false, drive = null, nearVeh = null, lastTh = 0;
   const keys = {};
   const onKey = e => {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     const down = e.type === 'keydown';
     keys[e.code] = down;
-    if (down && (e.code === 'KeyE' || e.code === 'Enter') && near && !modalOn && !editing) enter(near);
+    if (down && (e.code === 'KeyE' || e.code === 'Enter') && !modalOn && !editing) doAct();
     if (down && e.code === 'KeyV' && !modalOn && !editing) setView(!fp);
     if (down && (e.code === 'KeyR') && editing && sel) rotateSel();
     if (down && (e.code === 'Delete' || e.code === 'Backspace') && editing && sel) awaySel();
@@ -434,7 +435,7 @@ export function open(api) {
   function setView(on) {
     fp = on; root.classList.toggle('fp', fp); player.visible = !fp; first = true;
     $('.c-view').textContent = fp ? '3rd person' : '1st person';
-    if (fp) { yaw = heading + Math.PI; pitch = -0.08; }
+    if (fp) { yaw = drive ? drive.th - Math.PI / 2 : heading + Math.PI; pitch = -0.08; lastTh = drive ? drive.th : 0; }
     else if (document.pointerLockElement === cv) document.exitPointerLock();
     hint();
   }
@@ -572,24 +573,27 @@ export function open(api) {
   let near = null, modalOn = false, toastT = 0;
   const toast = msg => { const t = $('.c-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
   const act = $('.c-act');
-  act.addEventListener('click', () => near && enter(near));
+  const doAct = () => { if (drive) getOut(); else if (nearVeh) getIn(nearVeh); else if (near) enter(near); };
+  act.addEventListener('click', doAct);
   const hideModal = () => { modalOn = false; $('.c-modal').classList.remove('on'); };
   $('.c-modal button').addEventListener('click', hideModal);
   const stopInput = () => { resetJoy(); lookId = null; for (const k in keys) keys[k] = false; if (document.pointerLockElement === cv) document.exitPointerLock(); };
 
   // shops
   let shopKind = null;
-  const SHOP_NAME = { furniture: 'Furniture store', tech: 'Electronics' };
+  const SHOP_NAME = { furniture: 'Furniture store', tech: 'Electronics', cars: 'Car dealership' };
   function renderShop() {
     const bal = api.balance(), owned = {};
-    [...state.inv, ...state.home.map(e => e.id)].forEach(id => { owned[id] = (owned[id] || 0) + 1; });
+    [...state.inv, ...state.home.map(e => e.id), ...state.cars.map(c => c.id)].forEach(id => { owned[id] = (owned[id] || 0) + 1; });
     $('.c-shop-h b').textContent = SHOP_NAME[shopKind];
     $('.c-shop-h span').innerHTML = COIN(18) + bal;
     const grid = $('.c-grid'); grid.innerHTML = '';
     CATALOG.filter(it => it.shop === shopKind).forEach(it => {
       const d = document.createElement('div'); d.className = 'c-gi';
-      d.innerHTML = `<img src="${thumbOf(it)}" alt=""><b>${esc(it.name)}</b><small>${owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;'}</small>
-        <div class="c-pr">${COIN(14)}${it.price}</div><button ${it.price > bal ? 'disabled' : ''}>${it.price > bal ? 'Not enough coins' : 'Buy'}</button>`;
+      const full = it.vehicle && state.cars.length >= GARAGE.length, no = it.price > bal || full;
+      const info = it.vehicle ? `Top speed ${Math.round(it.max * 3.6)} km/h${owned[it.id] ? ' · yours' : ''}` : owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;';
+      d.innerHTML = `<img src="${thumbOf(it)}" alt=""><b>${esc(it.name)}</b><small>${info}</small>
+        <div class="c-pr">${COIN(14)}${it.price}</div><button ${no ? 'disabled' : ''}>${full ? 'Garage is full' : it.price > bal ? 'Not enough coins' : 'Buy'}</button>`;
       d.querySelector('button').addEventListener('click', () => buy(it));
       grid.appendChild(d);
     });
@@ -597,10 +601,13 @@ export function open(api) {
   function buy(it) {
     if (it.price > api.balance()) return;
     flush();
-    const next = JSON.parse(JSON.stringify(state)); next.inv.push(it.id);
+    if (it.vehicle && state.cars.length >= GARAGE.length) return;
+    const car = it.vehicle ? { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: it.id } : null;
+    const next = JSON.parse(JSON.stringify(state));
+    if (car) next.cars.push(car); else next.inv.push(it.id);
     if (api.buy && api.buy(it.price, next) === false) { toast('Not enough coins'); return; }
-    state.inv.push(it.id);
-    toast(it.name + ' bought. Go home and tap Edit room to place it.');
+    if (car) { state.cars.push(car); spawnVehicle(car, state.cars.length - 1); toast(it.name + ' bought! It is in your garage across the street from your house.'); }
+    else { state.inv.push(it.id); toast(it.name + ' bought. Go home and tap Edit room to place it.'); }
     refreshHud(); renderShop();
   }
   function openShop(kind) { shopKind = kind; shopOn = modalOn = true; stopInput(); renderShop(); $('.c-shop').classList.add('on'); }
@@ -617,7 +624,7 @@ export function open(api) {
     const id = door.b.id;
     if (id === 'house') { goTo(homeW, 0, RD / 2 - 1.8, Math.PI); return; }
     if (id === 'exit') { goTo(cityW, hb.x + 2.5, hb.z + hb.d / 2 + 3.6, 0); return; }
-    if (id === 'furniture' || id === 'tech') { openShop(id); return; }
+    if (id === 'furniture' || id === 'tech' || id === 'cars') { openShop(id); return; }
     modalOn = true; stopInput();
     $('.c-modal h3').textContent = door.b.name;
     $('.c-modal p').textContent = SOON[id] || '';
@@ -625,7 +632,8 @@ export function open(api) {
   }
   function hint() {
     const h = $('.c-hint');
-    h.textContent = editing ? (touch ? 'Tap an item to select · drag to move' : 'Click an item to select · drag to move · R rotate · Del put away')
+    h.textContent = drive ? (touch ? 'Joystick: up gas · down brake / reverse · sideways steer' : 'W / S gas and brake · A / D steer · Space handbrake · E get out · V view')
+      : editing ? (touch ? 'Tap an item to select · drag to move' : 'Click an item to select · drag to move · R rotate · Del put away')
       : fp ? (touch ? 'Left side: walk · right side: drag to look around' : 'Click to look with the mouse · WASD to walk · V to switch view')
       : W === homeW ? (touch ? 'Edit room to place furniture · drag on the right to turn the camera' : 'Edit room to place furniture · drag the mouse to turn the camera')
       : (touch ? 'Left side: walk · right side: turn the camera · pinch to zoom' : 'WASD to walk · drag the mouse to turn the camera · E to enter · wheel to zoom · V for first person');
@@ -633,15 +641,87 @@ export function open(api) {
   }
   hint();
 
+  // ---------- garage & driving ----------
+  state.cars = Array.isArray(state.cars) ? state.cars : [];
+  const GARAGE = [-42, -36.5, -31, -25.5, -20].map(x => ({ x, z: 8.4 })); // parked nose to the street
+  box(27.5, 0.12, 4.8, 0x6a6d73, -31, 0.07, 8.4, scene, false);
+  for (let i = 0; i <= 5; i++) box(0.15, 0.14, 4.4, 0xffffff, -44.75 + i * 5.5, 0.08, 8.4, scene, false);
+  cyl(0.06, 0.06, 1.2, 0x666666, -46.2, 0.6, 9.6, 6); sign('MY GARAGE', '#3a6b3a', '#fff', 2.6, 0.65, -46.2, 1.45, 9.65);
+  const fleet = []; player.rotation.order = 'YXZ';
+  const fwd = th => [Math.cos(th), -Math.sin(th)];
+  function spawnVehicle(c, i) {
+    const spec = ITEM[c.id]; if (!spec || !spec.vehicle || i >= GARAGE.length) return;
+    const g = new THREE.Group(); g.rotation.order = 'YXZ'; spec.build(g, H); scene.add(g);
+    const v = { u: c.u, spec, g, x: GARAGE[i].x, z: GARAGE[i].z, th: Math.PI / 2, v: 0 };
+    g.position.set(v.x, 0, v.z); g.rotation.y = v.th; fleet.push(v);
+  }
+  state.cars.forEach(spawnVehicle);
+  cityW.dyn = fleet;
+  const vehCircles = (v, x = v.x, z = v.z, th = v.th) => {
+    if (v.spec.kind !== 'car') return [[x, z, 0.75]];
+    const [fx, fz] = fwd(th); return [[x + fx * 1.15, z + fz * 1.15, 1.05], [x - fx * 1.15, z - fz * 1.15, 1.05]];
+  };
+  function vehFree(v, x, z, th) {
+    for (const [cx, cz, r] of vehCircles(v, x, z, th)) {
+      if (blocked(cx, cz, r, v)) return false;
+      for (const c of traffic) if ((c.position.x - cx) ** 2 + (c.position.z - cz) ** 2 < (r + 1.6) ** 2) return false;
+    }
+    return true;
+  }
+  function getIn(v) {
+    drive = v; v.v = 0; lastTh = v.th; camYaw = v.th - Math.PI / 2; camPitch = 0.6;
+    if (fp) { yaw = v.th - Math.PI / 2; pitch = -0.05; }
+    root.classList.add('driving'); hint();
+  }
+  function getOut() {
+    const v = drive; if (!v) return;
+    if (Math.abs(v.v) > 2) { toast('Stop first'); return; }
+    const [fx, fz] = fwd(v.th), side = v.spec.kind === 'car' ? 1.9 : 1.1;
+    const spots = [[-fz, fx], [fz, -fx], [-fx * 1.6, -fz * 1.6], [fx * 1.6, fz * 1.6]].map(([a, b]) => [v.x + a * side, v.z + b * side]);
+    drive = null; v.v = 0;
+    const s = spots.find(([x, z]) => !blocked(x, z)) || spots[0];
+    player.position.set(s[0], 0, s[1]); player.rotation.z = 0; heading = v.th + Math.PI / 2; if (fp) yaw = heading + Math.PI;
+    root.classList.remove('driving'); hint();
+  }
+  function driveStep(dt) {
+    const v = drive, s = v.spec;
+    let thr = 0, st = 0;
+    if (!modalOn) {
+      if (keys.KeyW || keys.ArrowUp) thr += 1; if (keys.KeyS || keys.ArrowDown) thr -= 1;
+      if (keys.KeyA || keys.ArrowLeft) st += 1; if (keys.KeyD || keys.ArrowRight) st -= 1;
+      thr -= jy; st -= jx;
+    }
+    thr = Math.max(-1, Math.min(1, thr)); st = Math.max(-1, Math.min(1, st));
+    if (Math.abs(thr) > 0.1) v.v += thr * s.acc * (v.v * thr < 0 ? 2.4 : 1) * dt;
+    else v.v -= v.v * Math.min(1, 0.9 * dt);
+    if (keys.Space) v.v *= Math.max(0, 1 - 4 * dt);
+    v.v = Math.max(-s.max * 0.35, Math.min(s.max, v.v));
+    if (Math.abs(v.v) < 0.05 && Math.abs(thr) <= 0.1) v.v = 0;
+    v.th += st * s.turn * dt * Math.max(-1, Math.min(1, v.v / 5));
+    const [fx, fz] = fwd(v.th), nx = v.x + fx * v.v * dt, nz = v.z + fz * v.v * dt;
+    if (vehFree(v, nx, nz, v.th)) { v.x = nx; v.z = nz; }
+    else { if (Math.abs(v.v) > 7) toast('Bump!'); v.v *= -0.3; }
+    v.g.position.set(v.x, 0, v.z); v.g.rotation.y = v.th;
+    const lean = v.spec.kind === 'moto' ? -st * Math.min(1, Math.abs(v.v) / 10) * 0.32 : 0;
+    v.g.rotation.x += (lean - v.g.rotation.x) * Math.min(1, dt * 6);
+    for (const w of v.g.userData.wheels) w.rotation.y -= v.v * dt / v.g.userData.r;
+    if (s.kind === 'moto') { player.position.set(v.x - fx * 0.3, 0.42, v.z - fz * 0.3); player.rotation.z = v.g.rotation.x; }
+    else player.position.set(v.x, 0, v.z);
+    heading = v.th + Math.PI / 2;
+    legL.rotation.x = legR.rotation.x = -1.35; armL.rotation.x = armR.rotation.x = -1.1;
+    $('.c-speed span').textContent = Math.round(Math.abs(v.v) * 3.6);
+  }
+
   // ---------- loop ----------
   function resize() { const w = root.clientWidth, h = root.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
   const camPos = new THREE.Vector3(), look = new THREE.Vector3();
   const R = 0.45;
-  function blocked(x, z) {
+  function blocked(x, z, rr = R, skip = null) {
     if (W.out(x, z)) return true;
-    for (const [a, b, c, d] of W.solids) if (x > a - R && x < c + R && z > b - R && z < d + R) return true;
-    for (const [cx, cz, r] of W.circles) if ((x - cx) ** 2 + (z - cz) ** 2 < (r + R) ** 2) return true;
+    for (const [a, b, c, d] of W.solids) if (x > a - rr && x < c + rr && z > b - rr && z < d + rr) return true;
+    for (const [cx, cz, r] of W.circles) if ((x - cx) ** 2 + (z - cz) ** 2 < (r + rr) ** 2) return true;
+    if (W.dyn) for (const v of W.dyn) if (v !== skip && v !== drive) for (const [cx, cz, r] of vehCircles(v)) if ((x - cx) ** 2 + (z - cz) ** 2 < (r + rr) ** 2) return true;
     return false;
   }
   // the whole room fits on screen, camera from the open front side
@@ -657,13 +737,15 @@ export function open(api) {
     raf = requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // move
-    let mx = 0, mz = 0;
+    let mx = 0, mz = 0, len = 0;
+    if (drive) driveStep(dt);
+    else {
     if (!modalOn && !editing) {
       if (keys.KeyW || keys.ArrowUp) mz -= 1; if (keys.KeyS || keys.ArrowDown) mz += 1;
       if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
       mx += jx; mz += jy;
     }
-    const len = Math.hypot(mx, mz);
+    len = Math.hypot(mx, mz);
     if (len > 0.08) {
       const k = Math.min(1, len), speed = (keys.ShiftLeft || keys.ShiftRight || k > 0.95 && joyId !== null ? 9 : 5.5) * k * (W === homeW ? 0.7 : 1);
       let dx = mx / len, dz = mz / len;
@@ -680,15 +762,25 @@ export function open(api) {
     const sw = Math.sin(walk) * Math.min(0.7, len);
     legL.rotation.x = sw; legR.rotation.x = -sw; armL.rotation.x = -sw * 0.9; armR.rotation.x = sw * 0.9;
     player.position.y = Math.abs(Math.sin(walk)) * 0.06 * Math.min(1, len);
-    // doors
-    near = null;
+    }
+    player.rotation.y = heading;
+    player.visible = !fp && !(drive && drive.spec.kind === 'car');
+    // doors and vehicles you can get into
+    near = null; nearVeh = null;
+    if (!drive && W === cityW) {
+      let best = 1e9;
+      for (const v of fleet) { const dd = Math.hypot(player.position.x - v.x, player.position.z - v.z); if (dd < (v.spec.kind === 'car' ? 3 : 2) && dd < best) { best = dd; nearVeh = v; } }
+    }
     for (const d of W.doors) {
       const dist = Math.hypot(player.position.x - d.x, player.position.z - d.z);
       d.ring.material.opacity = 0.55 + Math.sin(now / 300) * 0.3;
-      if (dist < (W === homeW ? 1.4 : 2.2)) near = d;
+      if (dist < (W === homeW ? 1.4 : 2.2) && !drive) near = d;
     }
-    act.classList.toggle('on', !!near && !modalOn && !editing);
-    if (near) act.textContent = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : (near.b.id === 'furniture' || near.b.id === 'tech' ? 'Shop · ' : 'Enter · ') + near.b.name;
+    if (nearVeh) near = null;
+    act.classList.toggle('on', (!!near || !!nearVeh || !!drive) && !modalOn && !editing);
+    if (drive) act.textContent = 'Get out';
+    else if (nearVeh) act.textContent = (nearVeh.spec.kind === 'car' ? 'Drive · ' : 'Ride · ') + nearVeh.spec.name;
+    else if (near) act.textContent = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : (['furniture', 'tech', 'cars'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
     if (W === cityW) {
       for (const c of traffic) {
         const ahead = (player.position.x - c.position.x) * c.userData.dir, side = Math.abs(player.position.z - c.position.z);
@@ -698,14 +790,23 @@ export function open(api) {
       for (const c of clouds) { c.position.x += dt * 1.2; if (c.position.x > 110) c.position.x = -110; }
     }
     frontWall.visible = fp;
-    if (fp) {
+    if (fp && drive) {
+      yaw += drive.th - lastTh; lastTh = drive.th;
+      const [fx, fz] = fwd(drive.th), off = drive.g.userData.camX || 0;
+      camera.position.set(drive.x + fx * off, drive.g.userData.seat, drive.z + fz * off);
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    } else if (fp) {
       heading = yaw + Math.PI;
       camera.position.set(player.position.x, 2.1 + Math.sin(walk * 2) * 0.05 * Math.min(1, len), player.position.z);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else {
       if (W === homeW) roomCam();
       else {
-        const dist = 22.7 * zoom, hz = Math.cos(camPitch) * dist;
+        if (drive) {
+          lastTh = drive.th;
+          if (orbitId === null) { let d = drive.th - Math.PI / 2 - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d)); camYaw += d * Math.min(1, dt * 2.5); camPitch += (0.55 - camPitch) * Math.min(1, dt * 2); }
+        }
+        const dist = (drive ? 14 : 22.7) * zoom, hz = Math.cos(camPitch) * dist;
         look.set(player.position.x, 1.2, player.position.z);
         camPos.set(player.position.x + Math.sin(camYaw) * hz, Math.sin(camPitch) * dist + 1, player.position.z + Math.cos(camYaw) * hz);
       }
@@ -735,5 +836,5 @@ export function open(api) {
     root.remove();
     if (api.onClose) api.onClose();
   }
-  return { close, go: id => enter({ b: BUILDINGS.find(b => b.id === id) || { id, name: id } }), edit: setEdit };
+  return { close, player, go: id => enter({ b: BUILDINGS.find(b => b.id === id) || { id, name: id } }), edit: setEdit };
 }

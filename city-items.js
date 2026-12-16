@@ -151,4 +151,66 @@ export const CATALOG = [
     h.box(1.2, 0.05, 0.12, 0x8a8f96, 0, 0.78, 0.06, g);
   } }
 ];
+
+// ---------- vehicles (car dealership) ----------
+// Front of a vehicle faces +x. max: top speed (m/s), acc: acceleration, turn: steering rate. g.userData.wheels spin while driving.
+function carBuild(o) {
+  return (g, h) => {
+    const L = o.L, Wd = o.W || 2, H = o.H || 0.8, r = o.r || 0.42, low = o.low ?? 0.25, glass = 0x26303b;
+    const y0 = low + 0.15, top = y0 + H;
+    h.box(L, H, Wd, o.col, 0, y0 + H / 2, 0, g);
+    h.box(L + 0.08, 0.2, Wd + 0.04, 0x2b2d31, 0, y0 + 0.08, 0, g);
+    const [cl, ch, cx] = o.cab;
+    h.box(cl, ch, Wd * 0.9, o.roof || o.col, cx, top + ch / 2, 0, g);
+    h.box(cl * 0.86, ch * 0.62, Wd * 0.92, glass, cx, top + ch * 0.48, 0, g);
+    h.box(0.04, ch * 0.62, Wd * 0.78, glass, cx + cl / 2 + 0.005, top + ch * 0.48, 0, g);
+    h.box(0.04, ch * 0.62, Wd * 0.78, glass, cx - cl / 2 - 0.005, top + ch * 0.48, 0, g);
+    for (const s of [-1, 1]) {
+      h.glow(0.06, 0.18, 0.38, 0xfff3c4, L / 2 + 0.02, top - 0.2, s * (Wd / 2 - 0.32), 0, g);
+      h.box(0.06, 0.16, 0.38, 0xd62828, -L / 2 - 0.02, top - 0.2, s * (Wd / 2 - 0.32), g);
+    }
+    if (o.bed) { const bx = -L / 2 + o.bed / 2; h.box(o.bed, 0.4, 0.1, o.col, bx, top + 0.2, Wd / 2 - 0.05, g); h.box(o.bed, 0.4, 0.1, o.col, bx, top + 0.2, -Wd / 2 + 0.05, g); h.box(0.1, 0.4, Wd, o.col, -L / 2 + 0.05, top + 0.2, 0, g); h.box(o.bed - 0.1, 0.02, Wd - 0.2, 0x3a3a3a, bx + 0.05, top + 0.01, 0, g); }
+    if (o.spoiler) { h.box(0.3, 0.06, Wd * 0.9, 0x1d1d1d, -L / 2 + 0.2, top + 0.35, 0, g); h.box(0.08, 0.3, 0.08, 0x1d1d1d, -L / 2 + 0.2, top + 0.17, 0.6, g); h.box(0.08, 0.3, 0.08, 0x1d1d1d, -L / 2 + 0.2, top + 0.17, -0.6, g); }
+    if (o.stripe) h.box(L + 0.01, 0.02, 0.3, o.stripe, 0, top + 0.005, 0, g), h.box(cl + 0.01, 0.02, 0.3, o.stripe, cx, top + ch + 0.005, 0, g);
+    const wheels = [], wx = L / 2 - r * 1.45;
+    for (const x of [wx, -wx]) for (const z of [Wd / 2 - 0.12, -Wd / 2 + 0.12]) {
+      const w = h.cyl(r, r, 0.32, 0x1c1c1c, x, r, z, 14, g); w.rotation.x = Math.PI / 2; wheels.push(w);
+      const c = h.cyl(r * 0.5, r * 0.5, 0.34, 0xbfc5cc, 0, 0, 0, 6, w); c.position.set(0, 0, 0);
+    }
+    g.userData.wheels = wheels; g.userData.seat = top + ch + 0.3; g.userData.camX = cx + 0.4; g.userData.r = r;
+  };
+}
+function motoBuild(o) {
+  return (g, h) => {
+    const r = o.r || 0.38, wheels = [];
+    for (const x of [0.78, -0.78]) { const w = h.cyl(r, r, 0.14, 0x1c1c1c, x * (o.long || 1), r, 0, 14, g); w.rotation.x = Math.PI / 2; wheels.push(w); h.cyl(r * 0.45, r * 0.45, 0.16, 0xbfc5cc, 0, 0, 0, 6, w); }
+    if (o.style === 'scooter') {
+      h.box(1.0, 0.12, 0.42, 0x2b2d31, -0.05, 0.42, 0, g); h.box(0.7, 0.45, 0.42, o.col, -0.45, 0.68, 0, g);
+      h.box(0.5, 0.12, 0.36, 0x222222, -0.42, 0.96, 0, g); h.box(0.16, 0.9, 0.46, o.col, 0.55, 0.9, 0, g);
+      h.box(0.06, 0.06, 0.7, 0x333333, 0.62, 1.38, 0, g); h.glow(0.04, 0.12, 0.18, 0xfff3c4, 0.64, 1.15, 0, 0, g);
+    } else {
+      const lx = o.long || 1;
+      h.box(1.2 * lx, 0.32, 0.3, 0x2b2d31, 0, 0.62, 0, g);
+      h.box(0.62, 0.34, 0.42, o.col, 0.2, 0.92, 0, g);
+      h.box(0.62, 0.12, 0.34, 0x1d1d1d, -0.35 * lx, o.style === 'chopper' ? 0.8 : 0.98, 0, g);
+      if (o.style === 'sport') { h.box(0.45, 0.4, 0.44, o.col, 0.62, 1.0, 0, g); h.box(0.12, 0.22, 0.36, 0x26303b, 0.72, 1.28, 0, g); h.box(0.5, 0.2, 0.32, o.col, -0.62, 1.06, 0, g); }
+      else { h.box(0.1, 0.1, o.style === 'chopper' ? 1.0 : 0.8, 0x333333, 0.74 * lx, o.style === 'chopper' ? 1.55 : 1.3, 0, g); h.box(0.5 * lx, 0.08, 0.08, 0x9aa3ab, 0.75 * lx - 0.2, 1.0, 0.1, g); }
+      h.box(0.08, 0.7, 0.08, 0x9aa3ab, 0.78 * lx, 0.85, 0.12, g); h.box(0.08, 0.7, 0.08, 0x9aa3ab, 0.78 * lx, 0.85, -0.12, g);
+      h.glow(0.06, 0.14, 0.18, 0xfff3c4, 0.86 * lx, 1.12, 0, 0, g); h.box(0.06, 0.1, 0.16, 0xd62828, -0.75 * lx, 0.98, 0, g);
+    }
+    g.userData.wheels = wheels; g.userData.seat = 1.9; g.userData.r = r;
+  };
+}
+export const VEHICLES = [
+  { id: 'hatch', name: 'Hatchback', price: 600, kind: 'car', max: 16, acc: 6, turn: 1.9, build: carBuild({ col: 0x2f80ed, L: 3.6, cab: [1.9, 0.75, -0.3] }) },
+  { id: 'sedan', name: 'Sedan', price: 900, kind: 'car', max: 19, acc: 6.5, turn: 1.7, build: carBuild({ col: 0xb9c0c8, L: 4.4, cab: [2.1, 0.72, -0.2] }) },
+  { id: 'pickup', name: 'Pickup', price: 1200, kind: 'car', max: 18, acc: 6.5, turn: 1.6, build: carBuild({ col: 0xc0392b, L: 4.6, H: 0.9, low: 0.4, r: 0.5, cab: [1.5, 0.8, 0.5], bed: 1.9 }) },
+  { id: 'suv', name: 'SUV', price: 1500, kind: 'car', max: 19, acc: 7, turn: 1.6, build: carBuild({ col: 0x2e6b3a, L: 4.5, H: 0.95, low: 0.42, r: 0.52, cab: [2.9, 0.85, -0.45], roof: 0x24542e }) },
+  { id: 'sport', name: 'Sports car', price: 2200, kind: 'car', max: 26, acc: 10, turn: 2, build: carBuild({ col: 0xffb300, L: 4.3, H: 0.62, low: 0.18, cab: [1.6, 0.55, -0.4], spoiler: true, stripe: 0x1d1d1d }) },
+  { id: 'super', name: 'Supercar', price: 3500, kind: 'car', max: 32, acc: 13, turn: 2.1, build: carBuild({ col: 0xe53935, L: 4.5, W: 2.1, H: 0.55, low: 0.15, cab: [1.4, 0.5, -0.2], spoiler: true }) },
+  { id: 'scooter', name: 'Scooter', price: 300, kind: 'moto', max: 13, acc: 6, turn: 2.6, build: motoBuild({ col: 0x7fd1c7, style: 'scooter', r: 0.3 }) },
+  { id: 'bike', name: 'Sport bike', price: 800, kind: 'moto', max: 27, acc: 12, turn: 2.6, build: motoBuild({ col: 0x1e88e5, style: 'sport' }) },
+  { id: 'chopper', name: 'Chopper', price: 1100, kind: 'moto', max: 22, acc: 8, turn: 2.2, build: motoBuild({ col: 0x222222, style: 'chopper', long: 1.25, r: 0.42 }) }
+].map(v => ({ ...v, shop: 'cars', vehicle: true, w: 0, d: 0 }));
+CATALOG.push(...VEHICLES);
 export const ITEM = Object.fromEntries(CATALOG.map(i => [i.id, i]));
