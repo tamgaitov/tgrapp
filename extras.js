@@ -2117,7 +2117,7 @@
   }
   function saveRpg(next) {
     rpg = { owned: [], equipped: {}, spent: 0, bonus: 0, claimed: [], chests: 0, ...next };
-    settingsCol.doc('rpg').set({ k: 'rpg', owned: rpg.owned, equipped: rpg.equipped, spent: rpg.spent, bonus: rpg.bonus, claimed: rpg.claimed, chests: rpg.chests });
+    settingsCol.doc('rpg').set({ k: 'rpg', owned: rpg.owned, equipped: rpg.equipped, spent: rpg.spent, bonus: rpg.bonus, claimed: rpg.claimed, chests: rpg.chests, city: rpg.city || {} });
     renderAll();
   }
   const owns = id => (rpg.owned || []).includes(id);
@@ -2325,7 +2325,15 @@
   // ---------- city mini-game (city.js, loaded on demand) ----------
   window.TgrCity = {
     balance: () => coinData().balance,
-    tasks: () => allTasks.filter(t => !t.done && t.text).slice(0, 6).map(t => t.text)
+    tasks: () => allTasks.filter(t => !t.done && t.text).slice(0, 6).map(t => t.text),
+    // house: { inv: [item ids in storage], home: [{ u, id, x, z, r }], wall, floor }
+    state: () => JSON.parse(JSON.stringify(rpg.city || {})),
+    save: city => saveRpg({ ...rpg, city }),
+    buy: (price, city) => {
+      if (!(price >= 0) || price > coinData().balance) return false;
+      saveRpg({ ...rpg, spent: (+rpg.spent || 0) + price, city });
+      return true;
+    }
   };
   let cityLoading = false;
   function openCity() {
