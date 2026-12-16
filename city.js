@@ -2,6 +2,7 @@
 // Coins come from the app (window.TgrCity bridge in extras.js). Furniture and electronics shops sell items you place in your house.
 import * as THREE from './vendor/three.module.min.js';
 import { CATALOG, ITEM, WALLS, FLOORS } from './city-items.js';
+import { createAudio } from './city-audio.js';
 
 const BUILDINGS = [
   { id: 'furniture', name: 'Furniture',  x: -50, z: -14, w: 12, d: 8,  h: 6,   body: 0xf2e6cf, accent: 0x8d5a2b },
@@ -50,6 +51,9 @@ const CSS = `
 #city .c-card button{width:100%;height:44px;border:none;border-radius:12px;background:#4c8bf5;color:#fff;font-family:inherit;font-weight:700;font-size:15px;cursor:pointer}
 #city .c-pill{padding:7px 12px;font-size:15px}
 #city .c-editb{display:none;background:#ffd43b}
+#city .c-horn{position:absolute;right:136px;bottom:calc(44px + env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;border:none;background:rgba(255,255,255,.92);font-family:inherit;font-weight:700;font-size:13px;color:#1c1c24;box-shadow:0 6px 18px rgba(0,0,0,.2);display:none;cursor:pointer}
+#city.driving .c-horn{display:block}
+#city .c-snd{width:40px;height:40px;padding:0;justify-content:center}
 #city .c-speed{display:none;font-variant-numeric:tabular-nums}
 #city.driving .c-speed{display:flex}
 #city.inside .c-editb{display:flex}
@@ -100,10 +104,10 @@ export function open(api) {
   const root = document.createElement('div'); root.id = 'city';
   root.innerHTML = `<div class="c-load">Loading city…</div>
     <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><div class="c-pill c-speed"><span>0</span>&nbsp;km/h</div><div class="c-sp"></div>
-      <button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st person</button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
+      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st person</button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
     <div class="c-tasks"></div>
     <div class="c-joy idle"><i></i></div>
-    <button class="c-act"></button>
+    <button class="c-act"></button><button class="c-horn">Horn</button>
     <div class="c-hint"></div><div class="c-cross"></div>
     <div class="c-modal"><div class="c-card"><h3></h3><p></p><button>OK</button></div></div>
     <div class="c-edit"><div class="c-sel"><b></b><button data-a="rot">Rotate</button><button data-a="away">Put away</button><button data-a="ok" class="c-pri">OK</button></div>
@@ -114,6 +118,13 @@ export function open(api) {
   document.body.appendChild(root);
   const $ = s => root.querySelector(s);
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  const sfx = createAudio();
+  const SPK = on => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9H8L13 5V19L8 15H4Z" fill="currentColor"/>${on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9l5 6M22 9l-5 6"/>'}</svg>`;
+  const sndBtn = root.querySelector('.c-snd'); sndBtn.innerHTML = SPK(!sfx.muted());
+  sndBtn.addEventListener('click', e => { e.stopPropagation(); sfx.resume(); sfx.setMuted(!sfx.muted()); sndBtn.innerHTML = SPK(!sfx.muted()); });
+  const wake = () => sfx.resume();
+  root.addEventListener('pointerdown', wake); addEventListener('keydown', wake);
+  sfx.resume();
   let hintT = 0;
   if (!touch) $('.c-joy').style.display = 'none';
 
@@ -411,6 +422,7 @@ export function open(api) {
     keys[e.code] = down;
     if (down && (e.code === 'KeyE' || e.code === 'Enter') && !modalOn && !editing) doAct();
     if (down && e.code === 'KeyV' && !modalOn && !editing) setView(!fp);
+    if (down && e.code === 'KeyH' && drive) sfx.horn();
     if (down && (e.code === 'KeyR') && editing && sel) rotateSel();
     if (down && (e.code === 'Delete' || e.code === 'Backspace') && editing && sel) awaySel();
     if (down && e.code === 'Escape') {
@@ -575,6 +587,7 @@ export function open(api) {
   const act = $('.c-act');
   const doAct = () => { if (drive) getOut(); else if (nearVeh) getIn(nearVeh); else if (near) enter(near); };
   act.addEventListener('click', doAct);
+  $('.c-horn').addEventListener('click', () => sfx.horn());
   const hideModal = () => { modalOn = false; $('.c-modal').classList.remove('on'); };
   $('.c-modal button').addEventListener('click', hideModal);
   const stopInput = () => { resetJoy(); lookId = null; for (const k in keys) keys[k] = false; if (document.pointerLockElement === cv) document.exitPointerLock(); };
@@ -606,18 +619,19 @@ export function open(api) {
     const next = JSON.parse(JSON.stringify(state));
     if (car) next.cars.push(car); else next.inv.push(it.id);
     if (api.buy && api.buy(it.price, next) === false) { toast('Not enough coins'); return; }
+    sfx.coin();
     if (car) { state.cars.push(car); spawnVehicle(car, state.cars.length - 1); toast(it.name + ' bought! It is in your garage across the street from your house.'); }
     else { state.inv.push(it.id); toast(it.name + ' bought. Go home and tap Edit room to place it.'); }
     refreshHud(); renderShop();
   }
-  function openShop(kind) { shopKind = kind; shopOn = modalOn = true; stopInput(); renderShop(); $('.c-shop').classList.add('on'); }
+  function openShop(kind) { sfx.door(); shopKind = kind; shopOn = modalOn = true; stopInput(); renderShop(); $('.c-shop').classList.add('on'); }
   function closeShop() { shopOn = modalOn = false; $('.c-shop').classList.remove('on'); }
   $('.c-shop-x').addEventListener('click', closeShop);
 
   // moving between the street and the house
   function goTo(world, x, z, hd) {
     if (editing) setEdit(false);
-    W = world; world.scene.add(player); player.position.set(x, 0, z); heading = hd; camYaw = 0; camPitch = 0.85; if (fp) yaw = heading + Math.PI; first = true;
+    sfx.door(); W = world; world.scene.add(player); player.position.set(x, 0, z); heading = hd; camYaw = 0; camPitch = 0.85; if (fp) yaw = heading + Math.PI; first = true;
     root.classList.toggle('inside', W === homeW); hint();
   }
   function enter(door) {
@@ -669,7 +683,7 @@ export function open(api) {
     return true;
   }
   function getIn(v) {
-    drive = v; v.v = 0; lastTh = v.th; camYaw = v.th - Math.PI / 2; camPitch = 0.6;
+    sfx.door(true); drive = v; v.v = 0; lastTh = v.th; camYaw = v.th - Math.PI / 2; camPitch = 0.6;
     if (fp) { yaw = v.th - Math.PI / 2; pitch = -0.05; }
     root.classList.add('driving'); hint();
   }
@@ -678,7 +692,7 @@ export function open(api) {
     if (Math.abs(v.v) > 2) { toast('Stop first'); return; }
     const [fx, fz] = fwd(v.th), side = v.spec.kind === 'car' ? 1.9 : 1.1;
     const spots = [[-fz, fx], [fz, -fx], [-fx * 1.6, -fz * 1.6], [fx * 1.6, fz * 1.6]].map(([a, b]) => [v.x + a * side, v.z + b * side]);
-    drive = null; v.v = 0;
+    drive = null; v.v = 0; sfx.door(true);
     const s = spots.find(([x, z]) => !blocked(x, z)) || spots[0];
     player.position.set(s[0], 0, s[1]); player.rotation.z = 0; heading = v.th + Math.PI / 2; if (fp) yaw = heading + Math.PI;
     root.classList.remove('driving'); hint();
@@ -691,7 +705,7 @@ export function open(api) {
       if (keys.KeyA || keys.ArrowLeft) st += 1; if (keys.KeyD || keys.ArrowRight) st -= 1;
       thr -= jy; st -= jx;
     }
-    thr = Math.max(-1, Math.min(1, thr)); st = Math.max(-1, Math.min(1, st));
+    thr = Math.max(-1, Math.min(1, thr)); st = Math.max(-1, Math.min(1, st)); v.thr = thr;
     if (Math.abs(thr) > 0.1) v.v += thr * s.acc * (v.v * thr < 0 ? 2.4 : 1) * dt;
     else v.v -= v.v * Math.min(1, 0.9 * dt);
     if (keys.Space) v.v *= Math.max(0, 1 - 4 * dt);
@@ -700,7 +714,7 @@ export function open(api) {
     v.th += st * s.turn * dt * Math.max(-1, Math.min(1, v.v / 5));
     const [fx, fz] = fwd(v.th), nx = v.x + fx * v.v * dt, nz = v.z + fz * v.v * dt;
     if (vehFree(v, nx, nz, v.th)) { v.x = nx; v.z = nz; }
-    else { if (Math.abs(v.v) > 7) toast('Bump!'); v.v *= -0.3; }
+    else { if (Math.abs(v.v) > 7) toast('Bump!'); if (Math.abs(v.v) > 2) sfx.bump(); v.v *= -0.3; }
     v.g.position.set(v.x, 0, v.z); v.g.rotation.y = v.th;
     const lean = v.spec.kind === 'moto' ? -st * Math.min(1, Math.abs(v.v) / 10) * 0.32 : 0;
     v.g.rotation.x += (lean - v.g.rotation.x) * Math.min(1, dt * 6);
@@ -756,7 +770,8 @@ export function open(api) {
       if (!blocked(p.x, p.z + vz)) p.z += vz;
       const target = fp ? yaw + Math.PI : Math.atan2(dx, dz);
       let diff = target - heading; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); heading += diff * Math.min(1, dt * 12);
-      walk += dt * speed * 1.6;
+      const ph = Math.floor(walk / Math.PI); walk += dt * speed * 1.6;
+      if (Math.floor(walk / Math.PI) !== ph) sfx.step(W === homeW);
     } else walk *= 0.85;
     player.rotation.y = heading;
     const sw = Math.sin(walk) * Math.min(0.7, len);
@@ -814,11 +829,14 @@ export function open(api) {
       camera.lookAt(look);
     }
     if (W === cityW) { sun.position.set(player.position.x + 20, 40, player.position.z + 14); sun.target.position.set(player.position.x, 0, player.position.z); }
+    let td = 1e9; if (W === cityW) for (const c of traffic) td = Math.min(td, Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z));
+    sfx.update({ inside: W === homeW, traffic: td, fountain: Math.hypot(player.position.x + 14, player.position.z - 18),
+      drive: drive ? { speed: drive.v, max: drive.spec.max, thr: drive.thr || 0, kind: drive.spec.kind } : null });
     renderer.render(W.scene, camera);
   }
   $('.c-load').remove();
   raf = requestAnimationFrame(frame);
-  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); flush(); } else { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); flush(); sfx.suspend(); } else { sfx.resume(); last = performance.now(); raf = requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', onVis);
 
   let closed = false;
@@ -832,7 +850,7 @@ export function open(api) {
     document.removeEventListener('visibilitychange', onVis);
     for (const s of [scene, homeScene]) s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); });
     [...mats.values(), ...glowMats.values(), GLOW_EARLY, wallMat, floorMat, plankMat, boardMat, selMark.material].forEach(m => m.dispose());
-    renderer.dispose(); if (thumbR) thumbR.dispose();
+    renderer.dispose(); if (thumbR) thumbR.dispose(); sfx.dispose(); removeEventListener('keydown', wake);
     root.remove();
     if (api.onClose) api.onClose();
   }
