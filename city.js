@@ -131,10 +131,16 @@ const CSS = `
 @media (max-width:620px){
   #city .c-top{gap:5px;left:8px;right:8px}
   #city .c-pill{padding:6px 9px;font-size:13.5px;gap:5px}
-  #city .c-clock .ph,#city .c-view .vw,#city .c-phone .vw{display:none}
+  #city .c-clock .ph,#city .c-view .vw,#city .c-phone .vw,#city .c-mapb .vw{display:none}
   #city .c-snd,#city .c-close{width:34px;height:34px}
   #city .c-coins svg{width:16px;height:16px}
 }
+#city .c-mapw{position:absolute;inset:0;background:rgba(10,12,20,.45);display:none;align-items:center;justify-content:center;padding:14px}
+#city .c-mapw.on{display:flex}
+#city .c-mapc{background:#fff;border-radius:18px;width:100%;max-width:900px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#city .c-mapc small{color:#888;flex:1}
+#city .c-mapc button{border:none;border-radius:10px;padding:8px 12px;background:#eef1f5;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
+#city .c-mapc canvas{display:block;width:100%;touch-action:none;cursor:pointer}
 #city .c-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2b5a7a}
 `;
 
@@ -146,7 +152,7 @@ export function open(api) {
   const root = document.createElement('div'); root.id = 'city';
   root.innerHTML = `<div class="c-load">Loading city…</div>
     <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><button class="c-pill c-clock" title="Time of day (tap to skip ahead)"></button><div class="c-pill c-speed"><span>0</span>&nbsp;km/h</div><div class="c-sp"></div>
-      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st<span class="vw"> person</span></button><button class="c-pill c-phone" title="Phone (P)"><svg width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="1" width="12" height="18" rx="2.5"/><path d="M6.5 16h3" stroke-linecap="round"/></svg><span class="vw">Phone</span></button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
+      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st<span class="vw"> person</span></button><button class="c-pill c-phone" title="Phone (P)"><svg width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="1" width="12" height="18" rx="2.5"/><path d="M6.5 16h3" stroke-linecap="round"/></svg><span class="vw">Phone</span></button><button class="c-pill c-mapb" title="Map (M)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2Z"/><path d="M9 4v14M15 6v14"/></svg><span class="vw">Map</span></button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
     <div class="c-tasks"></div>
     <div class="c-joy idle"><i></i></div>
     <button class="c-act"></button><button class="c-act2"></button><button class="c-horn">Horn</button><button class="c-jump">Jump</button>
@@ -158,6 +164,7 @@ export function open(api) {
     <div class="c-build"><div class="c-bsel"><b></b><button data-b="rot">Rotate</button><button data-b="del">Remove</button><button data-b="ok" class="c-pri">OK</button></div>
       <div class="c-row"><div class="c-tabs c-btabs" style="flex:1"></div><button class="c-pri c-bdone">Done</button></div><div class="c-inv c-pal"></div></div>
     <div class="c-shop"><div class="c-shop-card"><div class="c-shop-h"><b></b><span></span><button class="c-shop-x">Close</button></div><div class="c-grid"></div></div></div>
+    <div class="c-mapw"><div class="c-mapc"><div class="c-shop-h"><b>Map</b><small>Tap a place to go there</small><button class="c-mapx">Close</button></div><canvas></canvas></div></div>
     <div class="c-toast"></div><div class="c-fade"></div>`;
   document.body.appendChild(root);
   const $ = s => root.querySelector(s);
@@ -580,6 +587,8 @@ export function open(api) {
     if (down && !e.repeat && (e.code === 'KeyF' || e.code === 'Enter') && !modalOn && !editing) doAct();
     if (down && !e.repeat && e.code === 'KeyE' && !modalOn && !editing) { if ($('.c-act2').classList.contains('on')) doAct2(); else doAct(); }
     if (down && !e.repeat && e.code === 'KeyZ' && seated && seated.lie && !modalOn) sleep();
+    if (down && !e.repeat && e.code === 'KeyM' && !modalOn) openMap();
+    if (down && e.code === 'Escape' && $('.c-mapw').classList.contains('on')) { closeMap(); return; }
     if (down && !e.repeat && e.code === 'KeyP' && !modalOn && !editing && $('.c-phone').classList.contains('on')) usePhone();
     if (down && e.code === 'Space' && !drive && !modalOn && !editing) jump();
     if (down && e.code === 'KeyV' && !modalOn && !editing) setView(!fp);
@@ -1278,6 +1287,53 @@ export function open(api) {
     if (!state.mats[btool]) btool = null;
     renderPalette(); persist();
   }
+
+  // ---------- map with quick travel ----------
+  const MX0 = -XMAX, MX1 = XMAX, MZ0 = -73, MZ1 = 34;
+  let mapSpots = [];
+  function drawMap() {
+    const cvm = $('.c-mapc canvas'), Wd = 960, Ht = Math.round(Wd * (MZ1 - MZ0) / (MX1 - MX0));
+    cvm.width = Wd; cvm.height = Ht; const c = cvm.getContext('2d'), k = Wd / (MX1 - MX0);
+    const X = x => (x - MX0) * k, Z = z => (z - MZ0) * k;
+    c.fillStyle = '#9fd08a'; c.fillRect(0, 0, Wd, Ht);
+    const rect = (x0, z0, x1, z1, col) => { c.fillStyle = col; c.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); };
+    rect(-36 + 4, 9, 4, 27, '#8cc770'); rect(9, 10, 35, 26, '#8a8d93');
+    rect(MX0, -4, MX1, 4, '#5c5f66'); rect(MX0, -50, MX1, -42, '#5c5f66'); rect(-4, -46, 4, -4, '#5c5f66');
+    c.fillStyle = '#5ab4e6'; c.beginPath(); c.arc(X(-14), Z(18), 3.4 * k, 0, 7); c.fill();
+    mapSpots = [];
+    c.font = '700 15px -apple-system,Segoe UI,Roboto,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const b of BUILDINGS) {
+      rect(b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2, '#' + b.accent.toString(16).padStart(6, '0'));
+      c.fillStyle = '#fff'; c.fillText(b.name.replace('Car dealership', 'Cars'), X(b.x), Z(b.z));
+      const d = doors.find(o => o.b === b); if (d) mapSpots.push({ x: X(b.x), z: Z(b.z), r: b.w * k / 2, go: [d.x, d.z + 1] });
+    }
+    rect(-44.75, 6, -17.25, 10.8, '#6a6d73'); c.fillStyle = '#fff'; c.font = '600 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('Garage', X(-31), Z(8.4));
+    mapSpots.push({ x: X(-31), z: Z(8.4), r: 40, go: [-31, 5.6] });
+    for (const pl of PLOTS) {
+      const own = state.plots[pl.id]; rect(pl.x - PLOT_W / 2 + 0.4, pl.z - PLOT_D / 2 + 0.4, pl.x + PLOT_W / 2 - 0.4, pl.z + PLOT_D / 2 - 0.4, own ? '#4caf50' : '#c5dfb4');
+      c.fillStyle = own ? '#fff' : '#557a44'; c.font = '700 13px -apple-system,Segoe UI,Roboto,sans-serif';
+      c.fillText(own ? (own.house ? HOUSE[own.house].name.split(' ')[0] : 'My plot') : 'Plot ' + pl.n, X(pl.x), Z(pl.z));
+      if (!own) { c.font = '600 11px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText(pl.price, X(pl.x), Z(pl.z) + 15); }
+      mapSpots.push({ x: X(pl.x), z: Z(pl.z), r: PLOT_W * k / 2, go: [pl.x, pl.z + PLOT_D / 2 + 1.6] });
+    }
+    c.fillStyle = '#fff'; c.font = '700 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('PLOT AVENUE', X(-50), Z(-46)); c.fillText('MAIN STREET', X(-75), Z(0)); c.fillText('Park', X(-24), Z(26));
+    const p = drive ? { x: drive.x, z: drive.z } : player.position;
+    c.fillStyle = '#e53935'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(X(p.x), Z(p.z), 8, 0, 7); c.fill(); c.stroke();
+  }
+  function openMap() { if (building || editing) return; modalOn = true; stopInput(); drawMap(); $('.c-mapw').classList.add('on'); }
+  const closeMap = () => { modalOn = false; $('.c-mapw').classList.remove('on'); };
+  $('.c-mapb').addEventListener('click', e => { e.stopPropagation(); openMap(); });
+  $('.c-mapx').addEventListener('click', closeMap);
+  $('.c-mapw').addEventListener('click', e => { if (e.target === $('.c-mapw')) closeMap(); });
+  $('.c-mapc canvas').addEventListener('click', e => {
+    const cvm = e.currentTarget, r = cvm.getBoundingClientRect(), x = (e.clientX - r.left) * cvm.width / r.width, z = (e.clientY - r.top) * cvm.height / r.height;
+    const s2 = mapSpots.find(o => Math.abs(o.x - x) < o.r && Math.abs(o.z - z) < o.r * 0.8); if (!s2) return;
+    closeMap();
+    if (drive) { toast('Get out of the car first'); return; }
+    if (seated) standUp();
+    if (W !== cityW) goTo(cityW, s2.go[0], s2.go[1], 0); else { player.position.set(s2.go[0], 0, s2.go[1]); first = true; }
+    heading = 0; camYaw = 0; sfx.door();
+  });
 
   // ---------- loop ----------
   function resize() { const w = root.clientWidth, h = root.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
