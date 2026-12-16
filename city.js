@@ -41,6 +41,8 @@ const CSS = `
 #city .c-act.on{display:block}
 #city .c-hint{position:absolute;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(20,20,30,.7);color:#fff;
   padding:8px 14px;border-radius:12px;font-size:13px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+#city .c-cross{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.45);display:none;pointer-events:none}
+#city.fp .c-cross{display:block}
 #city .c-modal{position:absolute;inset:0;background:rgba(10,12,20,.45);display:none;align-items:center;justify-content:center;padding:20px}
 #city .c-modal.on{display:flex}
 #city .c-card{background:#fff;border-radius:18px;padding:20px 22px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
@@ -58,17 +60,24 @@ export function open(api) {
   const root = document.createElement('div'); root.id = 'city';
   root.innerHTML = `<div class="c-load">Loading city…</div>
     <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><div class="c-sp"></div>
-      <button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
+      <button class="c-pill c-view" title="Switch view (V)">1st person</button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
     <div class="c-tasks"></div>
     <div class="c-joy idle"><i></i></div>
     <button class="c-act"></button>
-    <div class="c-hint"></div>
+    <div class="c-hint"></div><div class="c-cross"></div>
     <div class="c-modal"><div class="c-card"><h3></h3><p></p><button>OK</button></div></div>`;
   document.body.appendChild(root);
   const $ = s => root.querySelector(s);
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
-  $('.c-hint').textContent = touch ? 'Drag on the left to walk · pinch to zoom' : 'WASD / arrows to walk · Shift to run · E to enter · wheel to zoom';
-  setTimeout(() => { const h = $('.c-hint'); if (h) h.style.opacity = '0'; }, 6000);
+  let hintT = 0;
+  const hint = fpMode => {
+    const h = $('.c-hint');
+    h.textContent = fpMode
+      ? (touch ? 'Left side: walk · right side: drag to look around' : 'Click to look with the mouse · WASD to walk · V to switch view')
+      : (touch ? 'Drag on the left to walk · pinch to zoom' : 'WASD / arrows to walk · Shift to run · E to enter · wheel to zoom · V for first person');
+    h.style.opacity = '1'; clearTimeout(hintT); hintT = setTimeout(() => { h.style.opacity = '0'; }, 6000);
+  };
+  hint(false);
   if (!touch) $('.c-joy').style.display = 'none';
 
   // ---------- renderer & scene ----------
@@ -136,7 +145,7 @@ export function open(api) {
       box(0.2, 1.6, 2.2, 0x9fd3ff, b.x + b.w / 2 + 0.05, 3.1, b.z);
       box(3.4, 0.25, 1.4, 0xc9b18a, b.x + 2.5, 0.45, front + 0.8);
       for (let i = -b.w / 2 - 1; i <= b.w / 2 + 1; i += 1) if (Math.abs(b.x + i - (b.x + 2.5)) > 1.3) box(0.18, 1, 0.18, 0xffffff, b.x + i, 0.6, front + 2.6, scene);
-      box(b.w + 2, 0.12, 0.08, 0xffffff, b.x - 1.6, 0.95, front + 2.6).scale.x = 0.62;
+      box(8.2, 0.12, 0.08, 0xffffff, b.x - 2.9, 0.95, front + 2.6); box(3.2, 0.12, 0.08, 0xffffff, b.x + 5.4, 0.95, front + 2.6); // rails, gate left open
       sign('MY HOUSE', '#3a6b3a', '#fff', 3.2, 0.8, b.x - 3, 1.5, front + 2.7);
     } else if (b.id === 'cars') {
       box(b.w, 0.3, b.d, 0xeeeeee, b.x, 0.4, b.z, scene, false);
@@ -256,7 +265,8 @@ export function open(api) {
     const down = e.type === 'keydown';
     keys[e.code] = down;
     if (down && (e.code === 'KeyE' || e.code === 'Enter') && near && !modalOn) enter(near);
-    if (down && e.code === 'Escape') modalOn ? hideModal() : close();
+    if (down && e.code === 'KeyV' && !modalOn) setView(!fp);
+    if (down && e.code === 'Escape') { if (modalOn) hideModal(); else if (performance.now() - unlockedAt > 300 && !document.pointerLockElement) close(); }
     if (/Arrow|Space/.test(e.code)) e.preventDefault();
   };
   addEventListener('keydown', onKey); addEventListener('keyup', onKey);
@@ -264,27 +274,51 @@ export function open(api) {
   let joyId = null, jx = 0, jy = 0, jox = 0, joy0 = 0;
   const pinch = new Map(); let pinchD = 0;
   const cv = renderer.domElement;
+  // first-person view: yaw/pitch of the camera; look with mouse (pointer lock or drag) or by dragging the right side on touch
+  let fp = false, yaw = 0, pitch = -0.08, lookId = null, lookX = 0, lookY = 0, unlockedAt = 0;
+  const turn = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.1, Math.min(0.9, pitch - dy * k)); };
+  const onLockMove = e => { if (document.pointerLockElement === cv && Math.abs(e.movementX) < 200 && Math.abs(e.movementY) < 200) turn(e.movementX, e.movementY, 0.0025); };
+  const onLockChange = () => { if (document.pointerLockElement !== cv) unlockedAt = performance.now(); };
+  document.addEventListener('mousemove', onLockMove);
+  document.addEventListener('pointerlockchange', onLockChange);
+  function setView(on) {
+    fp = on; root.classList.toggle('fp', fp); player.visible = !fp; first = true;
+    $('.c-view').textContent = fp ? '3rd person' : '1st person';
+    if (fp) { yaw = heading + Math.PI; pitch = -0.08; }
+    else if (document.pointerLockElement === cv) document.exitPointerLock();
+    hint(fp);
+  }
+  $('.c-view').addEventListener('click', e => { e.stopPropagation(); setView(!fp); });
   cv.addEventListener('pointerdown', e => {
     pinch.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); resetJoy(); return; }
-    if (e.pointerType !== 'mouse' && joyId === null && e.clientX < innerWidth * 0.6) {
+    if (fp && e.pointerType === 'mouse') {
+      if (cv.requestPointerLock && document.pointerLockElement !== cv) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
+      lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY; return;
+    }
+    if (fp && e.pointerType !== 'mouse' && lookId === null && e.clientX >= innerWidth * 0.45) { lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY; return; }
+    if (!fp && pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); resetJoy(); return; }
+    if (e.pointerType !== 'mouse' && joyId === null && e.clientX < innerWidth * (fp ? 0.45 : 0.6)) {
       joyId = e.pointerId; jox = e.clientX; joy0 = e.clientY;
       joy.classList.remove('idle'); joy.style.display = 'block'; joy.style.left = jox + 'px'; joy.style.top = joy0 + 'px';
     }
   });
   cv.addEventListener('pointermove', e => {
     if (pinch.has(e.pointerId)) pinch.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pinch.size === 2 && pinchD) { const [a, b] = [...pinch.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom = clampZoom(zoom * pinchD / d); pinchD = d; return; }
+    if (e.pointerId === lookId) {
+      if (document.pointerLockElement !== cv) turn(e.clientX - lookX, e.clientY - lookY, e.pointerType === 'mouse' ? 0.004 : 0.006);
+      lookX = e.clientX; lookY = e.clientY; return;
+    }
+    if (!fp && pinch.size === 2 && pinchD) { const [a, b] = [...pinch.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoom = clampZoom(zoom * pinchD / d); pinchD = d; return; }
     if (e.pointerId !== joyId) return;
     let dx = e.clientX - jox, dy = e.clientY - joy0; const l = Math.hypot(dx, dy), max = 50;
     if (l > max) { dx *= max / l; dy *= max / l; }
     jx = dx / max; jy = dy / max; knob.style.transform = `translate(${dx}px,${dy}px)`;
   });
   const resetJoy = () => { joyId = null; jx = jy = 0; knob.style.transform = ''; joy.classList.add('idle'); joy.style.left = joy.style.top = ''; };
-  const up = e => { pinch.delete(e.pointerId); if (pinch.size < 2) pinchD = 0; if (e.pointerId === joyId) resetJoy(); };
+  const up = e => { pinch.delete(e.pointerId); if (pinch.size < 2) pinchD = 0; if (e.pointerId === joyId) resetJoy(); if (e.pointerId === lookId) lookId = null; };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   let zoom = innerWidth < innerHeight ? 1.45 : 1.2; const clampZoom = z => Math.min(2.4, Math.max(0.55, z));
-  cv.addEventListener('wheel', e => { e.preventDefault(); zoom = clampZoom(zoom * (1 + Math.sign(e.deltaY) * 0.1)); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); if (fp) return; zoom = clampZoom(zoom * (1 + Math.sign(e.deltaY) * 0.1)); }, { passive: false });
 
   // ---------- HUD ----------
   const coinsEl = $('.c-coins span');
@@ -304,7 +338,8 @@ export function open(api) {
   const hideModal = () => { modalOn = false; $('.c-modal').classList.remove('on'); };
   $('.c-modal button').addEventListener('click', hideModal);
   function enter(door) {
-    modalOn = true; resetJoy(); for (const k in keys) keys[k] = false;
+    modalOn = true; resetJoy(); lookId = null; for (const k in keys) keys[k] = false;
+    if (document.pointerLockElement === cv) document.exitPointerLock();
     $('.c-modal h3').textContent = door.b.name;
     $('.c-modal p').textContent = SOON[door.b.id];
     $('.c-modal').classList.add('on');
@@ -335,11 +370,13 @@ export function open(api) {
     const len = Math.hypot(mx, mz);
     if (len > 0.08) {
       const k = Math.min(1, len), speed = (keys.ShiftLeft || keys.ShiftRight || k > 0.95 && joyId !== null ? 9 : 5.5) * k;
-      const vx = mx / len * speed * dt, vz = mz / len * speed * dt;
+      let dx = mx / len, dz = mz / len;
+      if (fp) { const s = Math.sin(yaw), c = Math.cos(yaw); [dx, dz] = [dx * c + dz * s, -dx * s + dz * c]; } // relative to where you look
+      const vx = dx * speed * dt, vz = dz * speed * dt;
       const p = player.position;
       if (!blocked(p.x + vx, p.z)) p.x += vx;
       if (!blocked(p.x, p.z + vz)) p.z += vz;
-      const target = Math.atan2(mx, mz);
+      const target = fp ? yaw + Math.PI : Math.atan2(dx, dz);
       let diff = target - heading; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); heading += diff * Math.min(1, dt * 12);
       walk += dt * speed * 1.6;
     } else walk *= 0.85;
@@ -363,11 +400,17 @@ export function open(api) {
       c.userData.k = (c.userData.k ?? 1) + (want - (c.userData.k ?? 1)) * Math.min(1, dt * 4);
       c.position.x += c.userData.dir * c.userData.speed * c.userData.k * dt; if (c.position.x > 66) c.position.x = -66; if (c.position.x < -66) c.position.x = 66; }
     for (const c of clouds) { c.position.x += dt * 1.2; if (c.position.x > 110) c.position.x = -110; }
+    if (fp) {
+      heading = yaw + Math.PI;
+      camera.position.set(player.position.x, 2.1 + Math.sin(walk * 2) * 0.05 * Math.min(1, len), player.position.z);
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    } else {
     // camera follows from behind-above
     look.set(player.position.x, 1.2, player.position.z);
     camPos.set(player.position.x, 17 * zoom + 1, player.position.z + 15 * zoom);
     if (first) { camera.position.copy(camPos); first = false; } else camera.position.lerp(camPos, Math.min(1, dt * 5));
     camera.lookAt(look);
+    }
     sun.position.set(player.position.x + 20, 40, player.position.z + 14); sun.target.position.set(player.position.x, 0, player.position.z);
     renderer.render(scene, camera);
   }
@@ -380,6 +423,8 @@ export function open(api) {
   function close() {
     if (closed) return; closed = true;
     cancelAnimationFrame(raf); clearInterval(hudTimer);
+    if (document.pointerLockElement === cv) document.exitPointerLock();
+    document.removeEventListener('mousemove', onLockMove); document.removeEventListener('pointerlockchange', onLockChange); clearTimeout(hintT);
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('resize', resize);
     document.removeEventListener('visibilitychange', onVis);
     scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); });
