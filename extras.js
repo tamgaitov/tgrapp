@@ -2361,8 +2361,8 @@
   function renderCityTab(c) {
     const card = el('div', 'city-card');
     card.innerHTML = `<div class="city-art"><span class="ca-h"></span><span class="ca-s1"></span><span class="ca-s2"></span><span class="ca-s3"></span><i></i></div>
-      <div class="city-txt"><b>Your town</b><span>Walk around your little town: your house, a clothes shop, an electronics shop and a car dealership.
-      Coins from finished tasks will buy furniture, outfits and cars. Balance: <b class="coin-b">${R.coinSVG(13)}${c.balance}</b></span>
+      <div class="city-txt"><b>Your town</b><span>Walk around your town: your house, land to build on, shops for clothes, furniture, electronics, building materials and cars.
+      Coins from finished tasks buy everything there. Balance: <b class="coin-b">${R.coinSVG(13)}${c.balance}</b></span>
       <button class="city-go">Open the city</button></div>`;
     card.querySelector('.city-go').addEventListener('click', openCity);
     pageP.appendChild(card);

@@ -5,13 +5,16 @@ import { CATALOG, ITEM, WALLS, FLOORS } from './city-items.js';
 import { createAudio } from './city-audio.js';
 import { drawBoardSnap } from './city-board.js';
 import { WEAR, WEAR_BY, SLOTS, DEFAULT_OUTFIT, buildChar } from './city-wear.js';
+import { PLOTS, PLOT_W, PLOT_D, HOUSES, HOUSE, HOUSE_Z, MATS, MAT, MAT_TABS } from './city-build.js';
 
 const BUILDINGS = [
   { id: 'furniture', name: 'Furniture',  x: -50, z: -14, w: 12, d: 8,  h: 6,   body: 0xf2e6cf, accent: 0x8d5a2b },
   { id: 'house',  name: 'My house',      x: -30, z: -15, w: 12, d: 10, h: 5,   body: 0xf3e3c3, accent: 0xc4553f },
   { id: 'clothes', name: 'Clothes',      x: -11, z: -14, w: 11, d: 8,  h: 6,   body: 0xf6d0dc, accent: 0xd94f7c },
   { id: 'tech',   name: 'Electronics',   x: 12,  z: -14, w: 12, d: 8,  h: 7,   body: 0xd7e4f2, accent: 0x2f6fd6 },
-  { id: 'cars',   name: 'Car dealership', x: 33, z: -15, w: 16, d: 10, h: 4.6, body: 0xe8e8e8, accent: 0x1d1f26 }
+  { id: 'cars',   name: 'Car dealership', x: 33, z: -15, w: 16, d: 10, h: 4.6, body: 0xe8e8e8, accent: 0x1d1f26 },
+  { id: 'realty', name: 'Real estate',   x: 56, z: -14, w: 12, d: 8,  h: 6,   body: 0xe6efe2, accent: 0x2f8a4f },
+  { id: 'build',  name: 'Build It',      x: 77, z: -15, w: 15, d: 10, h: 5,   body: 0xf1e2c6, accent: 0xe07a1f }
 ];
 const SOON = {};
 
@@ -45,6 +48,8 @@ const CSS = `
 #city.fp .c-cross{display:block}
 #city .c-modal{position:absolute;inset:0;background:rgba(10,12,20,.45);display:none;align-items:center;justify-content:center;padding:20px}
 #city .c-modal.on{display:flex}
+#city .c-mb{display:flex;gap:8px}
+#city .c-card .c-mb button.c-sec{background:#eef1f5;color:#1c1c24}
 #city .c-card{background:#fff;border-radius:18px;padding:20px 22px;max-width:340px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 #city .c-card h3{margin:0 0 8px;font-size:19px}
 #city .c-card p{margin:0 0 16px;color:#555;font-size:14.5px;line-height:1.45}
@@ -105,8 +110,31 @@ const CSS = `
 #city .c-tabs{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 #city .c-tabs button{background:#eef1f5;color:#1c1c24}
 #city .c-tabs button.on{background:#1c1c24;color:#fff}
+#city .c-build{position:absolute;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:none;flex-direction:column;gap:8px}
+#city.building .c-build{display:flex}
+#city.building .c-joy,#city.building .c-act,#city.building .c-act2,#city.building .c-view,#city.building .c-jump,#city.building .c-tasks{display:none!important}
+#city.building .c-hint{top:calc(64px + env(safe-area-inset-top));bottom:auto}
+#city .c-it.on{outline:3px solid #4c8bf5;background:#e8f0ff}
+#city .c-it.none{opacity:.45}
+#city .c-two{display:flex;gap:6px}
+#city .c-two button{flex:1;padding:8px 4px}
+#city .c-bsel{display:none;align-items:center;gap:8px}
+#city .c-bsel.on{display:flex}
+#city .c-bsel b{flex:1;font-size:15px}
+#city .c-bsel button,#city .c-build .c-row button{border:none;border-radius:10px;padding:8px 12px;background:#eef1f5;font-family:inherit;font-weight:700;font-size:14px;color:#1c1c24;cursor:pointer}
+#city .c-bsel button.c-pri,#city .c-build .c-row button.c-pri{background:#4c8bf5;color:#fff}
 #city .c-phone{display:none}
 #city .c-phone.on{display:flex}
+#city .c-pill{white-space:nowrap}
+#city .c-hint{max-width:92%;white-space:normal;text-align:center}
+@media (max-width:620px){
+  #city .c-top{gap:5px;left:8px;right:8px}
+  #city .c-pill{padding:6px 9px;font-size:13.5px;gap:5px}
+  #city .c-clock .ph,#city .c-view .vw,#city .c-phone .vw{display:none}
+  #city .c-snd,#city .c-close{width:34px;height:34px}
+  #city .c-coins svg{width:16px;height:16px}
+}
 #city .c-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2b5a7a}
 `;
 
@@ -118,15 +146,17 @@ export function open(api) {
   const root = document.createElement('div'); root.id = 'city';
   root.innerHTML = `<div class="c-load">Loading city…</div>
     <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><button class="c-pill c-clock" title="Time of day (tap to skip ahead)"></button><div class="c-pill c-speed"><span>0</span>&nbsp;km/h</div><div class="c-sp"></div>
-      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st person</button><button class="c-pill c-phone" title="Phone (P)">Phone</button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
+      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st<span class="vw"> person</span></button><button class="c-pill c-phone" title="Phone (P)"><svg width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="1" width="12" height="18" rx="2.5"/><path d="M6.5 16h3" stroke-linecap="round"/></svg><span class="vw">Phone</span></button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
     <div class="c-tasks"></div>
     <div class="c-joy idle"><i></i></div>
     <button class="c-act"></button><button class="c-act2"></button><button class="c-horn">Horn</button><button class="c-jump">Jump</button>
     <div class="c-hint"></div><div class="c-cross"></div>
-    <div class="c-modal"><div class="c-card"><h3></h3><p></p><button>OK</button></div></div>
+    <div class="c-modal"><div class="c-card"><h3></h3><p></p><div class="c-mb"></div></div></div>
     <div class="c-edit"><div class="c-sel"><b></b><button data-a="size" class="c-bopt"></button><button data-a="show" class="c-bopt"></button><button data-a="rot">Rotate</button><button data-a="away">Put away</button><button data-a="ok" class="c-pri">OK</button></div>
       <div class="c-inv"></div>
       <div class="c-row">Walls<div class="c-sw c-walls"></div>Floor<div class="c-sw c-floors"></div></div></div>
+    <div class="c-build"><div class="c-bsel"><b></b><button data-b="rot">Rotate</button><button data-b="del">Remove</button><button data-b="ok" class="c-pri">OK</button></div>
+      <div class="c-row"><div class="c-tabs c-btabs" style="flex:1"></div><button class="c-pri c-bdone">Done</button></div><div class="c-inv c-pal"></div></div>
     <div class="c-shop"><div class="c-shop-card"><div class="c-shop-h"><b></b><span></span><button class="c-shop-x">Close</button></div><div class="c-grid"></div></div></div>
     <div class="c-toast"></div><div class="c-fade"></div>`;
   document.body.appendChild(root);
@@ -182,15 +212,21 @@ export function open(api) {
 
   // ---------- ground & roads ----------
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), M(0x8cc66b)); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  box(130, 0.1, 8, 0x55585e, 0, 0.05, 0, scene, false);          // main street along x
-  box(8, 0.1, 60, 0x55585e, 0, 0.05, -34, scene, false);         // side street going north
-  for (let i = -62; i < 64; i += 5) if (Math.abs(i) > 5 && Math.abs(i + 14) > 4) box(2.2, 0.12, 0.3, 0xf4f4f4, i, 0.06, 0, scene, false);
-  for (let i = -60; i < -6; i += 5) box(0.3, 0.12, 2.2, 0xf4f4f4, 0, 0.06, i, scene, false);
+  const XMAX = 96;
+  box(XMAX * 2, 0.1, 8, 0x55585e, 0, 0.05, 0, scene, false);      // main street along x
+  box(8, 0.1, 42, 0x55585e, 0, 0.05, -25, scene, false);         // side street going north to the avenue
+  box(XMAX * 2, 0.1, 8, 0x55585e, 0, 0.05, -46, scene, false);   // Plot Avenue (the new district)
+  for (let i = -XMAX + 2; i < XMAX; i += 5) if (Math.abs(i) > 5 && Math.abs(i + 14) > 4) box(2.2, 0.12, 0.3, 0xf4f4f4, i, 0.06, 0, scene, false);
+  for (let i = -XMAX + 2; i < XMAX; i += 5) if (Math.abs(i) > 5) box(2.2, 0.12, 0.3, 0xf4f4f4, i, 0.06, -46, scene, false);
+  for (let i = -40; i < -6; i += 5) box(0.3, 0.12, 2.2, 0xf4f4f4, 0, 0.06, i, scene, false);
   for (let i = -3; i <= 3; i += 1.2) box(0.6, 0.12, 3.6, 0xf4f4f4, -14 + i, 0.06, 0, scene, false); // crosswalk to the park
-  box(130, 0.25, 2, 0xd8d3c8, 0, 0.12, -5, scene, false);
-  box(130, 0.25, 2, 0xd8d3c8, 0, 0.12, 5, scene, false);
-  box(2, 0.25, 56, 0xd8d3c8, -5, 0.12, -34, scene, false);
-  box(2, 0.25, 56, 0xd8d3c8, 5, 0.12, -34, scene, false);
+  box(XMAX * 2, 0.25, 2, 0xd8d3c8, 0, 0.12, -5, scene, false);
+  box(XMAX * 2, 0.25, 2, 0xd8d3c8, 0, 0.12, 5, scene, false);
+  box(2, 0.25, 34, 0xd8d3c8, -5, 0.12, -23, scene, false);
+  box(2, 0.25, 34, 0xd8d3c8, 5, 0.12, -23, scene, false);
+  box(XMAX - 4, 0.25, 2, 0xd8d3c8, -(XMAX + 4) / 2, 0.12, -41, scene, false); box(XMAX - 4, 0.25, 2, 0xd8d3c8, (XMAX + 4) / 2, 0.12, -41, scene, false);
+  box(XMAX * 2, 0.25, 2, 0xd8d3c8, 0, 0.12, -51, scene, false);
+  sign('PLOT AVENUE', '#2f8a4f', '#fff', 3.6, 0.7, 6.6, 2.6, -40.2); cyl(0.06, 0.06, 2.4, 0x666666, 6.6, 1.2, -40.3, 6);
 
   // ---------- buildings ----------
   const doors = [];
@@ -260,8 +296,8 @@ export function open(api) {
     return g;
   }
   // traffic: two cars looping on the main street
-  const traffic = [car(-60, 2, 0xf2994a, 0), car(60, -2, 0x27ae60, Math.PI)];
-  traffic[0].userData = { dir: 1, speed: 9 }; traffic[1].userData = { dir: -1, speed: 7 };
+  const traffic = [car(-60, 2, 0xf2994a, 0), car(60, -2, 0x27ae60, Math.PI), car(-20, -44, 0x5c6bc0, 0), car(40, -48, 0xe0e0e0, Math.PI)];
+  traffic[0].userData = { dir: 1, speed: 9 }; traffic[1].userData = { dir: -1, speed: 7 }; traffic[2].userData = { dir: 1, speed: 7 }; traffic[3].userData = { dir: -1, speed: 8 };
 
   // ---------- park (south side) ----------
   box(36, 0.2, 18, 0x7fbf5f, -14, 0.1, 18, scene, false);
@@ -295,15 +331,18 @@ export function open(api) {
     circles.push([x, z, 0.6 * s]);
   }
   [[-60, -24], [-40, -8], [-46, -28], [-20, -26], [-4, -24, 0.9, 1], [-8, -34, 1, 1], [8, -28], [24, -24, 1, 1], [44, -24], [46, -10, 1.1],
-   [-30, 28], [-38, 16, 1.2, 1], [2, 28, 1, 1], [8, 30], [-44, 30, 1.1], [42, 30, 1, 1], [50, 14], [-52, 6, 1, 1], [56, -4], [-6, -44, 1, 1], [8, -50],
-   [-26, 12], [-2, 26, 0.9], [-26, 25, 1, 1]].forEach(([x, z, s, k]) => tree(x, z, s || 1, k || 0));
+   [-30, 28], [-38, 16, 1.2, 1], [2, 28, 1, 1], [8, 30], [-44, 30, 1.1], [42, 30, 1, 1], [50, 14], [-52, 6, 1, 1],
+   [-26, 12], [-2, 26, 0.9], [-26, 25, 1, 1],
+   [-70, -12, 1.2], [-78, -26, 1, 1], [-90, -14], [-86, -32, 1.1, 1], [-66, -30], [-58, -36, 1, 1], [-30, -34], [14, -36, 1, 1], [30, -32], [52, -30, 1.2],
+   [66, -34, 1, 1], [88, -30], [92, -10, 1, 1], [64, -26], [-72, 12, 1.1], [-84, 24, 1, 1], [-64, 28], [62, 14, 1, 1], [74, 26], [88, 14, 1.2], [56, 30, 1, 1], [-92, 6]].forEach(([x, z, s, k]) => tree(x, z, s || 1, k || 0));
   const poolTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const t = c.getContext('2d'), g = t.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, 'rgba(255,214,140,1)'); g.addColorStop(0.45, 'rgba(255,200,120,.55)'); g.addColorStop(1, 'rgba(255,190,110,0)'); t.fillStyle = g; t.fillRect(0, 0, 128, 128);
     const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; })();
   const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   const poolGeo = new THREE.PlaneGeometry(8, 8);
   const LAMPS = [];
-  for (const x of [-48, -24, -6, 18, 42]) for (const z of [-5.6, 5.6]) LAMPS.push([x, z]);
+  for (const x of [-88, -68, -48, -24, -6, 18, 42, 66, 88]) for (const z of [-5.6, 5.6]) LAMPS.push([x, z]);
+  for (const x of [-80, -50, -20, 20, 50, 80]) for (const z of [-41.6, -50.4]) LAMPS.push([x, z]);
   for (const [x, z] of LAMPS) {
     cyl(0.1, 0.12, 4, 0x3a3d44, x, 2.2, z, 6); box(0.7, 0.3, 0.7, 0xfff3b0, x, 4.3, z); circles.push([x, z, 0.3]);
     const p = new THREE.Mesh(poolGeo, poolMat); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.29, z); p.renderOrder = 1; scene.add(p);
@@ -315,7 +354,7 @@ export function open(api) {
     clouds.push(g);
   }
 
-  const cityW = { scene, solids, circles, doors, out: (x, z) => Math.abs(x) > 64 || z > 34 || z < -62 };
+  const cityW = { scene, solids, circles, doors, out: (x, z) => Math.abs(x) > XMAX - 1 || z > 34 || z < -73 };
 
   // ---------- player ----------
   const player = new THREE.Group(); scene.add(player);
@@ -345,11 +384,12 @@ export function open(api) {
   let saveT = 0, dirty = false;
   const flush = () => { clearTimeout(saveT); if (dirty && api.save) api.save(JSON.parse(JSON.stringify(state))); dirty = false; };
   const persist = () => { dirty = true; clearTimeout(saveT); saveT = setTimeout(flush, 600); };
+  let cur = state, homeKey = 'main';   // which house you are in: your first house, or one on a plot (state.homes[plotId])
   const wallMat = new THREE.MeshStandardMaterial({ color: WALLS[state.wall] || WALLS[0], flatShading: true, roughness: 0.95 });
   const floorMat = new THREE.MeshStandardMaterial({ color: FLOORS[state.floor] || FLOORS[0], flatShading: true, roughness: 0.8 });
   const plankMat = new THREE.MeshStandardMaterial({ color: 0x000000, roughness: 0.8 });
   const paint = () => {
-    wallMat.color.set(WALLS[state.wall] || WALLS[0]); floorMat.color.set(FLOORS[state.floor] || FLOORS[0]);
+    wallMat.color.set(WALLS[cur.wall] || WALLS[0]); floorMat.color.set(FLOORS[cur.floor] || FLOORS[0]);
     plankMat.color.copy(floorMat.color).multiplyScalar(0.8);
   };
   paint();
@@ -394,6 +434,7 @@ export function open(api) {
   }
   const boardCtx = e => (e && e.ctx) || 'all';
   const glowMats = new Map();
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.35, roughness: 0.1 });
   const GLOW = c => { if (!glowMats.has(c)) glowMats.set(c, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.7, roughness: 0.5 })); return glowMats.get(c); };
   const mesh = (geo, mat, x, y, z, g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const H = {
@@ -401,7 +442,8 @@ export function open(api) {
     cyl: (rt, rb, hh, c, x, y, z, seg, g) => cyl(rt, rb, hh, c, x, y, z, seg || 8, g),
     glow: (a, b, c2, col, x, y, z, seg, g) => mesh(seg ? new THREE.CylinderGeometry(a, b, c2, seg) : new THREE.BoxGeometry(a, b, c2), GLOW(col), x, y, z, g),
     ico: (r, c, x, y, z, g) => mesh(new THREE.IcosahedronGeometry(r, 0), M(c), x, y, z, g),
-    cone: (r, hh, c, x, y, z, g) => mesh(new THREE.ConeGeometry(r, hh, 7), M(c), x, y, z, g),
+    cone: (r, hh, c, x, y, z, g, seg) => mesh(new THREE.ConeGeometry(r, hh, seg || 7), M(c), x, y, z, g),
+    glass: (w, hh, d, x, y, z, g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), glassMat); m.position.set(x, y, z); g.add(m); return m; },
     board: (w, hh, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), texFor(boardCtx(g.userData.e), 1024, 680)); m.position.set(x, y, z); g.add(m); return m; },
     screen: (w, hh, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), texFor('#screen', 640, 400, true)); m.position.set(x, y, z); g.add(m); return m; }
   };
@@ -432,8 +474,17 @@ export function open(api) {
   function rebuildSolids() {
     homeW.solids = itemsG.children.filter(g => !ITEM[g.userData.e.id].walk && !(ITEM[g.userData.e.id].top && g.userData.e.y > 0)).map(g => { const e = g.userData.e, [w, d] = dims(e); return [e.x - w / 2, e.z - d / 2, e.x + w / 2, e.z + d / 2]; });
   }
-  const syncHome = () => { state.home = itemsG.children.map(g => g.userData.e); };
-  state.home.forEach(makeItem); itemsG.children.forEach(g => { if (ITEM[g.userData.e.id].top) setPos(g, g.userData.e.x, g.userData.e.z); }); syncHome(); rebuildSolids();
+  const syncHome = () => { cur.home = itemsG.children.map(g => g.userData.e); };
+  function loadHome(key) {
+    for (const g of [...itemsG.children]) { itemsG.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    homeKey = key;
+    if (key === 'main') cur = state;
+    else { state.homes = state.homes || {}; cur = state.homes[key] = state.homes[key] || { home: [], wall: 0, floor: 0 }; }
+    cur.home = Array.isArray(cur.home) ? cur.home : [];
+    cur.home.forEach(makeItem); itemsG.children.forEach(g => { if (ITEM[g.userData.e.id].top) setPos(g, g.userData.e.x, g.userData.e.z); });
+    syncHome(); rebuildSolids(); paint();
+  }
+  loadHome('main');
 
   // shop thumbnails: each item rendered once on a small offscreen renderer
   let thumbR = null; const thumbs = new Map();
@@ -503,7 +554,7 @@ export function open(api) {
     homeHemi.intensity = 1.25 - night * 0.45; lamp.intensity = 1.7 - night * 0.6;
     homeWin.color.set(0x9fd4ff).lerp(cA.set(0x1c2550), night);
     const mm = Math.floor(state.clock), t = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
-    const txt = (phaseOf(mm) === 'Night' ? ICON_MOON : ICON_SUN) + `<span>${phaseOf(mm)} ${t}</span>`;
+    const txt = (phaseOf(mm) === 'Night' ? ICON_MOON : ICON_SUN) + `<span><span class="ph">${phaseOf(mm)} </span>${t}</span>`;
     if (txt !== clockTxt) { clockTxt = txt; $('.c-clock').innerHTML = txt; }
   }
   let lastPhase = phaseOf(state.clock);
@@ -520,6 +571,7 @@ export function open(api) {
 
   // ---------- input ----------
   let W = cityW, editing = false, shopOn = false, drive = null, nearVeh = null, lastTh = 0;
+  let building = null, bsel = null, bdrag = null, btool = null, btab = 'walls', bzoom = 1, lastR = 0;
   const keys = {};
   const onKey = e => {
     if (away || e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
@@ -533,9 +585,10 @@ export function open(api) {
     if (down && e.code === 'KeyV' && !modalOn && !editing) setView(!fp);
     if (down && e.code === 'KeyH' && drive) sfx.horn();
     if (down && (e.code === 'KeyR') && editing && sel) rotateSel();
+    if (down && building && bsel && (e.code === 'KeyR' || e.code === 'Delete' || e.code === 'Backspace')) $(e.code === 'KeyR' ? '[data-b=rot]' : '[data-b=del]').click();
     if (down && (e.code === 'Delete' || e.code === 'Backspace') && editing && sel) awaySel();
     if (down && e.code === 'Escape') {
-      if (shopOn) closeShop(); else if (modalOn) hideModal(); else if (editing) setEdit(false);
+      if (shopOn) closeShop(); else if (modalOn) hideModal(); else if (editing) setEdit(false); else if (building) setBuild(null);
       else if (performance.now() - unlockedAt > 300 && !document.pointerLockElement) close();
     }
     if (/Arrow|Space/.test(e.code)) e.preventDefault();
@@ -555,7 +608,7 @@ export function open(api) {
   document.addEventListener('pointerlockchange', onLockChange);
   function setView(on) {
     fp = on; root.classList.toggle('fp', fp); player.visible = !fp; first = true;
-    $('.c-view').textContent = fp ? '3rd person' : '1st person';
+    $('.c-view').innerHTML = fp ? '3rd<span class="vw"> person</span>' : '1st<span class="vw"> person</span>';
     if (fp) { yaw = drive ? drive.th - Math.PI / 2 : heading + Math.PI; pitch = -0.08; lastTh = drive ? drive.th : 0; }
     else if (document.pointerLockElement === cv) document.exitPointerLock();
     hint();
@@ -638,8 +691,8 @@ export function open(api) {
   }
   const swatches = (el, list, key) => {
     el.innerHTML = '';
-    list.forEach((c, i) => { const b = document.createElement('button'); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.className = state[key] === i ? 'on' : '';
-      b.addEventListener('click', () => { state[key] = i; paint(); persist(); swatches(el, list, key); }); el.appendChild(b); });
+    list.forEach((c, i) => { const b = document.createElement('button'); b.style.background = '#' + c.toString(16).padStart(6, '0'); b.className = cur[key] === i ? 'on' : '';
+      b.addEventListener('click', () => { cur[key] = i; paint(); persist(); swatches(el, list, key); }); el.appendChild(b); });
   };
   function setEdit(on) {
     if (on && seated) standUp();
@@ -657,6 +710,13 @@ export function open(api) {
 
   cv.addEventListener('pointerdown', e => {
     if (editing) { editDown(e); return; }
+    if (building) {
+      pinch.set(e.pointerId, [e.clientX, e.clientY]);
+      if (pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); orbitId = null; bdrag = null; taps.clear(); return; }
+      const hitP = buildDown(e); taps.set(e.pointerId, [e.clientX, e.clientY, performance.now(), hitP]);
+      if (!hitP && orbitId === null) { orbitId = e.pointerId; orbX = e.clientX; orbY = e.clientY; }
+      return;
+    }
     taps.set(e.pointerId, [e.clientX, e.clientY, performance.now()]);
     pinch.set(e.pointerId, [e.clientX, e.clientY]);
     if (fp && e.pointerType === 'mouse') {
@@ -673,6 +733,7 @@ export function open(api) {
     }
   });
   cv.addEventListener('pointermove', e => {
+    if (bdrag && e.pointerId === bdrag.id && bsel) { const f = floorAt(e), pl = PL[building]; if (f) placePiece(bsel, f.x - pl.x + bdrag.ox, f.z - pl.z + bdrag.oz); return; }
     if (drag && e.pointerId === drag.id && sel) { const f = floorAt(e); if (f) { setPos(sel, f.x + drag.ox, f.z + drag.oz); const se = sel.userData.e; for (const [r, dx, dz] of drag.riders) setPos(r, se.x + dx, se.z + dz); } return; }
     if (pinch.has(e.pointerId)) pinch.set(e.pointerId, [e.clientX, e.clientY]);
     if (e.pointerId === orbitId && pinch.size < 2) {
@@ -702,13 +763,15 @@ export function open(api) {
   }
   const up = e => {
     const t = taps.get(e.pointerId); taps.delete(e.pointerId);
+    if (bdrag && e.pointerId === bdrag.id) { bdrag = null; persist(); }
+    if (t && building && e.type === 'pointerup' && !t[3] && !modalOn && Math.hypot(e.clientX - t[0], e.clientY - t[1]) < 8) buildTap(e);
     if (t && e.type === 'pointerup' && !editing && !modalOn && W === homeW && Math.hypot(e.clientX - t[0], e.clientY - t[1]) < 8 && performance.now() - t[2] < 450) tapUse(e);
     if (drag && e.pointerId === drag.id) { drag = null; persist(); }
     pinch.delete(e.pointerId); if (pinch.size < 2) pinchD = 0; if (e.pointerId === joyId) resetJoy(); if (e.pointerId === lookId) lookId = null; if (e.pointerId === orbitId) orbitId = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   let zoom = innerWidth < innerHeight ? 1.45 : 1.2, hzoom = 1;
-  const zoomBy = k => { if (W === cityW) zoom = Math.min(2.4, Math.max(0.55, zoom * k)); else hzoom = Math.min(1.3, Math.max(0.6, hzoom * k)); };
+  const zoomBy = k => { if (building) bzoom = Math.min(1.6, Math.max(0.4, bzoom * k)); else if (W === cityW) zoom = Math.min(2.4, Math.max(0.55, zoom * k)); else hzoom = Math.min(1.3, Math.max(0.6, hzoom * k)); };
   cv.addEventListener('wheel', e => { e.preventDefault(); if (fp) return; zoomBy(1 + Math.sign(e.deltaY) * 0.1); }, { passive: false });
 
   // ---------- HUD ----------
@@ -728,7 +791,7 @@ export function open(api) {
   let near = null, modalOn = false, toastT = 0;
   const toast = msg => { const t = $('.c-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
   const act = $('.c-act');
-  const doAct = () => { if (seated) standUp(); else if (drive) getOut(); else if (nearVeh) getIn(nearVeh); else if (near) enter(near); else if (nearSeat) sitOn(nearSeat); else if (nearUse) useItem(nearUse); };
+  const doAct = () => { if (building) return; if (seated) standUp(); else if (drive) getOut(); else if (nearVeh) getIn(nearVeh); else if (near) enter(near); else if (nearSeat) sitOn(nearSeat); else if (nearUse) useItem(nearUse); };
   const doAct2 = () => { if (seated && seated.lie) sleep(); else if (nearUse) useItem(nearUse); };
   act.addEventListener('click', doAct);
   $('.c-act2').addEventListener('click', doAct2);
@@ -767,7 +830,7 @@ export function open(api) {
   let seated = null, nearSeat = null, jumpV = 0, jumpH = 0;
   const seatW = (e, sx, sz) => { const r = e.r * Math.PI / 2, c = Math.cos(r), s = Math.sin(r); return [e.x + sx * c + sz * s, e.z - sx * s + sz * c, r]; };
   function seatsHere() {
-    if (W === cityW) return benchSeats;
+    if (W === cityW) return [...benchSeats, ...plotSeats()];
     const out = [];
     for (const g of itemsG.children) {
       const e = g.userData.e, it = ITEM[e.id];
@@ -815,12 +878,19 @@ export function open(api) {
   }
   $('.c-horn').addEventListener('click', () => sfx.horn());
   const hideModal = () => { modalOn = false; $('.c-modal').classList.remove('on'); };
-  $('.c-modal button').addEventListener('click', hideModal);
+  function ask(title, text, btns) {
+    modalOn = true; stopInput();
+    $('.c-modal h3').textContent = title; $('.c-modal p').textContent = text;
+    const mb = $('.c-mb'); mb.innerHTML = '';
+    (btns || [['OK']]).forEach(([label, fn, sec]) => { const b = document.createElement('button'); b.textContent = label; if (sec) b.className = 'c-sec';
+      b.addEventListener('click', () => { hideModal(); if (fn) fn(); }); mb.appendChild(b); });
+    $('.c-modal').classList.add('on');
+  }
   const stopInput = () => { resetJoy(); lookId = null; for (const k in keys) keys[k] = false; if (document.pointerLockElement === cv) document.exitPointerLock(); };
 
   // shops
   let shopKind = null;
-  const SHOP_NAME = { furniture: 'Furniture store', tech: 'Electronics', cars: 'Car dealership', clothes: 'Clothes shop', closet: 'My clothes' };
+  const SHOP_NAME = { furniture: 'Furniture store', tech: 'Electronics', cars: 'Car dealership', clothes: 'Clothes shop', closet: 'My clothes', realty: 'Real estate', build: 'Build It' };
   let wearTab = 'top';
   const ownsWear = w => w.free || state.wardrobe.includes(w.id);
   const wearThumb = w => ({ id: 'w_' + w.id, focus: ['hat', 'hair', 'acc'].includes(w.slot) ? 1.55 : 0, build: (g, h) => buildChar(g, h, { ...state.outfit, [w.slot]: w.id }) });
@@ -854,8 +924,10 @@ export function open(api) {
   function wear(slot, id) { state.outfit[slot] = id; dress(state.outfit); persist(); sfx.click(); thumbs.clear(); renderWear(); }
   function renderShop() {
     if (shopKind === 'clothes' || shopKind === 'closet') { renderWear(); return; }
+    if (shopKind === 'realty') { renderRealty(); return; }
+    if (shopKind === 'build') { renderMats(); return; }
     const bal = api.balance(), owned = {};
-    [...state.inv, ...state.home.map(e => e.id), ...state.cars.map(c => c.id)].forEach(id => { owned[id] = (owned[id] || 0) + 1; });
+    [...state.inv, ...state.home.map(e => e.id), ...Object.values(state.homes || {}).flatMap(h => (h.home || []).map(e => e.id)), ...state.cars.map(c => c.id)].forEach(id => { owned[id] = (owned[id] || 0) + 1; });
     $('.c-shop-h b').textContent = SHOP_NAME[shopKind];
     $('.c-shop-h span').innerHTML = COIN(18) + bal;
     const grid = $('.c-grid'); grid.innerHTML = '';
@@ -897,17 +969,18 @@ export function open(api) {
   }
   function enter(door) {
     const id = door.b.id;
-    if (id === 'house') { goTo(homeW, 0, RD / 2 - 1.8, Math.PI); return; }
-    if (id === 'exit') { goTo(cityW, hb.x + 2.5, hb.z + hb.d / 2 + 3.6, 0); return; }
+    if (id === 'house') { if (homeKey !== 'main') loadHome('main'); goTo(homeW, 0, RD / 2 - 1.8, Math.PI); return; }
+    if (id === 'phouse') { if (homeKey !== door.b.pid) loadHome(door.b.pid); goTo(homeW, 0, RD / 2 - 1.8, Math.PI); return; }
+    if (id === 'exit') { const pd = homeKey !== 'main' && houseDoor(homeKey); if (pd) goTo(cityW, pd.x, pd.z + 1.2, 0); else goTo(cityW, hb.x + 2.5, hb.z + hb.d / 2 + 3.6, 0); return; }
+    if (id === 'plot') { plotAct(door.b.pid); return; }
+    if (id === 'realty' || id === 'build') { openShop(id); return; }
     if (id === 'furniture' || id === 'tech' || id === 'cars' || id === 'clothes') { openShop(id); return; }
-    modalOn = true; stopInput();
-    $('.c-modal h3').textContent = door.b.name;
-    $('.c-modal p').textContent = SOON[id] || '';
-    $('.c-modal').classList.add('on');
+    ask(door.b.name, SOON[id] || '');
   }
   function hint() {
     const h = $('.c-hint');
-    h.textContent = seated ? (seated.lie ? (touch ? 'Sleep skips to the morning · Get up to stand' : 'Z to sleep until morning · F to get up') : (touch ? 'Stand up to walk again' : 'F or any move key to stand up'))
+    h.textContent = building ? (touch ? 'Pick a material, tap your plot to place it · drag pieces · two fingers to zoom' : 'Pick a material, click your plot to place it · drag pieces · R rotate · Del remove · drag empty space to turn')
+      : seated ? (seated.lie ? (touch ? 'Sleep skips to the morning · Get up to stand' : 'Z to sleep until morning · F to get up') : (touch ? 'Stand up to walk again' : 'F or any move key to stand up'))
       : drive ? (touch ? 'Joystick: up gas · down brake / reverse · sideways steer' : 'W / S gas and brake · A / D steer · Space handbrake · E get out · V view')
       : editing ? (touch ? 'Tap an item to select · drag to move' : 'Click an item to select · drag to move · R rotate · Del put away')
       : fp ? (touch ? 'Left side: walk · right side: drag to look around' : 'Click to look with the mouse · WASD to walk · V to switch view')
@@ -988,6 +1061,224 @@ export function open(api) {
     $('.c-speed span').textContent = Math.round(Math.abs(v.v) * 3.6);
   }
 
+  // ---------- Plot Avenue: land, ready houses, building your own ----------
+  state.plots = state.plots && typeof state.plots === 'object' ? state.plots : {};
+  state.mats = state.mats && typeof state.mats === 'object' ? state.mats : {};
+  const PL = Object.fromEntries(PLOTS.map(p => [p.id, p]));
+  const plotView = {};
+  const rotRect = ([a, b, c, d], r) => {
+    const t = r * Math.PI / 2, co = Math.round(Math.cos(t)), si = Math.round(Math.sin(t));
+    const xs = [], zs = []; for (const [x, z] of [[a, b], [c, b], [a, d], [c, d]]) { xs.push(x * co + z * si); zs.push(-x * si + z * co); }
+    return [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)];
+  };
+  function plotSign(pl) {
+    const v = plotView[pl.id], own = !!state.plots[pl.id];
+    if (v.signM) { v.g.remove(v.signM); v.signM.material.map.dispose(); v.signM.material.dispose(); v.signM.geometry.dispose(); }
+    v.signM = sign(own ? 'MY PLOT ' + pl.n : 'FOR SALE ' + pl.price, own ? '#2f8a4f' : '#c0392b', '#fff', 2.6, 0.7, 4.2, 1.55, PLOT_D / 2 + 0.16, v.g);
+    v.lawn.material = M(own ? 0x7fc66a : 0xa8cc86);
+  }
+  PLOTS.forEach(pl => {
+    const g = new THREE.Group(); g.position.set(pl.x, 0, pl.z); scene.add(g);
+    const v = plotView[pl.id] = { g, pieces: new THREE.Group(), roofs: new THREE.Group(), house: null, door: null };
+    g.add(v.pieces, v.roofs);
+    v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa8cc86, 0, 0.07, 0, g, false);
+    for (const [w, d, x, z] of [[PLOT_W, 0.25, 0, -PLOT_D / 2], [0.25, PLOT_D, -PLOT_W / 2, 0], [0.25, PLOT_D, PLOT_W / 2, 0], [PLOT_W / 2 - 1.6, 0.25, -PLOT_W / 4 - 0.8, PLOT_D / 2], [PLOT_W / 2 - 1.6, 0.25, PLOT_W / 4 + 0.8, PLOT_D / 2]])
+      box(w, 0.22, d, 0xcfc8bb, x, 0.11, z, g, false);
+    cyl(0.06, 0.06, 1.6, 0x666666, 4.2, 0.8, PLOT_D / 2 + 0.1, 6, g);
+    plotSign(pl);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(pl.x, 0.2, pl.z + PLOT_D / 2 - 1.2); scene.add(ring);
+    doors.push({ b: { id: 'plot', pid: pl.id, name: 'Plot ' + pl.n }, x: pl.x, z: pl.z + PLOT_D / 2 - 1.2, ring });
+  });
+  function houseDoor(pid) { const v = plotView[pid]; return v && v.door; }
+  function renderHouse(pid) {
+    const v = plotView[pid], pl = PL[pid], d = state.plots[pid], hs = d && d.house && HOUSE[d.house];
+    if (v.house) { v.g.remove(v.house); v.house.traverse(o => { if (o.geometry) o.geometry.dispose(); }); v.house = null; }
+    if (v.door) { scene.remove(v.door.ring); v.door.ring.geometry.dispose(); doors.splice(doors.indexOf(v.door), 1); v.door = null; }
+    if (!hs) return;
+    const hg = new THREE.Group(); hg.position.set(0, 0, HOUSE_Z); hs.build(hg, H); v.g.add(hg); v.house = hg;
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
+    const dx = pl.x + (hs.dx || 0), dz = pl.z + HOUSE_Z + hs.d / 2 + 1.5;
+    ring.rotation.x = -Math.PI / 2; ring.position.set(dx, 0.2, dz); scene.add(ring);
+    v.door = { b: { id: 'phouse', pid, name: hs.name }, x: dx, z: dz, ring }; doors.push(v.door);
+  }
+  function renderPieces(pid) {
+    const v = plotView[pid], d = state.plots[pid];
+    for (const grp of [v.pieces, v.roofs]) for (const g of [...grp.children]) { grp.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
+    if (d) (d.build || []).forEach(e => makePiece(pid, e));
+  }
+  function makePiece(pid, e) {
+    const it = MAT[e.id]; if (!it) return null;
+    const g = new THREE.Group(); g.userData.e = e; g.userData.pid = pid; it.build(g, H);
+    g.position.set(e.x, 0, e.z); g.rotation.y = e.r * Math.PI / 2;
+    (it.roof ? plotView[pid].roofs : plotView[pid].pieces).add(g); return g;
+  }
+  function plotSolids() {
+    const out = [];
+    for (const pl of PLOTS) {
+      const v = plotView[pl.id], d = state.plots[pl.id]; if (!d) continue;
+      if (v.house) { v.house.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(v.house); out.push([bb.min.x + 0.1, bb.min.z + 0.1, bb.max.x - 0.1, bb.max.z - 0.1]); }
+      for (const e of d.build || []) for (const r of MAT[e.id] && MAT[e.id].solid || []) { const [a, b, c, dd] = rotRect(r, e.r); out.push([pl.x + e.x + a, pl.z + e.z + b, pl.x + e.x + c, pl.z + e.z + dd]); }
+    }
+    cityW.bsolids = out;
+  }
+  function plotSeats() {
+    const out = [];
+    for (const pl of PLOTS) for (const e of (state.plots[pl.id] && state.plots[pl.id].build) || []) {
+      const it = MAT[e.id]; if (!it || !it.seat) continue;
+      const r = e.r * Math.PI / 2, c = Math.cos(r), s = Math.sin(r);
+      for (const [sx, sz, y] of it.seat) out.push({ x: pl.x + e.x + sx * c + sz * s, z: pl.z + e.z - sx * s + sz * c, y, hd: r, name: it.name, reach: 1.6 });
+    }
+    return out;
+  }
+  PLOTS.forEach(pl => { renderHouse(pl.id); renderPieces(pl.id); }); plotSolids();
+  const plotLabel = pid => state.plots[pid] ? 'Build · Plot ' + PL[pid].n : 'Buy · Plot ' + PL[pid].n + ' · ' + PL[pid].price;
+  function plotAct(pid) {
+    const pl = PL[pid];
+    if (state.plots[pid]) { setBuild(pid); return; }
+    const bal = api.balance();
+    ask('Plot ' + pl.n, 'Land on Plot Avenue, ' + PLOT_W + ' × ' + PLOT_D + ' m. Build your own house from materials sold at Build It, or buy a ready house at Real estate.' + (pl.price > bal ? ' You need ' + (pl.price - bal) + ' more coins.' : ''),
+      pl.price > bal ? [['OK']] : [['Buy for ' + pl.price, () => buyPlot(pid)], ['Not now', null, true]]);
+  }
+  function buyPlot(pid) {
+    const pl = PL[pid]; if (state.plots[pid] || pl.price > api.balance()) return;
+    flush();
+    const next = JSON.parse(JSON.stringify(state)); next.plots[pid] = { house: null, build: [] };
+    if (api.buy && api.buy(pl.price, next) === false) { toast('Not enough coins'); return; }
+    state.plots[pid] = { house: null, build: [] }; sfx.coin(); plotSign(pl); refreshHud();
+    toast('Plot ' + pl.n + ' is yours! Buy materials at Build It or a house at Real estate.');
+    if (shopOn) renderShop();
+  }
+  function buyHouse(hs, pid) {
+    if (hs.price > api.balance() || !state.plots[pid] || state.plots[pid].house) return;
+    flush();
+    const next = JSON.parse(JSON.stringify(state)); next.plots[pid].house = hs.id;
+    if (api.buy && api.buy(hs.price, next) === false) { toast('Not enough coins'); return; }
+    state.plots[pid].house = hs.id; sfx.coin(); renderHouse(pid); plotSolids(); refreshHud(); renderShop();
+    toast(hs.name + ' is ready on Plot ' + PL[pid].n + '. Walk in through the front door.');
+  }
+  function buyMat(it, n) {
+    if (it.price * n > api.balance()) return;
+    flush();
+    const next = JSON.parse(JSON.stringify(state)); next.mats[it.id] = (next.mats[it.id] || 0) + n;
+    if (api.buy && api.buy(it.price * n, next) === false) { toast('Not enough coins'); return; }
+    state.mats[it.id] = (state.mats[it.id] || 0) + n; sfx.coin(); refreshHud(); renderShop();
+  }
+  const goToPlot = pid => { const pl = PL[pid]; if (drive) return; closeShop(); player.position.set(pl.x, 0, pl.z + PLOT_D / 2 + 1.6); heading = Math.PI; camYaw = 0; first = true; };
+  let realtyTab = 'land', matTab = 'walls';
+  const plotThumb = { id: '#plot', build: (g, h) => { h.box(4, 0.2, 4.6, 0x7fc66a, 0, 0.1, 0, g); h.box(0.08, 1.2, 0.08, 0x666666, 1.2, 0.6, 2.3, g); h.box(1.2, 0.4, 0.05, 0xc0392b, 1.2, 1.2, 2.33, g); h.box(4.1, 0.25, 0.15, 0xcfc8bb, 0, 0.12, -2.3, g); } };
+  function tabsEl(list, curTab, set) {
+    const tabs = document.createElement('div'); tabs.className = 'c-tabs';
+    list.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.className = k === curTab ? 'on' : ''; b.addEventListener('click', () => set(k)); tabs.appendChild(b); });
+    return tabs;
+  }
+  function renderRealty() {
+    const bal = api.balance(), grid = $('.c-grid');
+    $('.c-shop-h b').textContent = 'Real estate'; $('.c-shop-h span').innerHTML = COIN(18) + bal; grid.innerHTML = '';
+    grid.appendChild(tabsEl([['land', 'Land'], ['houses', 'Houses']], realtyTab, k => { realtyTab = k; renderShop(); }));
+    if (realtyTab === 'land') PLOTS.forEach(pl => {
+      const own = !!state.plots[pl.id], d = document.createElement('div'); d.className = 'c-gi';
+      d.innerHTML = `<img src="${thumbOf(plotThumb)}" alt=""><b>Plot ${pl.n}</b><small>${own ? 'Yours' + (state.plots[pl.id].house ? ' · ' + HOUSE[state.plots[pl.id].house].name : '') : PLOT_W + ' × ' + PLOT_D + ' m on Plot Avenue'}</small>
+        <div class="c-pr">${own ? '&nbsp;' : COIN(14) + pl.price}</div><div class="c-two"><button class="c-go">Go there</button><button ${own || pl.price > bal ? 'disabled' : ''}>${own ? 'Yours' : pl.price > bal ? 'Need more' : 'Buy'}</button></div>`;
+      d.querySelector('.c-go').addEventListener('click', () => goToPlot(pl.id));
+      d.querySelector('.c-two button:last-child').addEventListener('click', () => buyPlot(pl.id));
+      grid.appendChild(d);
+    });
+    else HOUSES.forEach(hs => {
+      const owned = PLOTS.filter(pl => state.plots[pl.id]), free = owned.find(pl => !state.plots[pl.id].house);
+      const d = document.createElement('div'); d.className = 'c-gi';
+      const why = !owned.length ? 'Buy land first' : !free ? 'No free plot' : hs.price > bal ? 'Not enough coins' : 'Buy for Plot ' + free.n;
+      d.innerHTML = `<img src="${thumbOf(hs)}" alt=""><b>${esc(hs.name)}</b><small>Goes on a plot you own</small>
+        <div class="c-pr">${COIN(14)}${hs.price}</div><button ${!free || hs.price > bal ? 'disabled' : ''}>${why}</button>`;
+      d.querySelector('button').addEventListener('click', () => free && buyHouse(hs, free.id));
+      grid.appendChild(d);
+    });
+  }
+  function renderMats() {
+    const bal = api.balance(), grid = $('.c-grid');
+    $('.c-shop-h b').textContent = 'Build It · materials'; $('.c-shop-h span').innerHTML = COIN(18) + bal; grid.innerHTML = '';
+    grid.appendChild(tabsEl(MAT_TABS, matTab, k => { matTab = k; renderShop(); }));
+    MATS.filter(it => it.tab === matTab).forEach(it => {
+      const have = state.mats[it.id] || 0, d = document.createElement('div'); d.className = 'c-gi';
+      d.innerHTML = `<img src="${thumbOf(it)}" alt=""><b>${esc(it.name)}</b><small>${have ? 'You have ' + have : '&nbsp;'}</small>
+        <div class="c-pr">${COIN(14)}${it.price}</div><div class="c-two"><button ${it.price > bal ? 'disabled' : ''}>Buy 1</button><button ${it.price * 5 > bal ? 'disabled' : ''}>Buy 5</button></div>`;
+      const [b1, b5] = d.querySelectorAll('.c-two button'); b1.addEventListener('click', () => buyMat(it, 1)); b5.addEventListener('click', () => buyMat(it, 5));
+      grid.appendChild(d);
+    });
+  }
+
+  // build mode: pick a material, tap your plot to place it, drag pieces around, rotate or remove them
+  const bselMark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, opacity: 0.6, depthWrite: false }));
+  bselMark.rotation.x = -Math.PI / 2; bselMark.position.y = 0.2;
+  const pieceDims = e => { const it = MAT[e.id]; return e.r % 2 ? [it.d, it.w] : [it.w, it.d]; };
+  function placePiece(g, x, z) {
+    const e = g.userData.e, [w, d] = pieceDims(e), hx = PLOT_W / 2 - 0.2 - w / 2, hz = PLOT_D / 2 - 0.2 - d / 2;
+    e.x = Math.max(-hx, Math.min(hx, Math.round(x * 2) / 2)); e.z = Math.max(-hz, Math.min(hz, Math.round(z * 2) / 2));
+    g.position.set(e.x, 0, e.z);
+  }
+  function bselect(g) {
+    bsel = g; bselMark.removeFromParent();
+    if (g) { const it = MAT[g.userData.e.id]; bselMark.scale.set(it.w + 0.3, it.d + 0.3, 1); bselMark.position.y = it.roof ? 3.4 : 0.2; g.add(bselMark); $('.c-bsel b').textContent = it.name; }
+    $('.c-bsel').classList.toggle('on', !!g);
+  }
+  function renderPalette() {
+    $('.c-btabs').innerHTML = ''; $('.c-btabs').appendChild(tabsEl(MAT_TABS, btab, k => { btab = k; renderPalette(); }));
+    const pal = $('.c-pal'); pal.innerHTML = '';
+    MATS.filter(it => it.tab === btab).forEach(it => {
+      const n = state.mats[it.id] || 0, b = document.createElement('button'); b.className = 'c-it' + (btool === it.id ? ' on' : '') + (n ? '' : ' none');
+      b.innerHTML = `<img src="${thumbOf(it)}" alt="">${esc(it.name)}<i>${n}</i>`;
+      b.addEventListener('click', () => { if (!n) { toast('Buy ' + it.name.toLowerCase() + ' at Build It on the main street'); return; } btool = btool === it.id ? null : it.id; renderPalette(); hint(); });
+      pal.appendChild(b);
+    });
+  }
+  function setBuild(pid) {
+    if (pid && fp) setView(false);
+    if (seated) standUp();
+    building = pid; bselect(null); bdrag = null; btool = null; stopInput();
+    root.classList.toggle('building', !!pid);
+    if (pid) { camYaw = 0; camPitch = 0.95; renderPalette(); }
+    else {
+      plotSolids(); persist();
+      if (blocked(player.position.x, player.position.z)) { const pl = PL[plotOf(player.position) || 'p1']; player.position.set(pl.x, 0, pl.z + PLOT_D / 2 + 1.6); }
+    }
+    hint();
+  }
+  const plotOf = p => { for (const pl of PLOTS) if (Math.abs(p.x - pl.x) < PLOT_W / 2 && Math.abs(p.z - pl.z) < PLOT_D / 2) return pl.id; return null; };
+  $('.c-bdone').addEventListener('click', () => setBuild(null));
+  $('.c-bsel').addEventListener('click', ev => {
+    const a = ev.target.dataset.b; if (!a || !bsel) return;
+    const e = bsel.userData.e;
+    if (a === 'rot') { e.r = (e.r + 1) % 4; lastR = e.r; bsel.rotation.y = e.r * Math.PI / 2; placePiece(bsel, e.x, e.z); persist(); }
+    else if (a === 'del') {
+      const g = bsel, d = state.plots[building]; bselect(null); g.parent.remove(g); g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      d.build.splice(d.build.indexOf(e), 1); state.mats[e.id] = (state.mats[e.id] || 0) + 1; renderPalette(); persist();
+    } else if (a === 'ok') bselect(null);
+  });
+  const piecesOf = pid => [...plotView[pid].pieces.children, ...plotView[pid].roofs.children];
+  function buildDown(e) {
+    aim(e);
+    const hit = ray.intersectObjects(piecesOf(building), true).find(h => h.object !== bselMark);
+    if (hit) {
+      let o = hit.object; while (o.parent && !o.userData.e) o = o.parent;
+      bselect(o); const f = floorAt(e), pl = PL[building];
+      if (f) { bdrag = { id: e.pointerId, ox: o.position.x - (f.x - pl.x), oz: o.position.z - (f.z - pl.z) }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+      return true;
+    }
+    return false;
+  }
+  function buildTap(e) {
+    const f = floorAt(e), pl = PL[building]; if (!f) return;
+    const lx = f.x - pl.x, lz = f.z - pl.z;
+    if (Math.abs(lx) > PLOT_W / 2 || Math.abs(lz) > PLOT_D / 2) { bselect(null); return; }
+    if (!btool) { bselect(null); toast('Pick a material below first'); return; }
+    if (!(state.mats[btool] > 0)) { btool = null; renderPalette(); return; }
+    const en = { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), id: btool, x: lx, z: lz, r: lastR };
+    state.plots[building].build.push(en); state.mats[btool]--;
+    const g = makePiece(building, en); placePiece(g, lx, lz); bselect(g); sfx.click();
+    if (!state.mats[btool]) btool = null;
+    renderPalette(); persist();
+  }
+
   // ---------- loop ----------
   function resize() { const w = root.clientWidth, h = root.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   addEventListener('resize', resize); resize();
@@ -996,6 +1287,7 @@ export function open(api) {
   function blocked(x, z, rr = R, skip = null) {
     if (W.out(x, z)) return true;
     for (const [a, b, c, d] of W.solids) if (x > a - rr && x < c + rr && z > b - rr && z < d + rr) return true;
+    if (W.bsolids) for (const [a, b, c, d] of W.bsolids) if (x > a - rr && x < c + rr && z > b - rr && z < d + rr) return true;
     for (const [cx, cz, r] of W.circles) if ((x - cx) ** 2 + (z - cz) ** 2 < (r + rr) ** 2) return true;
     if (W.dyn) for (const v of W.dyn) if (v !== skip && v !== drive) for (const [cx, cz, r] of vehCircles(v)) if ((x - cx) ** 2 + (z - cz) ** 2 < (r + rr) ** 2) return true;
     return false;
@@ -1028,7 +1320,7 @@ export function open(api) {
       }
       if (mv && !seated.lie) standUp();
     } else {
-    if (!modalOn && !editing) {
+    if (!modalOn && !editing && !building) {
       if (keys.KeyW || keys.ArrowUp) mz -= 1; if (keys.KeyS || keys.ArrowDown) mz += 1;
       if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
       mx += jx; mz += jy;
@@ -1079,7 +1371,8 @@ export function open(api) {
     if (seated) label = seated.lie ? 'Get up' : 'Stand up';
     else if (drive) label = 'Get out';
     else if (nearVeh) label = (nearVeh.spec.kind === 'car' ? 'Drive · ' : 'Ride · ') + nearVeh.spec.name;
-    else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : (['furniture', 'tech', 'cars', 'clothes'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
+    else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : near.b.id === 'phouse' ? 'Go in · ' + near.b.name : near.b.id === 'plot' ? plotLabel(near.b.pid)
+      : (['furniture', 'tech', 'cars', 'clothes', 'realty', 'build'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
     else if (nearSeat) label = (nearSeat.lie ? 'Lie down · ' : 'Sit · ') + nearSeat.name;
     else if (useMain) label = useLabel(nearUse);
     const html = esc(label) + (touch ? '' : '<small>F</small>');
@@ -1092,8 +1385,13 @@ export function open(api) {
         const ahead = (player.position.x - c.position.x) * c.userData.dir, side = Math.abs(player.position.z - c.position.z);
         const want = ahead > -2.6 && ahead < 7 && side < 1.9 ? 0 : 1;  // brake for the player
         c.userData.k = (c.userData.k ?? 1) + (want - (c.userData.k ?? 1)) * Math.min(1, dt * 4);
-        c.position.x += c.userData.dir * c.userData.speed * c.userData.k * dt; if (c.position.x > 66) c.position.x = -66; if (c.position.x < -66) c.position.x = 66; }
+        c.position.x += c.userData.dir * c.userData.speed * c.userData.k * dt; if (c.position.x > XMAX + 2) c.position.x = -XMAX - 2; if (c.position.x < -XMAX - 2) c.position.x = XMAX + 2; }
       for (const c of clouds) { c.position.x += dt * 1.2; if (c.position.x > 110) c.position.x = -110; }
+      const myPlot = !building && !fp ? plotOf(player.position) : null;
+      for (const pl of PLOTS) { const v = plotView[pl.id]; if (!v.roofs.children.length) continue;
+        let under = false;
+        if (pl.id === myPlot) { const lx = player.position.x - pl.x, lz = player.position.z - pl.z; under = v.roofs.children.some(g => Math.abs(g.position.x - lx) < 1.3 && Math.abs(g.position.z - lz) < 1.3); }
+        v.roofs.visible = !under; }
     }
     frontWall.visible = fp;
     if (fp && drive) {
@@ -1110,7 +1408,10 @@ export function open(api) {
       camera.position.set(player.position.x, 2.1 + jumpH + Math.sin(walk * 2) * 0.05 * Math.min(1, len), player.position.z);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else {
-      if (W === homeW) roomCam();
+      if (building) {
+        const pl = PL[building], dist = (innerWidth < innerHeight ? 46 : 32) * bzoom, hz = Math.cos(camPitch) * dist;
+        look.set(pl.x, 0, pl.z + 3); camPos.set(pl.x + Math.sin(camYaw) * hz, Math.sin(camPitch) * dist, pl.z + 3 + Math.cos(camYaw) * hz);
+      } else if (W === homeW) roomCam();
       else {
         if (drive) {
           lastTh = drive.th;

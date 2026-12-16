@@ -1,0 +1,124 @@
+// Land, houses and building materials for the new district on Plot Avenue.
+// PLOTS: land for sale. HOUSES: ready houses (Real estate) put on a plot you own. MATS: pieces you buy at Build It and place on your plot.
+// Piece coordinates are local to the piece, front faces +z at rotation 0. solid: boxes [x0, z0, x1, z1] you can't walk through.
+
+export const PLOT_W = 16, PLOT_D = 18, PLOT_Z = -61;
+const PRICES = [900, 1100, 1300, 1500, 1800, 1800, 1500, 1300, 1100, 900];
+export const PLOTS = [-81, -63, -45, -27, -9, 9, 27, 45, 63, 81].map((x, i) => ({ id: 'p' + (i + 1), n: i + 1, x, z: PLOT_Z, price: PRICES[i] }));
+
+const WOOD = 0xb07a4a, DARK = 0x4e342e;
+
+// ---------- ready houses ----------
+function houseBuild(o) {
+  return (g, h) => {
+    const { w, d, wall, roof, trim = 0xffffff, flat, floors = 1 } = o, H = 3.2 * floors;
+    h.box(w + 0.6, 0.3, d + 0.6, 0xcfc8bb, 0, 0.15, 0, g);
+    h.box(w, H, d, wall, 0, H / 2 + 0.3, 0, g);
+    if (floors > 1) h.box(w + 0.1, 0.18, d + 0.1, trim, 0, 3.5, 0, g);
+    if (flat) { h.box(w + 0.6, 0.35, d + 0.6, roof, 0, H + 0.48, 0, g); h.box(w * 0.4, 0.9, d * 0.4, wall, -w * 0.2, H + 1.1, -d * 0.15, g); }
+    else {
+      const r = h.cone(w * 0.78, 3.2, roof, 0, H + 0.3 + 1.6, 0, g, 4); r.rotation.y = Math.PI / 4; r.scale.set(1, 1, d / w * 1.05);
+    }
+    // door and windows on the front (+z)
+    h.box(1.4, 2.4, 0.15, o.door || DARK, o.dx || 0, 1.5, d / 2 + 0.05, g);
+    h.box(1.8, 0.2, 1.4, trim, o.dx || 0, 2.95, d / 2 + 0.7, g);
+    for (let f = 0; f < floors; f++) for (const x of o.win || [-w / 4 - 0.6, w / 4 + 0.6]) {
+      if (f === 0 && Math.abs(x - (o.dx || 0)) < 1.3) continue;
+      h.box(o.big ? 2.6 : 1.5, o.big ? 1.9 : 1.3, 0.12, 0x9fd3ff, x, 2.1 + f * 3.2, d / 2 + 0.04, g);
+      if (!o.big) h.box(1.7, 0.12, 0.25, trim, x, 1.4 + f * 3.2, d / 2 + 0.1, g);
+    }
+    for (const z of [-d / 4, d / 4]) for (let f = 0; f < floors; f++) h.box(0.12, 1.3, 1.5, 0x9fd3ff, w / 2 + 0.04, 2.1 + f * 3.2, z, g);
+    if (o.chimney) h.box(0.9, 2.2, 0.9, 0x8c8c8c, w / 4, H + 2.2, -d / 6, g);
+    if (o.porch) { h.box(w * 0.6, 0.2, 2, WOOD, 0, 0.4, d / 2 + 1, g); for (const x of [-w * 0.28, w * 0.28]) h.box(0.2, 2.6, 0.2, trim, x, 1.6, d / 2 + 1.9, g); h.box(w * 0.62, 0.2, 2.2, o.roof, 0, 2.95, d / 2 + 1, g); }
+    if (o.pool) { h.box(4.4, 0.3, 2.6, 0xe8e8e8, w / 2 + 3, 0.15, d / 2 - 1.4, g); h.glow(4, 0.08, 2.2, 0x47b5e6, w / 2 + 3, 0.32, d / 2 - 1.4, 0, g); }
+    if (o.garage) { h.box(4, 2.8, d * 0.8, wall, -w / 2 - 2, 1.7, d * 0.1, g); h.box(3.2, 2.2, 0.12, 0xe3e3e3, -w / 2 - 2, 1.4, d / 2 + 0.06, g); h.box(4.4, 0.3, d * 0.8 + 0.4, roof, -w / 2 - 2, 3.25, d * 0.1, g); }
+  };
+}
+export const HOUSES = [
+  { id: 'cabin', name: 'Log cabin', price: 1500, w: 7, d: 6, build: houseBuild({ w: 7, d: 6, wall: 0x9a6a3e, roof: 0x5a3b22, trim: 0xd9c19a, chimney: true }) },
+  { id: 'cottage', name: 'Cottage', price: 2500, w: 9, d: 7, build: houseBuild({ w: 9, d: 7, wall: 0xf3e3c3, roof: 0x3f6f9e, porch: true, chimney: true }) },
+  { id: 'modern', name: 'Modern house', price: 4000, w: 10, d: 8, dx: 3.2, build: houseBuild({ w: 10, d: 8, wall: 0xf2f2f0, roof: 0x30343b, flat: true, big: true, door: 0x30343b, dx: 3.2, win: [-2.4] }) },
+  { id: 'family', name: 'Family house', price: 5500, w: 10, d: 8, dx: 0.5, build: houseBuild({ w: 10, d: 8, wall: 0xe8c9a8, roof: 0xa1442f, floors: 2, garage: true, dx: 0.5 }) },
+  { id: 'villa', name: 'Villa with a pool', price: 8000, w: 10, d: 8, dx: -3, build: houseBuild({ w: 10, d: 8, wall: 0xfaf6ee, roof: 0xc96a3f, floors: 2, big: true, pool: true, dx: -3, win: [1, 3.6] }) }
+];
+export const HOUSE = Object.fromEntries(HOUSES.map(x => [x.id, x]));
+// the house stands at the back of the plot, its door faces the avenue
+export const HOUSE_Z = -2.5;
+
+// ---------- building materials ----------
+const M = [];
+const wall = (id, name, price, c, extra) => M.push({ id, name, price, tab: 'walls', w: 2, d: 0.24, solid: [[-1, -0.12, 1, 0.12]], build(g, h) {
+  h.box(2, 3, 0.24, c, 0, 1.5, 0, g);
+  if (extra) extra(g, h);
+} });
+wall('wall_wood', 'Wooden wall', 20, 0xb07a4a, (g, h) => { for (let y = 0.5; y < 3; y += 0.5) h.box(2.01, 0.03, 0.25, 0x8a5a33, 0, y, 0, g); });
+wall('wall_brick', 'Brick wall', 30, 0xb5523b, (g, h) => { for (let y = 0.3; y < 3; y += 0.3) h.box(2.01, 0.025, 0.25, 0xd9c7b5, 0, y, 0, g); });
+wall('wall_white', 'White wall', 25, 0xf2efe8);
+wall('wall_concrete', 'Concrete wall', 30, 0xb9bcc0, (g, h) => { h.box(2.01, 0.04, 0.25, 0x9a9da1, 0, 1.5, 0, g); });
+wall('wall_stone', 'Stone wall', 40, 0x9c968c, (g, h) => { for (const [x, y] of [[-0.5, 0.4], [0.4, 1.1], [-0.3, 1.9], [0.5, 2.6]]) h.box(0.6, 0.35, 0.26, 0x857f76, x, y, 0, g); });
+M.push({ id: 'wall_glass', name: 'Glass wall', price: 45, tab: 'walls', w: 2, d: 0.24, solid: [[-1, -0.12, 1, 0.12]], build(g, h) {
+  h.box(2, 0.2, 0.24, 0x30343b, 0, 0.1, 0, g); h.box(2, 0.2, 0.24, 0x30343b, 0, 2.9, 0, g); h.box(0.1, 3, 0.24, 0x30343b, -0.95, 1.5, 0, g); h.box(0.1, 3, 0.24, 0x30343b, 0.95, 1.5, 0, g);
+  h.glass(1.8, 2.6, 0.06, 0, 1.5, 0, g);
+} });
+M.push({ id: 'wall_door', name: 'Wall with a door', price: 40, tab: 'walls', w: 2, d: 0.24, solid: [[-1, -0.12, -0.55, 0.12], [0.55, -0.12, 1, 0.12]], build(g, h) {
+  h.box(0.45, 3, 0.24, 0xf2efe8, -0.775, 1.5, 0, g); h.box(0.45, 3, 0.24, 0xf2efe8, 0.775, 1.5, 0, g); h.box(1.1, 0.6, 0.24, 0xf2efe8, 0, 2.7, 0, g);
+  const leaf = h.box(0.08, 2.35, 1.0, 0x7a4a2a, -0.5, 1.2, 0.55, g); void leaf;
+} });
+M.push({ id: 'wall_window', name: 'Wall with a window', price: 40, tab: 'walls', w: 2, d: 0.24, solid: [[-1, -0.12, 1, 0.12]], build(g, h) {
+  h.box(2, 1, 0.24, 0xf2efe8, 0, 0.5, 0, g); h.box(2, 0.8, 0.24, 0xf2efe8, 0, 2.6, 0, g);
+  h.box(0.4, 1.2, 0.24, 0xf2efe8, -0.8, 1.6, 0, g); h.box(0.4, 1.2, 0.24, 0xf2efe8, 0.8, 1.6, 0, g);
+  h.glass(1.2, 1.2, 0.05, 0, 1.6, 0, g); h.box(1.3, 0.08, 0.36, 0xffffff, 0, 1.02, 0.02, g);
+} });
+M.push({ id: 'column', name: 'Column', price: 10, tab: 'walls', w: 0.4, d: 0.4, solid: [[-0.2, -0.2, 0.2, 0.2]], build(g, h) { h.box(0.4, 3, 0.4, 0xe8e4da, 0, 1.5, 0, g); } });
+M.push({ id: 'fence', name: 'Fence', price: 8, tab: 'walls', w: 2, d: 0.12, solid: [[-1, -0.06, 1, 0.06]], build(g, h) {
+  for (let x = -0.9; x < 1; x += 0.3) h.box(0.1, 1, 0.08, 0xffffff, x, 0.5, 0, g); h.box(2, 0.08, 0.06, 0xffffff, 0, 0.75, 0.05, g); h.box(2, 0.08, 0.06, 0xffffff, 0, 0.35, 0.05, g);
+} });
+// floors and roofs
+const floor = (id, name, price, c, c2) => M.push({ id, name, price, tab: 'floors', w: 2, d: 2, build(g, h) {
+  h.box(2, 0.1, 2, c, 0, 0.05, 0, g, false);
+  if (c2) { h.box(0.98, 0.012, 0.98, c2, -0.5, 0.104, -0.5, g, false); h.box(0.98, 0.012, 0.98, c2, 0.5, 0.104, 0.5, g, false); }
+} });
+floor('floor_wood', 'Wooden floor', 15, 0xb08254);
+floor('floor_tile', 'Tiled floor', 18, 0xe8e8e4, 0xcfcfcb);
+floor('floor_dark', 'Dark floor', 18, 0x5a4636);
+floor('path', 'Stone path', 10, 0xa8a196, 0x938c81);
+M.push({ id: 'roof_flat', name: 'Flat roof', price: 25, tab: 'floors', roof: true, w: 2, d: 2, build(g, h) { h.box(2.1, 0.2, 2.1, 0x5f6670, 0, 3.1, 0, g); } });
+M.push({ id: 'roof_red', name: 'Red roof tile', price: 30, tab: 'floors', roof: true, w: 2, d: 2, build(g, h) {
+  const r = h.box(2.15, 0.16, 2.3, 0xa1442f, 0, 3.55, 0, g); r.rotation.x = 0.42; for (let z = -0.8; z <= 0.8; z += 0.4) { const l = h.box(2.16, 0.04, 0.06, 0x7f3322, 0, 3.55 - z * Math.sin(0.42) + 0.09, z * Math.cos(0.42), g); l.rotation.x = 0.42; }
+} });
+M.push({ id: 'roof_blue', name: 'Blue roof tile', price: 30, tab: 'floors', roof: true, w: 2, d: 2, build(g, h) {
+  const r = h.box(2.15, 0.16, 2.3, 0x3f6f9e, 0, 3.55, 0, g); r.rotation.x = 0.42;
+} });
+M.push({ id: 'stairs', name: 'Porch steps', price: 20, tab: 'floors', w: 2, d: 1, build(g, h) { h.box(2, 0.15, 1, 0xcfc8bb, 0, 0.075, 0, g); h.box(2, 0.15, 0.5, 0xcfc8bb, 0, 0.22, -0.25, g); } });
+// garden
+M.push({ id: 'g_tree', name: 'Tree', price: 15, tab: 'garden', w: 1, d: 1, solid: [[-0.35, -0.35, 0.35, 0.35]], build(g, h) {
+  h.cyl(0.22, 0.3, 1.5, 0x7a5232, 0, 0.75, 0, 6, g); h.ico(1.3, 0x4fa04a, 0, 2.5, 0, g);
+} });
+M.push({ id: 'g_pine', name: 'Pine', price: 15, tab: 'garden', w: 1, d: 1, solid: [[-0.35, -0.35, 0.35, 0.35]], build(g, h) {
+  h.cyl(0.2, 0.28, 1.2, 0x7a5232, 0, 0.6, 0, 6, g); h.cone(1.2, 3, 0x3d8b4a, 0, 2.6, 0, g);
+} });
+M.push({ id: 'g_bush', name: 'Bush', price: 8, tab: 'garden', w: 1, d: 1, solid: [[-0.45, -0.45, 0.45, 0.45]], build(g, h) { h.ico(0.6, 0x4a9a45, 0, 0.45, 0, g); h.ico(0.4, 0x5cb050, 0.3, 0.4, 0.2, g); } });
+M.push({ id: 'g_flowers', name: 'Flower bed', price: 10, tab: 'garden', w: 2, d: 1, build(g, h) {
+  h.box(2, 0.25, 1, 0x6d4c41, 0, 0.125, 0, g);
+  [0xe57373, 0xffd54f, 0xba68c8, 0x64b5f6, 0xffffff].forEach((c, i) => h.box(0.22, 0.22, 0.22, c, -0.8 + i * 0.4, 0.36, (i % 2) * 0.3 - 0.15, g));
+} });
+M.push({ id: 'g_lamp', name: 'Garden lamp', price: 20, tab: 'garden', w: 0.4, d: 0.4, solid: [[-0.15, -0.15, 0.15, 0.15]], build(g, h) {
+  h.cyl(0.06, 0.08, 2.2, 0x2e3138, 0, 1.1, 0, 6, g); h.glow(0.35, 0.35, 0.35, 0xfff0b0, 0, 2.35, 0, 0, g);
+} });
+M.push({ id: 'g_bench', name: 'Bench', price: 25, tab: 'garden', w: 2, d: 0.8, seat: [[-0.5, 0.05, 0.62], [0.5, 0.05, 0.62]], solid: [[-1, -0.35, 1, 0.3]], build(g, h) {
+  h.box(1.9, 0.12, 0.6, 0x9b6b43, 0, 0.56, 0, g); h.box(1.9, 0.5, 0.1, 0x9b6b43, 0, 0.95, -0.27, g);
+  h.box(0.12, 0.5, 0.5, 0x444444, -0.8, 0.25, 0, g); h.box(0.12, 0.5, 0.5, 0x444444, 0.8, 0.25, 0, g);
+} });
+M.push({ id: 'g_pool', name: 'Swimming pool', price: 300, tab: 'garden', w: 4, d: 2.6, build(g, h) {
+  h.box(4, 0.3, 2.6, 0xe8e8e8, 0, 0.15, 0, g); h.glow(3.6, 0.08, 2.2, 0x47b5e6, 0, 0.32, 0, 0, g);
+} });
+M.push({ id: 'g_mailbox', name: 'Mailbox', price: 12, tab: 'garden', w: 0.4, d: 0.4, solid: [[-0.15, -0.15, 0.15, 0.15]], build(g, h) {
+  h.box(0.1, 1, 0.1, 0x5a3b22, 0, 0.5, 0, g); h.box(0.35, 0.3, 0.5, 0x2f6fd6, 0, 1.1, 0, g); h.box(0.04, 0.2, 0.1, 0xd63a3a, 0.2, 1.25, 0.1, g);
+} });
+M.push({ id: 'g_grill', name: 'BBQ grill', price: 60, tab: 'garden', w: 0.8, d: 0.6, solid: [[-0.4, -0.3, 0.4, 0.3]], build(g, h) {
+  h.box(0.8, 0.5, 0.55, 0x2e3138, 0, 0.85, 0, g); h.box(0.05, 0.6, 0.05, 0x2e3138, -0.35, 0.3, 0, g); h.box(0.05, 0.6, 0.05, 0x2e3138, 0.35, 0.3, 0, g);
+  h.glow(0.6, 0.02, 0.4, 0xff6b2c, 0, 1.11, 0, 0, g);
+} });
+export const MATS = M;
+export const MAT = Object.fromEntries(M.map(x => [x.id, x]));
+export const MAT_TABS = [['walls', 'Walls'], ['floors', 'Floors & roofs'], ['garden', 'Garden']];
