@@ -1985,7 +1985,45 @@
     } catch (e) {}
   }, 20000);
 
-  window.__tgr = Object.assign(window.__tgr || {}, { goFBoard });
+  // ----- for the city mini-game: list boards, take a snapshot of one (world coords), open one -----
+  function boardList() {
+    const out = [];
+    allFolders.filter(f => modes[f.id] === 'board').forEach(f => out.push({ ctx: f.id, name: f.name }));
+    fboards.forEach(b => out.push({ ctx: 'fb_' + b.id, name: b.name || 'Board' }));
+    return out;
+  }
+  function boardSnap(ctx) {
+    const key = id => ctx + '__' + id, folder = !String(ctx).startsWith('fb_');
+    const snap = { name: '', frames: [], cards: [], shapes: [] };
+    if (folder) {
+      const f = allFolders.find(x => x.id === ctx); snap.name = f ? f.name : 'ToDo';
+      const ids = new Set([ctx]);
+      (function kids(pid) { allFolders.forEach(x => { if (norm(x.parentId) === pid && !ids.has(x.id)) { ids.add(x.id); kids(x.id); } }); })(ctx);
+      const top = fid => { fid = norm(fid); while (fid && fid !== ctx) { const x = allFolders.find(y => y.id === fid); if (!x) return null; if (norm(x.parentId) === ctx) return x.id; fid = norm(x.parentId); } return null; };
+      const kids = allFolders.filter(x => norm(x.parentId) === ctx).sort((a, b) => (a.order || a.createdAt || 0) - (b.order || b.createdAt || 0));
+      const tasks = allTasks.filter(t => ids.has(norm(t.folderId)) && !t.done).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      kids.forEach((x, i) => { const p = cardPos[key('f_' + x.id)]; if (p) snap.frames.push({ x: p.x, y: p.y, w: p.w || 220, h: p.h || 56, name: x.name, color: FRAME_COLORS[i % FRAME_COLORS.length], n: tasks.filter(t => top(t.folderId) === x.id).length }); });
+      let free = 0;
+      tasks.filter(t => !top(t.folderId)).forEach(t => {
+        let p = cardPos[key(t.id)];
+        if (!p) { p = { x: (free % 4) * 240, y: -140 - Math.floor(free / 4) * 120 }; free++; }
+        snap.cards.push({ id: t.id, x: p.x, y: p.y, text: t.text || '', prio: (t.priority || 0) ? prioInfo(t.priority).color : null });
+      });
+    } else {
+      const b = fboards.find(x => 'fb_' + x.id === ctx); snap.name = b ? b.name : 'Board';
+    }
+    snap.shapes = shapes.filter(x => x.folderId === ctx && x.type !== 'image').sort((a, b) => (a.z || 0) - (b.z || 0)).map(x => {
+      const o = { ...x }; if (o.type === 'sticky' && !o.bg) o.bg = STICKY_COLORS[0];
+      if (o.type === 'arrow') { try { const e = arrowEnds(x); Object.assign(o, e); } catch (err) {} }
+      return o;
+    });
+    return snap;
+  }
+  function openBoard(ctx) {
+    if (String(ctx).startsWith('fb_')) goFBoard(ctx.slice(3));
+    else { modes[ctx] = 'board'; lsSet('tgr_board_modes', modes); currentPage = 'todo'; currentFolderId = ctx; renderAll(); }
+  }
+  window.__tgr = Object.assign(window.__tgr || {}, { goFBoard, boardList, boardSnap, openBoard });
   setTool(defaultTool());
   renderAll();
 })();

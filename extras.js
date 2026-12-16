@@ -387,6 +387,7 @@
   .rpg-tab:hover { color: var(--text); }
   .rpg-tab.on { color: var(--text); border-bottom-color: var(--accent); }
   .rpg-hero-wrap { display: flex; gap: 18px; align-items: stretch; }
+  #city-back { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 9999; border: none; border-radius: 22px; padding: 12px 20px; background: #4c8bf5; color: #fff; font: inherit; font-weight: 700; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.28); cursor: pointer; }
   .city-card { display: flex; gap: 18px; align-items: center; background: var(--surface, rgba(127,127,127,.06)); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
   .city-art { position: relative; flex: none; width: 170px; height: 120px; border-radius: 12px; overflow: hidden; background: linear-gradient(#a9d8f5 0 55%, #8cc66b 55%); }
   .city-art i { position: absolute; left: 0; right: 0; top: 78%; height: 12px; background: #55585e; }
@@ -2325,7 +2326,7 @@
   // ---------- city mini-game (city.js, loaded on demand) ----------
   window.TgrCity = {
     balance: () => coinData().balance,
-    tasks: () => allTasks.filter(t => !t.done && t.text).slice(0, 6).map(t => t.text),
+    tasks: n => allTasks.filter(t => !t.done && t.text).slice(0, n || 6).map(t => t.text),
     // house: { inv: [item ids in storage], home: [{ u, id, x, z, r }], wall, floor }
     state: () => JSON.parse(JSON.stringify(rpg.city || {})),
     save: city => saveRpg({ ...rpg, city }),
@@ -2333,6 +2334,19 @@
       if (!(price >= 0) || price > coinData().balance) return false;
       saveRpg({ ...rpg, spent: (+rpg.spent || 0) + price, city });
       return true;
+    },
+    // boards for the in-game whiteboard, and the real app opened from an in-game phone, computer or board
+    boards: () => (window.__tgr && window.__tgr.boardList ? window.__tgr.boardList() : []),
+    boardSnap: ctx => (window.__tgr && window.__tgr.boardSnap ? window.__tgr.boardSnap(ctx) : null),
+    openApp: (where, back) => {
+      try {
+        if (where && where.board && window.__tgr && window.__tgr.openBoard) window.__tgr.openBoard(where.board);
+        else if (typeof navigateToPage === 'function') navigateToPage('todo');
+      } catch (e) { console.error(e); }
+      let b = document.getElementById('city-back');
+      if (!b) { b = document.createElement('button'); b.id = 'city-back'; document.body.appendChild(b); }
+      b.textContent = 'Back to the city';
+      b.onclick = () => { b.remove(); back(); };
     }
   };
   let cityLoading = false;

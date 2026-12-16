@@ -49,11 +49,11 @@ export const CATALOG = [
     h.box(0.6, 0.55, 0.5, WOOD, 0, 0.275, 0, g); h.box(0.5, 0.03, 0.02, DARK, 0, 0.36, 0.26, g);
     h.cyl(0.05, 0.08, 0.22, 0xdddddd, 0, 0.66, 0, 10, g); h.glow(0.11, 0.17, 0.2, 0xfff1c1, 0, 0.86, 0, 12, g);
   } },
-  { id: 'coffee', name: 'Coffee table', price: 80, shop: 'furniture', w: 1.4, d: 0.8, build(g, h) {
+  { id: 'coffee', name: 'Coffee table', price: 80, shop: 'furniture', w: 1.4, d: 0.8, surf: 0.49, build(g, h) {
     h.box(1.4, 0.08, 0.8, LIGHT, 0, 0.45, 0, g); legs(h, g, 1.3, 0.7, 0.41, WOOD);
     h.box(0.3, 0.04, 0.22, 0xe63946, 0.3, 0.51, 0.1, g); h.cyl(0.06, 0.05, 0.1, WHITE, -0.35, 0.54, -0.1, 10, g);
   } },
-  { id: 'dining', name: 'Dining table', price: 150, shop: 'furniture', w: 1.8, d: 1, build(g, h) {
+  { id: 'dining', name: 'Dining table', price: 150, shop: 'furniture', w: 1.8, d: 1, surf: 0.82, build(g, h) {
     h.box(1.8, 0.08, 1, WOOD, 0, 0.78, 0, g); legs(h, g, 1.7, 0.9, 0.74, DARK);
     h.cyl(0.12, 0.09, 0.18, 0xffffff, 0, 0.91, 0, 12, g); h.box(0.12, 0.2, 0.12, 0xef476f, 0, 1.05, 0, g);
   } },
@@ -61,7 +61,7 @@ export const CATALOG = [
     h.box(0.5, 0.07, 0.5, WOOD, 0, 0.47, 0, g); legs(h, g, 0.48, 0.48, 0.44, DARK, 0.06);
     h.box(0.5, 0.5, 0.06, WOOD, 0, 0.78, -0.22, g);
   } },
-  { id: 'desk', name: 'Desk', price: 130, shop: 'furniture', w: 1.6, d: 0.7, build(g, h) {
+  { id: 'desk', name: 'Desk', price: 130, shop: 'furniture', w: 1.6, d: 0.7, surf: 0.795, build(g, h) {
     h.box(1.6, 0.07, 0.7, LIGHT, 0, 0.76, 0, g); h.box(0.06, 0.72, 0.66, LIGHT, -0.75, 0.36, 0, g);
     h.box(0.45, 0.72, 0.64, WHITE, 0.5, 0.36, 0, g); h.box(0.3, 0.03, 0.02, METAL, 0.5, 0.5, 0.33, g); h.box(0.3, 0.03, 0.02, METAL, 0.5, 0.25, 0.33, g);
   } },
@@ -83,7 +83,7 @@ export const CATALOG = [
     h.box(0.04, 0.3, 0.04, METAL, -0.1, 1.15, 0.32, g); h.box(0.04, 0.3, 0.04, METAL, 0.1, 1.15, 0.32, g);
     h.box(1.66, 0.06, 0.64, WOOD, 0, 2.22, 0, g);
   } },
-  { id: 'kitchen', name: 'Kitchen counter', price: 220, shop: 'furniture', w: 2.4, d: 0.7, build(g, h) {
+  { id: 'kitchen', name: 'Kitchen counter', price: 220, shop: 'furniture', w: 2.4, d: 0.7, surf: 0.92, build(g, h) {
     h.box(2.4, 0.86, 0.68, WHITE, 0, 0.43, 0, g); h.box(2.44, 0.06, 0.72, 0x44474f, 0, 0.89, 0, g);
     h.box(0.6, 0.03, 0.44, 0xb7c0c7, -0.6, 0.92, 0, g); h.cyl(0.02, 0.02, 0.3, METAL, -0.6, 1.07, -0.25, 6, g);
     for (const [x, z] of [[0.45, -0.15], [0.85, -0.15], [0.45, 0.15], [0.85, 0.15]]) h.cyl(0.12, 0.12, 0.02, BLACK, x, 0.93, z, 14, g);
@@ -117,15 +117,15 @@ export const CATALOG = [
     h.box(1.8, 0.45, 0.45, DARK, 0, 0.225, 0, g); h.box(0.3, 0.04, 0.2, BLACK, 0, 0.47, 0, g); h.box(0.06, 0.12, 0.06, BLACK, 0, 0.55, 0, g);
     h.box(1.5, 0.86, 0.06, BLACK, 0, 1.03, 0, g); h.glow(1.4, 0.76, 0.01, 0x3a86c8, 0, 1.03, 0.035, 0, g);
   } },
-  { id: 'gaming', name: 'Gaming setup', price: 500, shop: 'tech', w: 1.6, d: 0.7, build(g, h) {
+  { id: 'gaming', name: 'Gaming setup', price: 500, shop: 'tech', w: 1.6, d: 0.7, use: 'pc', build(g, h) {
     h.box(1.6, 0.07, 0.7, BLACK, 0, 0.76, 0, g); legs(h, g, 1.5, 0.6, 0.72, BLACK, 0.06);
-    h.box(0.9, 0.5, 0.04, BLACK, -0.15, 1.15, -0.2, g); h.glow(0.84, 0.44, 0.01, 0x7b2cbf, -0.15, 1.15, -0.175, 0, g);
+    h.box(0.9, 0.5, 0.04, BLACK, -0.15, 1.15, -0.2, g); h.screen(0.84, 0.44, -0.15, 1.15, -0.172, g);
     h.box(0.08, 0.2, 0.08, BLACK, -0.15, 0.88, -0.2, g); h.box(0.55, 0.03, 0.18, 0x333333, -0.15, 0.81, 0.12, g);
     h.box(0.25, 0.5, 0.5, BLACK, 0.6, 1.05, -0.05, g); h.glow(0.01, 0.4, 0.4, 0x00f5d4, 0.474, 1.05, -0.05, 0, g);
   } },
-  { id: 'laptop', name: 'Laptop', price: 180, shop: 'tech', w: 0.5, d: 0.4, build(g, h) {
+  { id: 'laptop', name: 'Laptop on a stand', price: 180, shop: 'tech', w: 0.5, d: 0.4, use: 'pc', build(g, h) {
     h.box(0.4, 0.62, 0.35, LIGHT, 0, 0.31, 0, g);
-    h.box(0.36, 0.02, 0.25, 0xb0b5ba, 0, 0.63, 0.04, g); h.box(0.36, 0.24, 0.02, 0xb0b5ba, 0, 0.75, -0.08, g); h.glow(0.32, 0.2, 0.005, 0x8ecae6, 0, 0.75, -0.068, 0, g);
+    h.box(0.36, 0.02, 0.25, 0xb0b5ba, 0, 0.63, 0.04, g); h.box(0.36, 0.24, 0.02, 0xb0b5ba, 0, 0.75, -0.08, g); h.screen(0.32, 0.2, 0, 0.75, -0.066, g);
   } },
   { id: 'speaker', name: 'Speakers', price: 120, shop: 'tech', w: 1.2, d: 0.4, build(g, h) {
     for (const x of [-0.4, 0.4]) { h.box(0.36, 1, 0.36, BLACK, x, 0.5, 0, g); h.cyl(0.12, 0.12, 0.02, 0x444444, x, 0.65, 0.18, 14, g).rotation.x = Math.PI / 2;
@@ -142,6 +142,36 @@ export const CATALOG = [
   { id: 'console', name: 'Game console', price: 240, shop: 'tech', w: 0.9, d: 0.5, build(g, h) {
     h.box(0.9, 0.5, 0.45, WOOD, 0, 0.25, 0, g); h.box(0.45, 0.08, 0.3, WHITE, -0.1, 0.54, 0, g); h.glow(0.3, 0.01, 0.02, 0x4cc9f0, -0.1, 0.585, 0.1, 0, g);
     h.box(0.16, 0.04, 0.1, BLACK, 0.3, 0.52, 0.05, g);
+  } },
+  // computers: put them on a desk or table (top: true), walk up and use them to open your real ToDo
+  { id: 'notebook', name: 'Notebook', price: 220, shop: 'tech', w: 0.42, d: 0.32, top: true, use: 'pc', build(g, h) {
+    h.box(0.4, 0.02, 0.28, 0x3a3f47, 0, 0.01, 0.02, g); h.box(0.34, 0.01, 0.14, 0x22252b, 0, 0.022, 0.03, g);
+    const lid = h.box(0.4, 0.26, 0.015, 0x3a3f47, 0, 0.14, -0.12, g); lid.rotation.x = -0.18; h.screen(0.36, 0.22, 0, 0.14, -0.108, g).rotation.x = -0.18;
+  } },
+  { id: 'pcdesk', name: 'Desktop PC', price: 450, shop: 'tech', w: 1, d: 0.45, top: true, use: 'pc', build(g, h) {
+    h.box(0.2, 0.02, 0.14, BLACK, -0.1, 0.01, -0.1, g); h.box(0.04, 0.22, 0.04, BLACK, -0.1, 0.12, -0.12, g);
+    h.box(0.62, 0.38, 0.03, BLACK, -0.1, 0.42, -0.12, g); h.screen(0.58, 0.34, -0.1, 0.42, -0.103, g);
+    h.box(0.44, 0.02, 0.13, 0xd9dde2, -0.1, 0.012, 0.12, g); h.box(0.07, 0.02, 0.1, 0xd9dde2, 0.22, 0.012, 0.13, g);
+    h.box(0.2, 0.44, 0.4, 0x2b2f36, 0.38, 0.22, -0.02, g); h.glow(0.005, 0.3, 0.02, 0x4cc9f0, 0.278, 0.24, 0.12, 0, g);
+  } },
+  { id: 'aio', name: 'All-in-one computer', price: 700, shop: 'tech', w: 0.75, d: 0.35, top: true, use: 'pc', build(g, h) {
+    h.box(0.24, 0.015, 0.16, 0xc9ced4, 0, 0.008, -0.08, g); h.box(0.12, 0.26, 0.03, 0xc9ced4, 0, 0.14, -0.1, g);
+    h.box(0.72, 0.48, 0.03, 0xe6e9ed, 0, 0.47, -0.08, g); h.box(0.72, 0.07, 0.032, 0xc9ced4, 0, 0.255, -0.08, g); h.screen(0.68, 0.38, 0, 0.5, -0.063, g);
+    h.box(0.4, 0.012, 0.12, 0xf2f3f5, 0, 0.007, 0.1, g);
+  } },
+  { id: 'ultra', name: 'Ultrawide workstation', price: 950, shop: 'tech', w: 1.4, d: 0.45, top: true, use: 'pc', build(g, h) {
+    h.box(0.3, 0.02, 0.16, BLACK, 0, 0.01, -0.1, g); h.box(0.05, 0.24, 0.05, BLACK, 0, 0.13, -0.12, g);
+    h.box(1.1, 0.4, 0.03, BLACK, 0, 0.44, -0.12, g); h.screen(1.06, 0.36, 0, 0.44, -0.103, g);
+    h.box(0.5, 0.02, 0.14, 0x1d1f24, 0, 0.012, 0.12, g); h.glow(0.48, 0.005, 0.12, 0x9b5de5, 0, 0.024, 0.12, 0, g);
+    for (const x of [-0.62, 0.62]) h.box(0.1, 0.18, 0.1, 0x1d1f24, x, 0.09, -0.08, g);
+  } },
+  // phones: you carry them (Phone button in the corner) and open your real ToDo on them
+  { id: 'phone', name: 'Phone', price: 150, shop: 'tech', carry: true, w: 0.3, d: 0.3, build(g, h) {
+    h.box(0.32, 0.64, 0.04, 0x2b2f36, 0, 0.34, 0, g); h.screen(0.28, 0.56, 0, 0.34, 0.022, g);
+  } },
+  { id: 'phonepro', name: 'Phone Pro', price: 400, shop: 'tech', carry: true, w: 0.3, d: 0.3, build(g, h) {
+    h.box(0.34, 0.68, 0.04, 0xc8b48a, 0, 0.36, 0, g); h.screen(0.31, 0.64, 0, 0.36, 0.022, g);
+    h.box(0.1, 0.1, 0.02, 0x22252b, -0.08, 0.6, -0.025, g);
   } },
   // free, everyone has one: shows your open ToDo
   { id: 'board', name: 'ToDo board', price: 0, shop: null, w: 2.4, d: 0.4, build(g, h) {

@@ -3,6 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { CATALOG, ITEM, WALLS, FLOORS } from './city-items.js';
 import { createAudio } from './city-audio.js';
+import { drawBoardSnap } from './city-board.js';
 
 const BUILDINGS = [
   { id: 'furniture', name: 'Furniture',  x: -50, z: -14, w: 12, d: 8,  h: 6,   body: 0xf2e6cf, accent: 0x8d5a2b },
@@ -102,6 +103,8 @@ const CSS = `
 #city .c-clock{font-variant-numeric:tabular-nums}
 #city .c-fade{position:absolute;inset:0;background:#05060c;opacity:0;pointer-events:none;transition:opacity .8s;display:flex;align-items:center;justify-content:center;color:#cfd6ff;font-weight:700;font-size:22px}
 #city .c-fade.on{opacity:1}
+#city .c-phone{display:none}
+#city .c-phone.on{display:flex}
 #city .c-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2b5a7a}
 `;
 
@@ -113,13 +116,13 @@ export function open(api) {
   const root = document.createElement('div'); root.id = 'city';
   root.innerHTML = `<div class="c-load">Loading city…</div>
     <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><button class="c-pill c-clock" title="Time of day (tap to skip ahead)"></button><div class="c-pill c-speed"><span>0</span>&nbsp;km/h</div><div class="c-sp"></div>
-      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st person</button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
+      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st person</button><button class="c-pill c-phone" title="Phone (P)">Phone</button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
     <div class="c-tasks"></div>
     <div class="c-joy idle"><i></i></div>
     <button class="c-act"></button><button class="c-act2"></button><button class="c-horn">Horn</button><button class="c-jump">Jump</button>
     <div class="c-hint"></div><div class="c-cross"></div>
     <div class="c-modal"><div class="c-card"><h3></h3><p></p><button>OK</button></div></div>
-    <div class="c-edit"><div class="c-sel"><b></b><button data-a="rot">Rotate</button><button data-a="away">Put away</button><button data-a="ok" class="c-pri">OK</button></div>
+    <div class="c-edit"><div class="c-sel"><b></b><button data-a="size" class="c-bopt"></button><button data-a="show" class="c-bopt"></button><button data-a="rot">Rotate</button><button data-a="away">Put away</button><button data-a="ok" class="c-pri">OK</button></div>
       <div class="c-inv"></div>
       <div class="c-row">Walls<div class="c-sw c-walls"></div>Floor<div class="c-sw c-floors"></div></div></div>
     <div class="c-shop"><div class="c-shop-card"><div class="c-shop-h"><b></b><span></span><button class="c-shop-x">Close</button></div><div class="c-grid"></div></div></div>
@@ -335,7 +338,7 @@ export function open(api) {
   const lamp = new THREE.DirectionalLight(0xfff4e0, 1.7); lamp.position.set(5, 12, 8); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048);
   Object.assign(lamp.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 }); lamp.shadow.bias = -0.0005; homeScene.add(lamp);
   const state = Object.assign({ inv: [], home: [], wall: 0, floor: 0 }, (api.state && api.state()) || {});
-  state.inv = Array.isArray(state.inv) ? state.inv : []; state.home = Array.isArray(state.home) ? state.home : [];
+  state.inv = Array.isArray(state.inv) ? state.inv : []; state.home = Array.isArray(state.home) ? state.home : []; state.gear = Array.isArray(state.gear) ? state.gear : [];
   if (!state.v) { state.v = 1; state.home.unshift({ u: 'b0', id: 'board', x: 0, z: -4.6, r: 0 }); }
   let saveT = 0, dirty = false;
   const flush = () => { clearTimeout(saveT); if (dirty && api.save) api.save(JSON.parse(JSON.stringify(state))); dirty = false; };
@@ -367,24 +370,27 @@ export function open(api) {
   const homeW = { scene: homeScene, solids: [], circles: [], doors: [{ b: { id: 'exit', name: 'Street' }, x: 0, z: RD / 2 - 0.7, ring: exitRing }],
     out: (x, z) => Math.abs(x) > RW / 2 - 0.45 || z < -RD / 2 + 0.45 || z > RD / 2 - 0.3 };
 
-  // ToDo board texture, shared by every board in the house
-  const boardCv = document.createElement('canvas'); boardCv.width = 512; boardCv.height = 336;
-  const boardTex = new THREE.CanvasTexture(boardCv); boardTex.colorSpace = THREE.SRGBColorSpace; boardTex.anisotropy = 4;
-  const boardMat = new THREE.MeshBasicMaterial({ map: boardTex });
-  function drawBoard(ts) {
-    const c = boardCv.getContext('2d'); c.fillStyle = '#fbfbf7'; c.fillRect(0, 0, 512, 336);
-    c.fillStyle = '#1f2937'; c.font = 'bold 40px -apple-system,Segoe UI,Roboto,sans-serif'; c.textBaseline = 'middle'; c.fillText('ToDo', 24, 36);
-    c.fillStyle = '#e63946'; c.fillRect(24, 62, 90, 4);
-    c.font = '27px -apple-system,Segoe UI,Roboto,sans-serif';
-    if (!ts.length) { c.fillStyle = '#2a9d8f'; c.fillText('All done. Nice!', 24, 110); }
-    ts.slice(0, 6).forEach((s, i) => {
-      const y = 100 + i * 40; c.strokeStyle = '#555'; c.lineWidth = 3; c.strokeRect(26, y - 11, 22, 22);
-      let txt = s; c.fillStyle = '#222'; while (c.measureText(txt).width > 430 && txt.length > 3) txt = txt.slice(0, -2);
-      c.fillText(txt === s ? s : txt + '…', 62, y + 1);
-    });
-    boardTex.needsUpdate = true;
+  // whiteboards: each shows one of your boards from the app (or all open tasks), drawn like the app's Board view
+  const BSIZE = [0.6, 0.8, 1, 1.3], BNAME = ['S', 'M', 'L', 'XL'];
+  const boardTexs = new Map();
+  function snapFor(ctx) {
+    if (ctx === 'all') { const ts = api.tasks(12); return { name: 'ToDo', cards: ts.map((t, i) => ({ id: 't' + i, x: (i % 3) * 240, y: Math.floor(i / 3) * 100, text: t })) }; }
+    return (api.boardSnap && api.boardSnap(ctx)) || { name: 'Board', cards: [] };
   }
-  let boardKey = null;
+  function redrawBoard(ctx, o) {
+    const snap = snapFor(ctx), sig = JSON.stringify(snap); if (sig === o.sig) return; o.sig = sig;
+    drawBoardSnap(o.cv, snap, { empty: ctx === 'all' ? 'All done. Nice!' : 'Empty board', dark: o.dark, badge: o.dark ? '' : 'Tap to open' }); o.tex.needsUpdate = true;
+  }
+  function texFor(key, w, h, dark) {
+    if (!boardTexs.has(key)) {
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+      const o = { cv, tex, mat: new THREE.MeshBasicMaterial({ map: tex }), sig: null, dark, ctx: dark ? 'all' : key };
+      boardTexs.set(key, o); redrawBoard(o.ctx, o);
+    }
+    return boardTexs.get(key).mat;
+  }
+  const boardCtx = e => (e && e.ctx) || 'all';
   const glowMats = new Map();
   const GLOW = c => { if (!glowMats.has(c)) glowMats.set(c, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.7, roughness: 0.5 })); return glowMats.get(c); };
   const mesh = (geo, mat, x, y, z, g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
@@ -394,26 +400,38 @@ export function open(api) {
     glow: (a, b, c2, col, x, y, z, seg, g) => mesh(seg ? new THREE.CylinderGeometry(a, b, c2, seg) : new THREE.BoxGeometry(a, b, c2), GLOW(col), x, y, z, g),
     ico: (r, c, x, y, z, g) => mesh(new THREE.IcosahedronGeometry(r, 0), M(c), x, y, z, g),
     cone: (r, hh, c, x, y, z, g) => mesh(new THREE.ConeGeometry(r, hh, 7), M(c), x, y, z, g),
-    board: (w, hh, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), boardMat); m.position.set(x, y, z); g.add(m); return m; }
+    board: (w, hh, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), texFor(boardCtx(g.userData.e), 1024, 680)); m.position.set(x, y, z); g.add(m); return m; },
+    screen: (w, hh, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), texFor('#screen', 640, 400, true)); m.position.set(x, y, z); g.add(m); return m; }
   };
   const itemsG = new THREE.Group(); homeScene.add(itemsG);
-  const dims = e => { const it = ITEM[e.id]; return e.r % 2 ? [it.d, it.w] : [it.w, it.d]; };
+  const scaleOf = e => e.id === 'board' ? BSIZE[e.s ?? 2] || 1 : 1;
+  const dims = e => { const it = ITEM[e.id], k = scaleOf(e); return e.r % 2 ? [it.d * k, it.w * k] : [it.w * k, it.d * k]; };
   function makeItem(e) {
     const it = ITEM[e.id]; if (!it) return null;
-    const g = new THREE.Group(); it.build(g, H); g.userData.e = e; itemsG.add(g); setPos(g, e.x, e.z); g.rotation.y = e.r * Math.PI / 2; return g;
+    const g = new THREE.Group(); g.userData.e = e; it.build(g, H); g.scale.setScalar(scaleOf(e)); itemsG.add(g); setPos(g, e.x, e.z); g.rotation.y = e.r * Math.PI / 2; return g;
+  }
+  // small things (computers) stand on desks and tables
+  function surfaceAt(x, z, skip) {
+    let best = 0;
+    for (const o of itemsG.children) {
+      if (o === skip) continue; const oe = o.userData.e, oi = ITEM[oe.id]; if (!oi.surf) continue;
+      const [w, d] = dims(oe); if (Math.abs(x - oe.x) <= w / 2 && Math.abs(z - oe.z) <= d / 2) best = Math.max(best, oi.surf);
+    }
+    return best;
   }
   const snap = v => Math.round(v * 4) / 4;
   function setPos(g, x, z) {
     const e = g.userData.e, [w, d] = dims(e);
     e.x = Math.max(-RW / 2 + w / 2, Math.min(RW / 2 - w / 2, snap(x)));
     e.z = Math.max(-RD / 2 + d / 2, Math.min(RD / 2 - d / 2, snap(z)));
-    g.position.set(e.x, 0, e.z);
+    const y = ITEM[e.id].top ? surfaceAt(e.x, e.z, g) : 0; e.y = y;
+    g.position.set(e.x, y, e.z);
   }
   function rebuildSolids() {
-    homeW.solids = itemsG.children.filter(g => !ITEM[g.userData.e.id].walk).map(g => { const e = g.userData.e, [w, d] = dims(e); return [e.x - w / 2, e.z - d / 2, e.x + w / 2, e.z + d / 2]; });
+    homeW.solids = itemsG.children.filter(g => !ITEM[g.userData.e.id].walk && !(ITEM[g.userData.e.id].top && g.userData.e.y > 0)).map(g => { const e = g.userData.e, [w, d] = dims(e); return [e.x - w / 2, e.z - d / 2, e.x + w / 2, e.z + d / 2]; });
   }
   const syncHome = () => { state.home = itemsG.children.map(g => g.userData.e); };
-  state.home.forEach(makeItem); syncHome(); rebuildSolids();
+  state.home.forEach(makeItem); itemsG.children.forEach(g => { if (ITEM[g.userData.e.id].top) setPos(g, g.userData.e.x, g.userData.e.z); }); syncHome(); rebuildSolids();
 
   // shop thumbnails: each item rendered once on a small offscreen renderer
   let thumbR = null; const thumbs = new Map();
@@ -501,11 +519,13 @@ export function open(api) {
   let W = cityW, editing = false, shopOn = false, drive = null, nearVeh = null, lastTh = 0;
   const keys = {};
   const onKey = e => {
-    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (away || e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     const down = e.type === 'keydown';
     keys[e.code] = down;
-    if (down && !e.repeat && (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'Enter') && !modalOn && !editing) doAct();
+    if (down && !e.repeat && (e.code === 'KeyF' || e.code === 'Enter') && !modalOn && !editing) doAct();
+    if (down && !e.repeat && e.code === 'KeyE' && !modalOn && !editing) { if ($('.c-act2').classList.contains('on')) doAct2(); else doAct(); }
     if (down && !e.repeat && e.code === 'KeyZ' && seated && seated.lie && !modalOn) sleep();
+    if (down && !e.repeat && e.code === 'KeyP' && !modalOn && !editing && $('.c-phone').classList.contains('on')) usePhone();
     if (down && e.code === 'Space' && !drive && !modalOn && !editing) jump();
     if (down && e.code === 'KeyV' && !modalOn && !editing) setView(!fp);
     if (down && e.code === 'KeyH' && drive) sfx.horn();
@@ -548,8 +568,12 @@ export function open(api) {
   selMark.rotation.x = -Math.PI / 2; selMark.position.y = 0.05;
   function select(g) {
     sel = g; selMark.removeFromParent();
-    if (g) { const it = ITEM[g.userData.e.id]; selMark.scale.set(it.w + 0.3, it.d + 0.3, 1); g.add(selMark); $('.c-sel b').textContent = it.name; }
+    if (g) { const it = ITEM[g.userData.e.id], k = g.scale.x; selMark.scale.set(it.w + 0.3 / k, it.d + 0.3 / k, 1); selMark.position.y = 0.05 / k; g.add(selMark); $('.c-sel b').textContent = it.name; }
     $('.c-sel').classList.toggle('on', !!g);
+    const isB = !!g && g.userData.e.id === 'board';
+    root.querySelectorAll('.c-bopt').forEach(b => { b.style.display = isB ? '' : 'none'; });
+    if (isB) { const e = g.userData.e, list = boardChoices(); $('[data-a=size]').textContent = 'Size ' + BNAME[e.s ?? 2];
+      $('[data-a=show]').textContent = 'Shows: ' + ((list.find(b => b.ctx === boardCtx(e)) || list[0]).name); }
   }
   function editDown(e) {
     aim(e);
@@ -558,7 +582,11 @@ export function open(api) {
     let o = hit.object; while (o.parent !== itemsG) o = o.parent;
     select(o);
     const f = floorAt(e);
-    if (f) { drag = { id: e.pointerId, ox: o.position.x - f.x, oz: o.position.z - f.z }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
+    if (f) {
+      const oe = o.userData.e, [w, d] = dims(oe);
+      const riders = ITEM[oe.id].surf ? itemsG.children.filter(r => r !== o && ITEM[r.userData.e.id].top && r.userData.e.y > 0 && Math.abs(r.userData.e.x - oe.x) <= w / 2 && Math.abs(r.userData.e.z - oe.z) <= d / 2).map(r => [r, r.userData.e.x - oe.x, r.userData.e.z - oe.z]) : [];
+      drag = { id: e.pointerId, ox: o.position.x - f.x, oz: o.position.z - f.z, riders }; try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    }
   }
   function rotateSel() { if (!sel) return; const e = sel.userData.e; e.r = (e.r + 1) % 4; sel.rotation.y = e.r * Math.PI / 2; setPos(sel, e.x, e.z); persist(); }
   function awaySel() {
@@ -569,6 +597,10 @@ export function open(api) {
   // nearest spot to the middle of the room where the new item doesn't overlap anything solid (rugs go anywhere)
   function freeSpot(g) {
     const it = ITEM[g.userData.e.id]; if (it.walk) return [0, 0.5];
+    if (it.top) { // the middle of a free desk or table
+      for (const o of itemsG.children) { const oe = o.userData.e; if (o === g || !ITEM[oe.id].surf) continue;
+        if (!itemsG.children.some(r => r !== g && ITEM[r.userData.e.id].top && r.userData.e.y > 0 && Math.abs(r.userData.e.x - oe.x) < 0.5 && Math.abs(r.userData.e.z - oe.z) < 0.4)) return [oe.x, oe.z]; }
+    }
     const boxes = itemsG.children.filter(o => o !== g && !ITEM[o.userData.e.id].walk).map(o => { const e = o.userData.e, [w, d] = dims(e); return [e.x - w / 2, e.z - d / 2, e.x + w / 2, e.z + d / 2]; });
     const cands = [];
     for (let x = -RW / 2 + it.w / 2; x <= RW / 2 - it.w / 2; x += 0.5) for (let z = -RD / 2 + it.d / 2; z <= RD / 2 - it.d / 2 - 1.6; z += 0.5) cands.push([x, z]);
@@ -582,7 +614,15 @@ export function open(api) {
     const g = makeItem({ u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id, x: 0, z: 0, r: 0 });
     const [fx, fz] = freeSpot(g); setPos(g, fx, fz); select(g); syncHome(); renderInv(); persist();
   }
-  $('.c-sel').addEventListener('click', e => { const a = e.target.dataset.a; if (a === 'rot') rotateSel(); else if (a === 'away') awaySel(); else if (a === 'ok') select(null); });
+  $('.c-sel').addEventListener('click', e => { const a = e.target.dataset.a; if (a === 'rot') rotateSel(); else if (a === 'away') awaySel(); else if (a === 'ok') select(null);
+    else if ((a === 'size' || a === 'show') && sel) {
+      const en = sel.userData.e;
+      if (a === 'size') en.s = ((en.s ?? 2) + 1) % BSIZE.length;
+      else { const list = boardChoices(), i = list.findIndex(b => b.ctx === boardCtx(en)); en.ctx = list[(i + 1) % list.length].ctx; }
+      const old = sel; select(null); itemsG.remove(old); old.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      const n = makeItem(en); setPos(n, en.x, en.z); select(n); syncHome(); rebuildSolids(); persist();
+    } });
+  const boardChoices = () => [{ ctx: 'all', name: 'All open tasks' }, ...((api.boards && api.boards()) || [])];
   function renderInv() {
     const counts = {}; state.inv.forEach(id => { if (ITEM[id]) counts[id] = (counts[id] || 0) + 1; });
     const ids = Object.keys(counts), box = $('.c-inv');
@@ -614,6 +654,7 @@ export function open(api) {
 
   cv.addEventListener('pointerdown', e => {
     if (editing) { editDown(e); return; }
+    taps.set(e.pointerId, [e.clientX, e.clientY, performance.now()]);
     pinch.set(e.pointerId, [e.clientX, e.clientY]);
     if (fp && e.pointerType === 'mouse') {
       if (cv.requestPointerLock && document.pointerLockElement !== cv) { try { const r = cv.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (err) {} }
@@ -629,7 +670,7 @@ export function open(api) {
     }
   });
   cv.addEventListener('pointermove', e => {
-    if (drag && e.pointerId === drag.id && sel) { const f = floorAt(e); if (f) setPos(sel, f.x + drag.ox, f.z + drag.oz); return; }
+    if (drag && e.pointerId === drag.id && sel) { const f = floorAt(e); if (f) { setPos(sel, f.x + drag.ox, f.z + drag.oz); const se = sel.userData.e; for (const [r, dx, dz] of drag.riders) setPos(r, se.x + dx, se.z + dz); } return; }
     if (pinch.has(e.pointerId)) pinch.set(e.pointerId, [e.clientX, e.clientY]);
     if (e.pointerId === orbitId && pinch.size < 2) {
       camYaw -= (e.clientX - orbX) * 0.008; camPitch = Math.max(0.3, Math.min(1.4, camPitch + (e.clientY - orbY) * 0.005));
@@ -647,7 +688,18 @@ export function open(api) {
     jx = dx / max; jy = dy / max; knob.style.transform = `translate(${dx}px,${dy}px)`;
   });
   const resetJoy = () => { joyId = null; jx = jy = 0; knob.style.transform = ''; joy.classList.add('idle'); joy.style.left = joy.style.top = ''; };
+  const taps = new Map();
+  function tapUse(e) {
+    if (document.pointerLockElement === cv) { ndc.set(0, 0); ray.setFromCamera(ndc, camera); } else aim(e);
+    const hit = ray.intersectObjects(itemsG.children, true)[0]; if (!hit) return;
+    let o = hit.object; while (o.parent && o.parent !== itemsG) o = o.parent;
+    const en = o.userData.e; if (!en || !(ITEM[en.id].use || en.id === 'board')) return;
+    if (Math.hypot(player.position.x - en.x, player.position.z - en.z) > 4.5) { toast('Walk up to it first'); return; }
+    useItem(o);
+  }
   const up = e => {
+    const t = taps.get(e.pointerId); taps.delete(e.pointerId);
+    if (t && e.type === 'pointerup' && !editing && !modalOn && W === homeW && Math.hypot(e.clientX - t[0], e.clientY - t[1]) < 8 && performance.now() - t[2] < 450) tapUse(e);
     if (drag && e.pointerId === drag.id) { drag = null; persist(); }
     pinch.delete(e.pointerId); if (pinch.size < 2) pinchD = 0; if (e.pointerId === joyId) resetJoy(); if (e.pointerId === lookId) lookId = null; if (e.pointerId === orbitId) orbitId = null;
   };
@@ -662,7 +714,8 @@ export function open(api) {
     coinsEl.textContent = api.balance();
     const ts = api.tasks();
     $('.c-tasks').innerHTML = '<b>ToDo</b>' + (ts.length ? ts.map(t => `<div>${esc(t)}</div>`).join('') : '<div class="c-empty">Nothing open. Nice.</div>');
-    const key = ts.join('\n'); if (key !== boardKey) { boardKey = key; drawBoard(ts); }
+    for (const o of boardTexs.values()) redrawBoard(o.ctx, o);
+    $('.c-phone').classList.toggle('on', state.gear.some(id => ITEM[id] && ITEM[id].carry));
   };
   refreshHud(); applyTime();
   const hudTimer = setInterval(refreshHud, 2000);
@@ -672,9 +725,37 @@ export function open(api) {
   let near = null, modalOn = false, toastT = 0;
   const toast = msg => { const t = $('.c-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
   const act = $('.c-act');
-  const doAct = () => { if (seated) standUp(); else if (drive) getOut(); else if (nearVeh) getIn(nearVeh); else if (near) enter(near); else if (nearSeat) sitOn(nearSeat); };
+  const doAct = () => { if (seated) standUp(); else if (drive) getOut(); else if (nearVeh) getIn(nearVeh); else if (near) enter(near); else if (nearSeat) sitOn(nearSeat); else if (nearUse) useItem(nearUse); };
+  const doAct2 = () => { if (seated && seated.lie) sleep(); else if (nearUse) useItem(nearUse); };
   act.addEventListener('click', doAct);
-  $('.c-act2').addEventListener('click', () => sleep());
+  $('.c-act2').addEventListener('click', doAct2);
+  $('.c-phone').addEventListener('click', e => { e.stopPropagation(); usePhone(); });
+
+  // ---------- your real ToDo, opened from a computer, a phone or a board ----------
+  let away = false, nearUse = null;
+  function useApp(where) {
+    if (!api.openApp) { toast('This opens your ToDo app'); return; }
+    if (seated && seated.lie) standUp();
+    away = true; dirty = true; flush(); stopInput(); cancelAnimationFrame(raf); sfx.suspend();
+    root.style.display = 'none';
+    api.openApp(where, () => { away = false; root.style.display = ''; sfx.resume(); last = performance.now(); first = true; raf = requestAnimationFrame(frame); refreshHud(); });
+  }
+  function useItem(g) {
+    const e = g.userData.e; sfx.click();
+    if (e.id === 'board') useApp(boardCtx(e) === 'all' ? { page: 'todo' } : { board: boardCtx(e) });
+    else useApp({ page: 'todo' });
+  }
+  const usePhone = () => { sfx.click(); useApp({ page: 'todo' }); };
+  function findUse() {
+    if (W !== homeW) return null;
+    let best = null, bd = 1e9; const p = player.position;
+    for (const g of itemsG.children) {
+      const e = g.userData.e, it = ITEM[e.id]; if (!it.use && e.id !== 'board') continue;
+      const [w, d] = dims(e), dx = Math.max(0, Math.abs(p.x - e.x) - w / 2), dz = Math.max(0, Math.abs(p.z - e.z) - d / 2), dd = Math.hypot(dx, dz);
+      if (dd < (e.y > 0 ? 1.15 : 0.9) && dd < bd) { bd = dd; best = g; }
+    }
+    return best;
+  }
   $('.c-jump').addEventListener('pointerdown', e => { e.stopPropagation(); jump(); });
 
   // ---------- sitting, lying, sleeping, jumping ----------
@@ -743,25 +824,27 @@ export function open(api) {
     const grid = $('.c-grid'); grid.innerHTML = '';
     CATALOG.filter(it => it.shop === shopKind).forEach(it => {
       const d = document.createElement('div'); d.className = 'c-gi';
-      const full = it.vehicle && state.cars.length >= GARAGE.length, no = it.price > bal || full;
-      const info = it.vehicle ? `Top speed ${Math.round(it.max * 3.6)} km/h${owned[it.id] ? ' · yours' : ''}` : owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;';
+      const have = it.carry && state.gear.includes(it.id);
+      const full = it.vehicle && state.cars.length >= GARAGE.length, no = it.price > bal || full || have;
+      const info = it.vehicle ? `Top speed ${Math.round(it.max * 3.6)} km/h${owned[it.id] ? ' · yours' : ''}` : it.carry ? 'Opens your ToDo' : it.use ? (owned[it.id] ? 'You have ' + owned[it.id] + ' · ' : '') + 'Opens your ToDo' : owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;';
       d.innerHTML = `<img src="${thumbOf(it)}" alt=""><b>${esc(it.name)}</b><small>${info}</small>
-        <div class="c-pr">${COIN(14)}${it.price}</div><button ${no ? 'disabled' : ''}>${full ? 'Garage is full' : it.price > bal ? 'Not enough coins' : 'Buy'}</button>`;
+        <div class="c-pr">${COIN(14)}${it.price}</div><button ${no ? 'disabled' : ''}>${have ? 'Yours' : full ? 'Garage is full' : it.price > bal ? 'Not enough coins' : 'Buy'}</button>`;
       d.querySelector('button').addEventListener('click', () => buy(it));
       grid.appendChild(d);
     });
   }
   function buy(it) {
-    if (it.price > api.balance()) return;
+    if (it.price > api.balance() || it.carry && state.gear.includes(it.id)) return;
     flush();
     if (it.vehicle && state.cars.length >= GARAGE.length) return;
     const car = it.vehicle ? { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: it.id } : null;
     const next = JSON.parse(JSON.stringify(state));
-    if (car) next.cars.push(car); else next.inv.push(it.id);
+    if (car) next.cars.push(car); else if (it.carry) next.gear.push(it.id); else next.inv.push(it.id);
     if (api.buy && api.buy(it.price, next) === false) { toast('Not enough coins'); return; }
     sfx.coin();
     if (car) { state.cars.push(car); spawnVehicle(car, state.cars.length - 1); toast(it.name + ' bought! It is in your garage across the street from your house.'); }
-    else { state.inv.push(it.id); toast(it.name + ' bought. Go home and tap Edit room to place it.'); }
+    else if (it.carry) { state.gear.push(it.id); toast(it.name + ' bought. Tap Phone at the top to open your ToDo.'); }
+    else { state.inv.push(it.id); toast(it.name + ' bought. Go home and tap Edit room to place it' + (it.top ? ' on a desk.' : '.')); }
     refreshHud(); renderShop();
   }
   function openShop(kind) { sfx.door(); shopKind = kind; shopOn = modalOn = true; stopInput(); renderShop(); $('.c-shop').classList.add('on'); }
@@ -952,17 +1035,21 @@ export function open(api) {
     }
     if (nearVeh || seated) near = null;
     nearSeat = !drive && !seated && !near && !nearVeh && !editing ? findSeat() : null;
-    act.classList.toggle('on', (!!near || !!nearVeh || !!drive || !!seated || !!nearSeat) && !modalOn && !editing);
+    nearUse = !drive && !near && !editing && !(seated && seated.lie) ? findUse() : null;
+    const useMain = !!nearUse && !seated && !nearSeat;
+    act.classList.toggle('on', (!!near || !!nearVeh || !!drive || !!seated || !!nearSeat || useMain) && !modalOn && !editing);
     let label = '';
     if (seated) label = seated.lie ? 'Get up' : 'Stand up';
     else if (drive) label = 'Get out';
     else if (nearVeh) label = (nearVeh.spec.kind === 'car' ? 'Drive · ' : 'Ride · ') + nearVeh.spec.name;
     else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : (['furniture', 'tech', 'cars'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
     else if (nearSeat) label = (nearSeat.lie ? 'Lie down · ' : 'Sit · ') + nearSeat.name;
+    else if (useMain) label = (nearUse.userData.e.id === 'board' ? 'Open board' : 'Use · ' + ITEM[nearUse.userData.e.id].name);
     const html = esc(label) + (touch ? '' : '<small>F</small>');
     if (act.dataset.h !== html) { act.dataset.h = html; act.innerHTML = html; }
-    const a2 = !!(seated && seated.lie) && !modalOn; $('.c-act2').classList.toggle('on', a2);
-    if (a2) $('.c-act2').innerHTML = 'Sleep' + (touch ? '' : ' <small style="opacity:.7">Z</small>');
+    const lying = !!(seated && seated.lie), a2 = (lying || (!!nearUse && !useMain)) && !modalOn && !editing; $('.c-act2').classList.toggle('on', a2);
+    if (a2) { const h2 = lying ? 'Sleep' + (touch ? '' : ' <small style="opacity:.7">Z</small>') : esc(nearUse.userData.e.id === 'board' ? 'Open board' : 'Use · ' + ITEM[nearUse.userData.e.id].name) + (touch ? '' : ' <small style="opacity:.7">E</small>');
+      if ($('.c-act2').dataset.h !== h2) { $('.c-act2').dataset.h = h2; $('.c-act2').innerHTML = h2; } }
     if (W === cityW) {
       for (const c of traffic) {
         const ahead = (player.position.x - c.position.x) * c.userData.dir, side = Math.abs(player.position.z - c.position.z);
@@ -1011,7 +1098,7 @@ export function open(api) {
   }
   $('.c-load').remove();
   raf = requestAnimationFrame(frame);
-  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); flush(); sfx.suspend(); } else { sfx.resume(); last = performance.now(); raf = requestAnimationFrame(frame); } };
+  const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); flush(); sfx.suspend(); } else if (!away) { sfx.resume(); last = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); } };
   document.addEventListener('visibilitychange', onVis);
 
   let closed = false;
@@ -1024,10 +1111,11 @@ export function open(api) {
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('resize', resize);
     document.removeEventListener('visibilitychange', onVis);
     for (const s of [scene, homeScene]) s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); });
-    [...mats.values(), ...glowMats.values(), GLOW_EARLY, wallMat, floorMat, plankMat, boardMat, selMark.material].forEach(m => m.dispose());
+    [...mats.values(), ...glowMats.values(), GLOW_EARLY, wallMat, floorMat, plankMat, selMark.material].forEach(m => m.dispose());
+    for (const o of boardTexs.values()) { o.mat.dispose(); o.tex.dispose(); }
     renderer.dispose(); if (thumbR) thumbR.dispose(); sfx.dispose(); removeEventListener('keydown', wake);
     root.remove();
     if (api.onClose) api.onClose();
   }
-  return { close, player, go: id => enter({ b: BUILDINGS.find(b => b.id === id) || { id, name: id } }), edit: setEdit };
+  return { close, player, go: id => enter({ b: BUILDINGS.find(b => b.id === id) || { id, name: id } }), edit: setEdit, pick: id => select(itemsG.children.find(g => g.userData.e.id === id) || null) };
 }
