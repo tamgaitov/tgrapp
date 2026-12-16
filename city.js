@@ -200,6 +200,8 @@ export function open(api) {
   const M = c => { if (!mats.has(c)) mats.set(c, new THREE.MeshStandardMaterial({ color: c, flatShading: true, roughness: 0.85 })); return mats.get(c); };
   const solids = [];  // axis-aligned boxes the player can't walk through: [minX, minZ, maxX, maxZ]
   const circles = []; // round obstacles: [x, z, r]
+  const floors = [];  // raised walkable surfaces: [minX, minZ, maxX, maxZ, topY]
+  const flat = (w, d, x, z, top) => floors.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2, top]);
   function box(w, h, d, c, x, y, z, p = scene, cast = true) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z);
     m.castShadow = cast; m.receiveShadow = true; p.add(m); return m;
@@ -233,13 +235,16 @@ export function open(api) {
   box(2, 0.25, 34, 0xd8d3c8, 5, 0.12, -23, scene, false);
   box(XMAX - 4, 0.25, 2, 0xd8d3c8, -(XMAX + 4) / 2, 0.12, -41, scene, false); box(XMAX - 4, 0.25, 2, 0xd8d3c8, (XMAX + 4) / 2, 0.12, -41, scene, false);
   box(XMAX * 2, 0.25, 2, 0xd8d3c8, 0, 0.12, -51, scene, false);
+  flat(XMAX * 2, 8, 0, 0, 0.1); flat(8, 42, 0, -25, 0.1); flat(XMAX * 2, 8, 0, -46, 0.1);
+  for (const z of [-5, 5, -51]) flat(XMAX * 2, 2, 0, z, 0.25);
+  flat(2, 34, -5, -23, 0.25); flat(2, 34, 5, -23, 0.25); flat(XMAX - 4, 2, -(XMAX + 4) / 2, -41, 0.25); flat(XMAX - 4, 2, (XMAX + 4) / 2, -41, 0.25);
   sign('PLOT AVENUE', '#2f8a4f', '#fff', 3.6, 0.7, 6.6, 2.6, -40.2); cyl(0.06, 0.06, 2.4, 0x666666, 6.6, 1.2, -40.3, 6);
 
   // ---------- buildings ----------
   const doors = [];
   BUILDINGS.forEach(b => {
     const front = b.z + b.d / 2;
-    box(b.w + 2, 0.3, b.d + 3, 0xd9d2c4, b.x, 0.15, b.z + 0.8, scene, false); // lot
+    box(b.w + 2, 0.3, b.d + 3, 0xd9d2c4, b.x, 0.15, b.z + 0.8, scene, false); flat(b.w + 2, b.d + 3, b.x, b.z + 0.8, 0.3); // lot
     if (b.id === 'house') {
       box(b.w, b.h, b.d, b.body, b.x, b.h / 2 + 0.3, b.z);
       const roof = new THREE.Mesh(new THREE.ConeGeometry(b.w * 0.78, 3.8, 4), M(b.accent));
@@ -253,15 +258,15 @@ export function open(api) {
       box(8.2, 0.12, 0.08, 0xffffff, b.x - 2.9, 0.95, front + 2.6); box(3.2, 0.12, 0.08, 0xffffff, b.x + 5.4, 0.95, front + 2.6); // rails, gate left open
       sign('MY HOUSE', '#3a6b3a', '#fff', 3.2, 0.8, b.x - 3, 1.5, front + 2.7);
     } else if (b.id === 'cars') {
-      box(b.w, 0.3, b.d, 0xeeeeee, b.x, 0.4, b.z, scene, false);
+      box(b.w, 0.3, b.d, 0xeeeeee, b.x, 0.4, b.z, scene, false); flat(b.w, b.d, b.x, b.z, 0.55);
       const glass = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.h, b.d), new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.3, roughness: 0.1 }));
       glass.position.set(b.x, b.h / 2 + 0.5, b.z); scene.add(glass);
       for (const [w, d, ox, oz] of [[b.w + 0.4, 0.4, 0, -b.d / 2], [b.w + 0.4, 0.4, 0, b.d / 2], [0.4, b.d + 0.4, -b.w / 2, 0], [0.4, b.d + 0.4, b.w / 2, 0]]) box(w, 0.5, d, 0x333842, b.x + ox, b.h + 0.6, b.z + oz);
       for (const ox of [-b.w / 2, b.w / 2]) for (const oz of [-b.d / 2, b.d / 2]) box(0.4, b.h, 0.4, 0x333842, b.x + ox, b.h / 2 + 0.5, b.z + oz);
       box(9, 1.5, 0.25, 0x1d1f26, b.x, b.h + 1.6, front);
       sign('CAR DEALERSHIP', '#1d1f26', '#ffcc33', 8.6, 1.3, b.x, b.h + 1.6, front + 0.14);
-      car(b.x - 4, b.z - 1, 0xe53935, 0.5, true); car(b.x + 3.5, b.z + 1, 0xffffff, -0.4); car(b.x - 1, b.z + 2.6, 0x222831, 0.1);
-      moto(b.x + 6, b.z - 3, 0xff8f00, -0.8); moto(b.x + 3.5, b.z - 3.2, 0x2e7d32, -0.8);
+      car(b.x - 4, b.z - 1, 0xe53935, 0.5, true, 0.55); car(b.x + 3.5, b.z + 1, 0xffffff, -0.4, false, 0.55); car(b.x - 1, b.z + 2.6, 0x222831, 0.1, false, 0.55);
+      moto(b.x + 6, b.z - 3, 0xff8f00, -0.8, 0.55); moto(b.x + 3.5, b.z - 3.2, 0x2e7d32, -0.8, 0.55);
     } else {
       box(b.w, b.h, b.d, b.body, b.x, b.h / 2 + 0.3, b.z);
       box(b.w + 0.6, 0.5, b.d + 0.6, 0xeeeeee, b.x, b.h + 0.55, b.z);
@@ -285,8 +290,8 @@ export function open(api) {
   solids.push([hb.x - hb.w / 2 - 1, hf - 0.2, hb.x + 1.2, hf + 0.2], [hb.x + 3.8, hf - 0.2, hb.x + hb.w / 2 + 1, hf + 0.2]);
 
   // ---------- cars & bikes (props for now) ----------
-  function car(x, z, col, ry = 0, sport = false) {
-    const g = new THREE.Group(); g.position.set(x, 0.3, z); g.rotation.y = ry; scene.add(g);
+  function car(x, z, col, ry = 0, sport = false, y = 0.1) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
     box(4.2, 0.9, 2, col, 0, 0.85, 0, g);
     box(sport ? 2 : 2.4, 0.8, 1.8, col, -0.2, 1.7, 0, g);
     box(sport ? 1.7 : 2.1, 0.62, 1.84, 0x2a3440, -0.2, 1.72, 0, g);
@@ -295,8 +300,8 @@ export function open(api) {
     box(0.1, 0.22, 0.45, 0xd32f2f, -2.1, 0.95, 0.6, g); box(0.1, 0.22, 0.45, 0xd32f2f, -2.1, 0.95, -0.6, g);
     return g;
   }
-  function moto(x, z, col, ry) {
-    const g = new THREE.Group(); g.position.set(x, 0.3, z); g.rotation.y = ry; scene.add(g);
+  function moto(x, z, col, ry, y = 0.1) {
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; scene.add(g);
     for (const a of [0.8, -0.8]) { const w = cyl(0.42, 0.42, 0.2, 0x222222, a, 0.42, 0, 14, g); w.rotation.x = Math.PI / 2; }
     box(1.4, 0.5, 0.4, col, 0, 0.95, 0, g); box(0.7, 0.2, 0.45, 0x222222, -0.35, 1.25, 0, g);
     box(0.1, 0.7, 0.1, 0x888888, 0.75, 1.3, 0, g); box(0.1, 0.1, 0.9, 0x222222, 0.75, 1.65, 0, g);
@@ -307,7 +312,7 @@ export function open(api) {
   traffic[0].userData = { dir: 1, speed: 9 }; traffic[1].userData = { dir: -1, speed: 7 }; traffic[2].userData = { dir: 1, speed: 7 }; traffic[3].userData = { dir: -1, speed: 8 };
 
   // ---------- park (south side) ----------
-  box(36, 0.2, 18, 0x7fbf5f, -14, 0.1, 18, scene, false);
+  box(36, 0.2, 18, 0x7fbf5f, -14, 0.1, 18, scene, false); flat(36, 18, -14, 18, 0.2);
   cyl(3.2, 3.4, 0.8, 0xbfb6a8, -14, 0.4, 18, 16); cyl(2.6, 2.6, 0.82, 0x5ab4e6, -14, 0.42, 18, 16); cyl(0.4, 0.6, 2.4, 0xbfb6a8, -14, 1.2, 18, 10);
   circles.push([-14, 18, 3.6]);
   const benchSeats = [];
@@ -324,9 +329,9 @@ export function open(api) {
     circles.push([x, z, 1.5]);
   }
   // parking lot (future: test drives)
-  box(26, 0.12, 16, 0x6a6d73, 22, 0.08, 18, scene, false);
+  box(26, 0.12, 16, 0x6a6d73, 22, 0.08, 18, scene, false); flat(26, 16, 22, 18, 0.14);
   for (let i = 0; i < 6; i++) box(0.2, 0.14, 5, 0xffffff, 12 + i * 4, 0.1, 14, scene, false);
-  car(14, 14, 0x2f80ed, Math.PI / 2); car(22, 14, 0x8e44ad, -Math.PI / 2);
+  car(14, 14, 0x2f80ed, Math.PI / 2, false, 0.14); car(22, 14, 0x8e44ad, -Math.PI / 2, false, 0.14);
   solids.push([12.8, 11.7, 15.2, 16.3], [20.8, 11.7, 23.2, 16.3]);
   sign('P', '#2f6fd6', '#fff', 1.4, 1.4, 34.5, 3, 10.2); cyl(0.08, 0.08, 2.4, 0x666666, 34.5, 1.2, 10.1, 6);
 
@@ -408,8 +413,15 @@ export function open(api) {
   const frontWall = new THREE.Group(); homeScene.add(frontWall);
   slab(6.2, RH, 0.2, -4.1, RH / 2, RD / 2 + 0.1, wallMat, frontWall); slab(6.2, RH, 0.2, 4.1, RH / 2, RD / 2 + 0.1, wallMat, frontWall);
   slab(2, RH - 2.4, 0.2, 0, (RH + 2.4) / 2, RD / 2 + 0.1, wallMat, frontWall);
-  slab(RW + 0.4, 0.15, RD + 0.4, 0, RH + 0.075, 0, new THREE.MeshBasicMaterial({ color: 0xe4e0d8 }), frontWall).castShadow = false; // ceiling, first person only
-  { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.06, 20), GLOW_EARLY); l.position.set(0, RH - 0.03, 0); frontWall.add(l); }
+  // ceiling (first person only): soft white, a cornice around the walls and a pendant lamp hanging from a ceiling rose
+  const ceilMat = new THREE.MeshStandardMaterial({ color: 0xf3f0ea, emissive: 0x8e8a82, roughness: 1, flatShading: true });
+  slab(RW + 0.4, 0.15, RD + 0.4, 0, RH + 0.075, 0, ceilMat, frontWall).castShadow = false;
+  for (const [w, d, x, z] of [[RW, 0.14, 0, -RD / 2 + 0.07], [RW, 0.14, 0, RD / 2 - 0.07], [0.14, RD, -RW / 2 + 0.07, 0], [0.14, RD, RW / 2 - 0.07, 0]]) slab(w, 0.12, d, x, RH - 0.06, z, ceilMat, frontWall).castShadow = false;
+  { const L = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.position.set(0, y, 0); frontWall.add(m); return m; };
+    L(new THREE.CylinderGeometry(0.16, 0.18, 0.05, 20), ceilMat, RH - 0.025);
+    L(new THREE.CylinderGeometry(0.012, 0.012, 0.32, 6), M(0x333333), RH - 0.2);
+    L(new THREE.CylinderGeometry(0.1, 0.42, 0.32, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x2f3a45, side: THREE.DoubleSide, flatShading: true }), RH - 0.5);
+    L(new THREE.SphereGeometry(0.1, 12, 8), GLOW_EARLY, RH - 0.6); }
   for (const x of [-3.5, 3.5]) { box(2.4, 1.6, 0.04, 0xffffff, x, 1.8, -RD / 2 + 0.01, homeScene, false); box(2.2, 1.4, 0.05, 0x9fd4ff, x, 1.8, -RD / 2 + 0.02, homeScene, false); box(2.5, 0.08, 0.18, 0xffffff, x, 1, -RD / 2 + 0.08, homeScene, false); }
   box(RW, 0.12, 0.04, 0xffffff, 0, 0.06, -RD / 2 + 0.02, homeScene, false);
   box(0.04, 0.12, RD, 0xffffff, -RW / 2 + 0.02, 0.06, 0, homeScene, false); box(0.04, 0.12, RD, 0xffffff, RW / 2 - 0.02, 0.06, 0, homeScene, false);
@@ -584,6 +596,8 @@ export function open(api) {
     if (away || e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     const down = e.type === 'keydown';
     keys[e.code] = down;
+    if (down && !e.repeat && e.code === 'KeyF' && modalOn && !sleeping) { // F also closes whatever is open
+      if ($('.c-mapw').classList.contains('on')) closeMap(); else if (shopOn) closeShop(); else hideModal(); return; }
     if (down && !e.repeat && (e.code === 'KeyF' || e.code === 'Enter') && !modalOn && !editing) doAct();
     if (down && !e.repeat && e.code === 'KeyE' && !modalOn && !editing) { if ($('.c-act2').classList.contains('on')) doAct2(); else doAct(); }
     if (down && !e.repeat && e.code === 'KeyZ' && seated && seated.lie && !modalOn) sleep();
@@ -944,7 +958,7 @@ export function open(api) {
       const d = document.createElement('div'); d.className = 'c-gi';
       const have = it.carry && state.gear.includes(it.id);
       const full = it.vehicle && state.cars.length >= GARAGE.length, no = it.price > bal || full || have;
-      const info = it.vehicle ? `Top speed ${Math.round(it.max * 3.6)} km/h${owned[it.id] ? ' · yours' : ''}` : it.carry ? 'Opens your ToDo' : it.use ? (owned[it.id] ? 'You have ' + owned[it.id] + ' · ' : '') + 'Opens your ToDo' : owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;';
+      const info = it.vehicle ? `Top speed ${Math.round(it.max * 3.6)} km/h${owned[it.id] ? ' · yours' : ''}` : it.carry ? 'Opens your ToDo' : it.use ? (owned[it.id] ? 'You have ' + owned[it.id] + ' · ' : '') + 'Opens your ToDo' : it.n ? it.n + ' separate pieces' + (owned[it.gives] ? ' · you have ' + owned[it.gives] : '') : owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;';
       d.innerHTML = `<img src="${thumbOf(it)}" alt=""><b>${esc(it.name)}</b><small>${info}</small>
         <div class="c-pr">${COIN(14)}${it.price}</div><button ${no ? 'disabled' : ''}>${have ? 'Yours' : full ? 'Garage is full' : it.price > bal ? 'Not enough coins' : 'Buy'}</button>`;
       d.querySelector('button').addEventListener('click', () => buy(it));
@@ -957,12 +971,13 @@ export function open(api) {
     if (it.vehicle && state.cars.length >= GARAGE.length) return;
     const car = it.vehicle ? { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: it.id } : null;
     const next = JSON.parse(JSON.stringify(state));
-    if (car) next.cars.push(car); else if (it.carry) next.gear.push(it.id); else next.inv.push(it.id);
+    const got = Array(it.n || 1).fill(it.gives || it.id);
+    if (car) next.cars.push(car); else if (it.carry) next.gear.push(it.id); else next.inv.push(...got);
     if (api.buy && api.buy(it.price, next) === false) { toast('Not enough coins'); return; }
     sfx.coin();
     if (car) { state.cars.push(car); spawnVehicle(car, state.cars.length - 1); toast(it.name + ' bought! It is in your garage across the street from your house.'); }
     else if (it.carry) { state.gear.push(it.id); toast(it.name + ' bought. Tap Phone at the top to open your ToDo.'); }
-    else { state.inv.push(it.id); toast(it.name + ' bought. Go home and tap Edit room to place it' + (it.top ? ' on a desk.' : '.')); }
+    else { state.inv.push(...got); toast(it.name + ' bought. Go home and tap Edit room to place ' + (got.length > 1 ? 'each one where you like.' : 'it' + (it.top ? ' on a table or desk.' : '.'))); }
     refreshHud(); renderShop();
   }
   function openShop(kind) { sfx.door(); shopKind = kind; shopOn = modalOn = true; stopInput(); renderShop(); $('.c-shop').classList.add('on'); }
@@ -1002,7 +1017,7 @@ export function open(api) {
   // ---------- garage & driving ----------
   state.cars = Array.isArray(state.cars) ? state.cars : [];
   const GARAGE = [-42, -36.5, -31, -25.5, -20].map(x => ({ x, z: 8.4 })); // parked nose to the street
-  box(27.5, 0.12, 4.8, 0x6a6d73, -31, 0.07, 8.4, scene, false);
+  box(27.5, 0.12, 4.8, 0x6a6d73, -31, 0.07, 8.4, scene, false); flat(27.5, 4.8, -31, 8.4, 0.13);
   for (let i = 0; i <= 5; i++) box(0.15, 0.14, 4.4, 0xffffff, -44.75 + i * 5.5, 0.08, 8.4, scene, false);
   cyl(0.06, 0.06, 1.2, 0x666666, -46.2, 0.6, 9.6, 6); sign('MY GARAGE', '#3a6b3a', '#fff', 2.6, 0.65, -46.2, 1.45, 9.65);
   const fleet = []; player.rotation.order = 'YXZ';
@@ -1011,7 +1026,7 @@ export function open(api) {
     const spec = ITEM[c.id]; if (!spec || !spec.vehicle || i >= GARAGE.length) return;
     const g = new THREE.Group(); g.rotation.order = 'YXZ'; spec.build(g, H); scene.add(g);
     const v = { u: c.u, spec, g, x: GARAGE[i].x, z: GARAGE[i].z, th: Math.PI / 2, v: 0 };
-    g.position.set(v.x, 0, v.z); g.rotation.y = v.th; fleet.push(v);
+    v.gy = groundAt(v.x, v.z); g.position.set(v.x, v.gy, v.z); g.rotation.y = v.th; fleet.push(v);
   }
   state.cars.forEach(spawnVehicle);
   cityW.dyn = fleet;
@@ -1059,12 +1074,13 @@ export function open(api) {
     const [fx, fz] = fwd(v.th), nx = v.x + fx * v.v * dt, nz = v.z + fz * v.v * dt;
     if (vehFree(v, nx, nz, v.th)) { v.x = nx; v.z = nz; }
     else { if (Math.abs(v.v) > 7) toast('Bump!'); if (Math.abs(v.v) > 2) sfx.bump(); v.v *= -0.3; }
-    v.g.position.set(v.x, 0, v.z); v.g.rotation.y = v.th;
+    v.gy += (groundAt(v.x, v.z) - v.gy) * Math.min(1, dt * 12);
+    v.g.position.set(v.x, v.gy, v.z); v.g.rotation.y = v.th;
     const lean = v.spec.kind === 'moto' ? -st * Math.min(1, Math.abs(v.v) / 10) * 0.32 : 0;
     v.g.rotation.x += (lean - v.g.rotation.x) * Math.min(1, dt * 6);
     for (const w of v.g.userData.wheels) w.rotation.y -= v.v * dt / v.g.userData.r;
-    if (s.kind === 'moto') { player.position.set(v.x - fx * 0.3, 0.42, v.z - fz * 0.3); player.rotation.z = v.g.rotation.x; }
-    else player.position.set(v.x, 0, v.z);
+    if (s.kind === 'moto') { player.position.set(v.x - fx * 0.3, v.gy + 0.42, v.z - fz * 0.3); player.rotation.z = v.g.rotation.x; }
+    else player.position.set(v.x, v.gy, v.z);
     heading = v.th + Math.PI / 2;
     legL.rotation.x = legR.rotation.x = -1.35; armL.rotation.x = armR.rotation.x = -1.1;
     $('.c-speed span').textContent = Math.round(Math.abs(v.v) * 3.6);
@@ -1090,7 +1106,7 @@ export function open(api) {
     const g = new THREE.Group(); g.position.set(pl.x, 0, pl.z); scene.add(g);
     const v = plotView[pl.id] = { g, pieces: new THREE.Group(), roofs: new THREE.Group(), house: null, door: null };
     g.add(v.pieces, v.roofs);
-    v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa8cc86, 0, 0.07, 0, g, false);
+    v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa8cc86, 0, 0.07, 0, g, false); flat(PLOT_W - 0.4, PLOT_D - 0.4, pl.x, pl.z, 0.14);
     for (const [w, d, x, z] of [[PLOT_W, 0.25, 0, -PLOT_D / 2], [0.25, PLOT_D, -PLOT_W / 2, 0], [0.25, PLOT_D, PLOT_W / 2, 0], [PLOT_W / 2 - 1.6, 0.25, -PLOT_W / 4 - 0.8, PLOT_D / 2], [PLOT_W / 2 - 1.6, 0.25, PLOT_W / 4 + 0.8, PLOT_D / 2]])
       box(w, 0.22, d, 0xcfc8bb, x, 0.11, z, g, false);
     cyl(0.06, 0.06, 1.6, 0x666666, 4.2, 0.8, PLOT_D / 2 + 0.1, 6, g);
@@ -1340,11 +1356,14 @@ export function open(api) {
   addEventListener('resize', resize); resize();
   const camPos = new THREE.Vector3(), look = new THREE.Vector3();
   const R = 0.45;
+  let gy = 0; // smoothed ground height under the player
+  function groundAt(x, z) { let h = 0; for (const [a, b, c, d, t] of floors) if (t > h && x >= a && x <= c && z >= b && z <= d) h = t; return h; }
   function blocked(x, z, rr = R, skip = null) {
     if (W.out(x, z)) return true;
     for (const [a, b, c, d] of W.solids) if (x > a - rr && x < c + rr && z > b - rr && z < d + rr) return true;
     if (W.bsolids) for (const [a, b, c, d] of W.bsolids) if (x > a - rr && x < c + rr && z > b - rr && z < d + rr) return true;
     for (const [cx, cz, r] of W.circles) if ((x - cx) ** 2 + (z - cz) ** 2 < (r + rr) ** 2) return true;
+    if (W === cityW && !drive) for (const c of traffic) { const dx = x - c.position.x, dz = z - c.position.z; if (Math.abs(dx) < 2.2 + rr && Math.abs(dz) < 1.05 + rr) return true; }
     if (W.dyn) for (const v of W.dyn) if (v !== skip && v !== drive) for (const [cx, cz, r] of vehCircles(v)) if ((x - cx) ** 2 + (z - cz) ** 2 < (r + rr) ** 2) return true;
     return false;
   }
@@ -1368,7 +1387,7 @@ export function open(api) {
       const mv = !modalOn && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || Math.hypot(jx, jy) > 0.5);
       heading = seated.hd;
       if (seated.lie) {
-        player.position.set(seated.x, seated.y + 0.24, seated.z);
+        player.position.set(seated.x, seated.y, seated.z);
         player.rotation.x = -Math.PI / 2; legL.rotation.x = legR.rotation.x = 0; armL.rotation.x = armR.rotation.x = 0.1;
       } else {
         player.position.set(seated.x, seated.y - 0.85, seated.z); player.rotation.x = 0;
@@ -1393,7 +1412,7 @@ export function open(api) {
       const target = fp ? yaw + Math.PI : Math.atan2(dx, dz);
       let diff = target - heading; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); heading += diff * Math.min(1, dt * 12);
       const ph = Math.floor(walk / Math.PI); walk += dt * speed * 1.6;
-      if (Math.floor(walk / Math.PI) !== ph) sfx.step(W === homeW);
+      if (Math.floor(walk / Math.PI) !== ph && jumpH <= 0) sfx.step(W === homeW);
     } else walk *= 0.85;
     player.rotation.y = heading;
     const sw = Math.sin(walk) * Math.min(0.7, len);
@@ -1403,7 +1422,8 @@ export function open(api) {
       if (jumpH <= 0) { jumpH = 0; jumpV = 0; sfx.step(W === homeW); }
       legL.rotation.x = 0.5; legR.rotation.x = -0.3; armL.rotation.x = armR.rotation.x = -2.4;
     }
-    player.position.y = Math.abs(Math.sin(walk)) * 0.06 * Math.min(1, len) + jumpH;
+    { const gt = W === cityW ? groundAt(player.position.x, player.position.z) : 0; gy += (gt - gy) * Math.min(1, dt * 16); if (Math.abs(gt - gy) < 0.005 || Math.abs(gt - gy) > 0.5) gy = gt; }
+    player.position.y = gy + (jumpH > 0 ? 0 : Math.abs(Math.sin(walk)) * 0.06 * Math.min(1, len)) + jumpH;
     }
     player.rotation.y = heading;
     player.visible = !fp && !(drive && drive.spec.kind === 'car');
@@ -1441,7 +1461,9 @@ export function open(api) {
         const ahead = (player.position.x - c.position.x) * c.userData.dir, side = Math.abs(player.position.z - c.position.z);
         const want = ahead > -2.6 && ahead < 7 && side < 1.9 ? 0 : 1;  // brake for the player
         c.userData.k = (c.userData.k ?? 1) + (want - (c.userData.k ?? 1)) * Math.min(1, dt * 4);
-        c.position.x += c.userData.dir * c.userData.speed * c.userData.k * dt; if (c.position.x > XMAX + 2) c.position.x = -XMAX - 2; if (c.position.x < -XMAX - 2) c.position.x = XMAX + 2; }
+        c.position.x += c.userData.dir * c.userData.speed * c.userData.k * dt; if (c.position.x > XMAX + 2) c.position.x = -XMAX - 2; if (c.position.x < -XMAX - 2) c.position.x = XMAX + 2; 
+        if (!drive && !seated) { const p = player.position, dx = p.x - c.position.x, dz = p.z - c.position.z; // never end up inside a car
+          if (Math.abs(dx) < 2.2 + R && Math.abs(dz) < 1.05 + R) p.z = c.position.z + Math.sign(dz || 1) * (1.06 + R); } }
       for (const c of clouds) { c.position.x += dt * 1.2; if (c.position.x > 110) c.position.x = -110; }
       const myPlot = !building && !fp ? plotOf(player.position) : null;
       for (const pl of PLOTS) { const v = plotView[pl.id]; if (!v.roofs.children.length) continue;
@@ -1453,15 +1475,15 @@ export function open(api) {
     if (fp && drive) {
       yaw += drive.th - lastTh; lastTh = drive.th;
       const [fx, fz] = fwd(drive.th), off = drive.g.userData.camX || 0;
-      camera.position.set(drive.x + fx * off, drive.g.userData.seat, drive.z + fz * off);
+      camera.position.set(drive.x + fx * off, drive.gy + drive.g.userData.seat, drive.z + fz * off);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else if (fp && seated) {
-      if (seated.lie) { const c = Math.cos(seated.hd), s = Math.sin(seated.hd); camera.position.set(player.position.x - s * 2.05, seated.y + 0.45, player.position.z - c * 2.05); }
+      if (seated.lie) { const c = Math.cos(seated.hd), s = Math.sin(seated.hd); camera.position.set(player.position.x - s * 2.1, seated.y + 0.3, player.position.z - c * 2.1); }
       else camera.position.set(player.position.x, player.position.y + 2.05, player.position.z);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else if (fp) {
       heading = yaw + Math.PI;
-      camera.position.set(player.position.x, 2.1 + jumpH + Math.sin(walk * 2) * 0.05 * Math.min(1, len), player.position.z);
+      camera.position.set(player.position.x, gy + 2.1 + jumpH + Math.sin(walk * 2) * 0.05 * Math.min(1, len), player.position.z);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else {
       if (building) {
@@ -1505,7 +1527,7 @@ export function open(api) {
     removeEventListener('keydown', onKey); removeEventListener('keyup', onKey); removeEventListener('resize', resize);
     document.removeEventListener('visibilitychange', onVis);
     for (const s of [scene, homeScene]) s.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material && o.material.map) o.material.map.dispose(); });
-    [...mats.values(), ...glowMats.values(), GLOW_EARLY, wallMat, floorMat, plankMat, selMark.material].forEach(m => m.dispose());
+    [...mats.values(), ...glowMats.values(), GLOW_EARLY, ceilMat, wallMat, floorMat, plankMat, selMark.material].forEach(m => m.dispose());
     for (const o of boardTexs.values()) { o.mat.dispose(); o.tex.dispose(); }
     renderer.dispose(); if (thumbR) thumbR.dispose(); sfx.dispose(); removeEventListener('keydown', wake);
     root.remove();
