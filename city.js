@@ -984,7 +984,7 @@ export function open(api) {
     if (car) next.cars.push(car); else if (it.carry) next.gear.push(it.id); else next.inv.push(...got);
     if (api.buy && api.buy(it.price, next) === false) { toast('Not enough coins'); return; }
     sfx.coin();
-    if (car) { state.cars.push(car); spawnVehicle(car, state.cars.length - 1); toast(it.name + ' bought! It is in your garage across the street from your house.'); }
+    if (car) { state.cars.push(car); spawnVehicle(car, state.cars.length - 1); toast(it.name + ' bought! It is on the parking across the street from your house.'); }
     else if (it.carry) { state.gear.push(it.id); toast(it.name + ' bought. Tap Phone at the top to open your ToDo.'); }
     else { state.inv.push(...got); toast(it.name + ' bought. Go home and tap Edit room to place ' + (got.length > 1 ? 'each one where you like.' : 'it' + (it.top ? ' on a table or desk.' : '.'))); }
     refreshHud(); renderShop();
@@ -1028,7 +1028,7 @@ export function open(api) {
   const GARAGE = [-42, -36.5, -31, -25.5, -20].map(x => ({ x, z: 8.4 })); // parked nose to the street
   box(27.5, 0.12, 4.8, 0x6a6d73, -31, 0.07, 8.4, scene, false); flat(27.5, 4.8, -31, 8.4, 0.13);
   for (let i = 0; i <= 5; i++) box(0.15, 0.14, 4.4, 0xffffff, -44.75 + i * 5.5, 0.08, 8.4, scene, false);
-  cyl(0.06, 0.06, 1.2, 0x666666, -46.2, 0.6, 9.6, 6); sign('MY GARAGE', '#3a6b3a', '#fff', 2.6, 0.65, -46.2, 1.45, 9.65);
+  cyl(0.06, 0.06, 1.2, 0x666666, -46.2, 0.6, 9.6, 6); sign('PARKING', '#2f6fd6', '#fff', 2.6, 0.65, -46.2, 1.45, 9.65);
   const fleet = []; player.rotation.order = 'YXZ';
   const fwd = th => [Math.cos(th), -Math.sin(th)];
   function spawnVehicle(c, i) {
@@ -1527,8 +1527,17 @@ export function open(api) {
   document.addEventListener('visibilitychange', onVis);
 
   let closed = false;
+  // come back where you left: on the street or inside one of your houses
+  { const ps = state.pos;
+    if (ps && isFinite(ps.x) && isFinite(ps.z)) {
+      if (ps.home && (ps.home === 'main' || (state.homes || {})[ps.home])) { if (ps.home !== homeKey) loadHome(ps.home); goTo(homeW, ps.x, ps.z, ps.hd || 0); }
+      else if (!ps.home && !blocked(ps.x, ps.z)) { player.position.set(ps.x, 0, ps.z); heading = ps.hd || 0; }
+    } }
   function close() {
     if (closed) return; closed = true;
+    { const p = drive ? { x: drive.x, z: drive.z } : player.position;
+      let x = p.x, z = p.z; if (drive) { const [fx, fz] = fwd(drive.th); x -= fz * 2; z += fx * 2; } // next to the car
+      state.pos = { home: W === homeW ? homeKey : null, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, hd: heading }; }
     dirty = true; flush();
     cancelAnimationFrame(raf); clearInterval(hudTimer); clearTimeout(toastT);
     if (document.pointerLockElement === cv) document.exitPointerLock();
