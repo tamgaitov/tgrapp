@@ -4,6 +4,7 @@ import * as THREE from './vendor/three.module.min.js';
 import { CATALOG, ITEM, WALLS, FLOORS } from './city-items.js';
 import { createAudio } from './city-audio.js';
 import { drawBoardSnap } from './city-board.js';
+import { WEAR, WEAR_BY, SLOTS, DEFAULT_OUTFIT, buildChar } from './city-wear.js';
 
 const BUILDINGS = [
   { id: 'furniture', name: 'Furniture',  x: -50, z: -14, w: 12, d: 8,  h: 6,   body: 0xf2e6cf, accent: 0x8d5a2b },
@@ -12,9 +13,7 @@ const BUILDINGS = [
   { id: 'tech',   name: 'Electronics',   x: 12,  z: -14, w: 12, d: 8,  h: 7,   body: 0xd7e4f2, accent: 0x2f6fd6 },
   { id: 'cars',   name: 'Car dealership', x: 33, z: -15, w: 16, d: 10, h: 4.6, body: 0xe8e8e8, accent: 0x1d1f26 }
 ];
-const SOON = {
-  clothes: 'Clothes shop. Coming soon: outfits for your character, paid with coins.',
-};
+const SOON = {};
 
 const CSS = `
 #city{position:fixed;inset:0;z-index:10000;background:#a9d8f5;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;
@@ -103,6 +102,9 @@ const CSS = `
 #city .c-clock{font-variant-numeric:tabular-nums}
 #city .c-fade{position:absolute;inset:0;background:#05060c;opacity:0;pointer-events:none;transition:opacity .8s;display:flex;align-items:center;justify-content:center;color:#cfd6ff;font-weight:700;font-size:22px}
 #city .c-fade.on{opacity:1}
+#city .c-tabs{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+#city .c-tabs button{background:#eef1f5;color:#1c1c24}
+#city .c-tabs button.on{background:#1c1c24;color:#fff}
 #city .c-phone{display:none}
 #city .c-phone.on{display:flex}
 #city .c-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2b5a7a}
@@ -317,16 +319,13 @@ export function open(api) {
 
   // ---------- player ----------
   const player = new THREE.Group(); scene.add(player);
-  const SKIN = 0xf1c27d;
-  const limb = (w, h, d, c, x, y) => { const p = new THREE.Group(); p.position.set(x, y, 0); player.add(p); box(w, h, d, c, 0, -h / 2, 0, p); return p; };
-  const legL = limb(0.32, 0.85, 0.34, 0x2b3a55, -0.17, 0.85), legR = limb(0.32, 0.85, 0.34, 0x2b3a55, 0.17, 0.85);
-  box(0.36, 0.14, 0.5, 0x222222, 0, -0.8, 0.06, legL); box(0.36, 0.14, 0.5, 0x222222, 0, -0.8, 0.06, legR);
-  box(0.78, 0.95, 0.46, 0xffb300, 0, 1.33, 0, player);
-  const armL = limb(0.22, 0.85, 0.24, 0xffb300, -0.51, 1.75), armR = limb(0.22, 0.85, 0.24, 0xffb300, 0.51, 1.75);
-  box(0.2, 0.22, 0.22, SKIN, 0, -0.9, 0, armL); box(0.2, 0.22, 0.22, SKIN, 0, -0.9, 0, armR);
-  box(0.58, 0.58, 0.56, SKIN, 0, 2.12, 0, player);
-  box(0.62, 0.2, 0.6, 0x3b2a1a, 0, 2.46, -0.02, player); box(0.62, 0.4, 0.14, 0x3b2a1a, 0, 2.28, -0.26, player);
-  box(0.08, 0.08, 0.04, 0x222222, -0.13, 2.16, 0.29, player); box(0.08, 0.08, 0.04, 0x222222, 0.13, 2.16, 0.29, player);
+  let legL, legR, armL, armR;
+  const PH = { box: (w, h, d, c, x, y, z, g) => box(w, h, d, c, x, y, z, g), cyl: (rt, rb, h, c, x, y, z, seg, g) => cyl(rt, rb, h, c, x, y, z, seg || 8, g),
+    ico: (r, c, x, y, z, g) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), M(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; } };
+  function dress(outfit) {
+    player.traverse(o => { if (o.geometry) o.geometry.dispose(); }); player.clear();
+    ({ legL, legR, armL, armR } = buildChar(player, PH, outfit));
+  }
   player.position.set(-30, 0, 5); // start in front of the house
   let heading = Math.PI, walk = 0;
 
@@ -339,6 +338,9 @@ export function open(api) {
   Object.assign(lamp.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 }); lamp.shadow.bias = -0.0005; homeScene.add(lamp);
   const state = Object.assign({ inv: [], home: [], wall: 0, floor: 0 }, (api.state && api.state()) || {});
   state.inv = Array.isArray(state.inv) ? state.inv : []; state.home = Array.isArray(state.home) ? state.home : []; state.gear = Array.isArray(state.gear) ? state.gear : [];
+  state.wardrobe = Array.isArray(state.wardrobe) ? state.wardrobe : [];
+  state.outfit = { ...DEFAULT_OUTFIT, ...(state.outfit || {}) };
+  dress(state.outfit);
   if (!state.v) { state.v = 1; state.home.unshift({ u: 'b0', id: 'board', x: 0, z: -4.6, r: 0 }); }
   let saveT = 0, dirty = false;
   const flush = () => { clearTimeout(saveT); if (dirty && api.save) api.save(JSON.parse(JSON.stringify(state))); dirty = false; };
@@ -441,7 +443,8 @@ export function open(api) {
       if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setPixelRatio(1); thumbR.setSize(200, 160, false); thumbR.outputColorSpace = THREE.SRGBColorSpace; }
       const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 1.5)); const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(3, 6, 5); s.add(dl);
       const g = new THREE.Group(); it.build(g, H); s.add(g);
-      const bb = new THREE.Box3().setFromObject(g), c = bb.getCenter(new THREE.Vector3()), r = bb.getSize(new THREE.Vector3()).length() * 0.5;
+      const bb = new THREE.Box3().setFromObject(g); if (it.focus) bb.min.y = Math.max(bb.min.y, it.focus);
+      const c = bb.getCenter(new THREE.Vector3()), r = bb.getSize(new THREE.Vector3()).length() * 0.5;
       const cam = new THREE.PerspectiveCamera(30, 200 / 160, 0.05, 60);
       cam.position.copy(c).add(new THREE.Vector3(0.6, 0.55, 0.85).normalize().multiplyScalar(r / Math.sin(15 * Math.PI / 180) * 0.95)); cam.lookAt(c);
       thumbR.render(s, cam); const url = thumbR.domElement.toDataURL('image/png');
@@ -743,8 +746,10 @@ export function open(api) {
   function useItem(g) {
     const e = g.userData.e; sfx.click();
     if (e.id === 'board') useApp(boardCtx(e) === 'all' ? { page: 'todo' } : { board: boardCtx(e) });
+    else if (ITEM[e.id].use === 'closet') openShop('closet');
     else useApp({ page: 'todo' });
   }
+  const useLabel = g => { const e = g.userData.e; return e.id === 'board' ? 'Open board' : ITEM[e.id].use === 'closet' ? 'Change clothes' : 'Use · ' + ITEM[e.id].name; };
   const usePhone = () => { sfx.click(); useApp({ page: 'todo' }); };
   function findUse() {
     if (W !== homeW) return null;
@@ -815,8 +820,40 @@ export function open(api) {
 
   // shops
   let shopKind = null;
-  const SHOP_NAME = { furniture: 'Furniture store', tech: 'Electronics', cars: 'Car dealership' };
+  const SHOP_NAME = { furniture: 'Furniture store', tech: 'Electronics', cars: 'Car dealership', clothes: 'Clothes shop', closet: 'My clothes' };
+  let wearTab = 'top';
+  const ownsWear = w => w.free || state.wardrobe.includes(w.id);
+  const wearThumb = w => ({ id: 'w_' + w.id, focus: ['hat', 'hair', 'acc'].includes(w.slot) ? 1.55 : 0, build: (g, h) => buildChar(g, h, { ...state.outfit, [w.slot]: w.id }) });
+  function renderWear() {
+    const bal = api.balance(), closet = shopKind === 'closet', grid = $('.c-grid');
+    $('.c-shop-h b').textContent = SHOP_NAME[shopKind]; $('.c-shop-h span').innerHTML = COIN(18) + bal;
+    grid.innerHTML = '';
+    const tabs = document.createElement('div'); tabs.className = 'c-tabs';
+    SLOTS.forEach(([k, n]) => { const b = document.createElement('button'); b.textContent = n; b.className = k === wearTab ? 'on' : ''; b.addEventListener('click', () => { wearTab = k; renderWear(); }); tabs.appendChild(b); });
+    grid.appendChild(tabs);
+    const list = WEAR.filter(w => w.slot === wearTab && (!closet || ownsWear(w)));
+    if (!list.length) { const e = document.createElement('div'); e.className = 'c-tabs'; e.style.color = '#888'; e.textContent = 'Nothing here yet. Buy clothes in the Clothes shop on the main street.'; grid.appendChild(e); }
+    list.forEach(w => {
+      const d = document.createElement('div'); d.className = 'c-gi';
+      const own = ownsWear(w), on = state.outfit[w.slot] === w.id;
+      const label = on ? (w.optional ? 'Take off' : 'Wearing') : own ? 'Wear' : w.price > bal ? 'Not enough coins' : 'Buy';
+      d.innerHTML = `<img src="${thumbOf(wearThumb(w))}" alt=""><b>${esc(w.name)}</b><small>${on ? 'On you' : own ? 'Yours' : '&nbsp;'}</small>
+        <div class="c-pr">${own ? '&nbsp;' : COIN(14) + w.price}</div><button ${(!own && w.price > bal) || (on && !w.optional) ? 'disabled' : ''}>${label}</button>`;
+      d.querySelector('button').addEventListener('click', () => {
+        if (on) { if (w.optional) wear(w.slot, null); return; }
+        if (own) { wear(w.slot, w.id); return; }
+        if (w.price > api.balance()) return;
+        flush();
+        const next = JSON.parse(JSON.stringify(state)); next.wardrobe.push(w.id); next.outfit[w.slot] = w.id;
+        if (api.buy && api.buy(w.price, next) === false) { toast('Not enough coins'); return; }
+        sfx.coin(); state.wardrobe.push(w.id); state.outfit[w.slot] = w.id; dress(state.outfit); thumbs.clear(); refreshHud(); renderWear(); toast(w.name + ': yours. Looking good!');
+      });
+      grid.appendChild(d);
+    });
+  }
+  function wear(slot, id) { state.outfit[slot] = id; dress(state.outfit); persist(); sfx.click(); thumbs.clear(); renderWear(); }
   function renderShop() {
+    if (shopKind === 'clothes' || shopKind === 'closet') { renderWear(); return; }
     const bal = api.balance(), owned = {};
     [...state.inv, ...state.home.map(e => e.id), ...state.cars.map(c => c.id)].forEach(id => { owned[id] = (owned[id] || 0) + 1; });
     $('.c-shop-h b').textContent = SHOP_NAME[shopKind];
@@ -862,7 +899,7 @@ export function open(api) {
     const id = door.b.id;
     if (id === 'house') { goTo(homeW, 0, RD / 2 - 1.8, Math.PI); return; }
     if (id === 'exit') { goTo(cityW, hb.x + 2.5, hb.z + hb.d / 2 + 3.6, 0); return; }
-    if (id === 'furniture' || id === 'tech' || id === 'cars') { openShop(id); return; }
+    if (id === 'furniture' || id === 'tech' || id === 'cars' || id === 'clothes') { openShop(id); return; }
     modalOn = true; stopInput();
     $('.c-modal h3').textContent = door.b.name;
     $('.c-modal p').textContent = SOON[id] || '';
@@ -1042,13 +1079,13 @@ export function open(api) {
     if (seated) label = seated.lie ? 'Get up' : 'Stand up';
     else if (drive) label = 'Get out';
     else if (nearVeh) label = (nearVeh.spec.kind === 'car' ? 'Drive · ' : 'Ride · ') + nearVeh.spec.name;
-    else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : (['furniture', 'tech', 'cars'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
+    else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : (['furniture', 'tech', 'cars', 'clothes'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
     else if (nearSeat) label = (nearSeat.lie ? 'Lie down · ' : 'Sit · ') + nearSeat.name;
-    else if (useMain) label = (nearUse.userData.e.id === 'board' ? 'Open board' : 'Use · ' + ITEM[nearUse.userData.e.id].name);
+    else if (useMain) label = useLabel(nearUse);
     const html = esc(label) + (touch ? '' : '<small>F</small>');
     if (act.dataset.h !== html) { act.dataset.h = html; act.innerHTML = html; }
     const lying = !!(seated && seated.lie), a2 = (lying || (!!nearUse && !useMain)) && !modalOn && !editing; $('.c-act2').classList.toggle('on', a2);
-    if (a2) { const h2 = lying ? 'Sleep' + (touch ? '' : ' <small style="opacity:.7">Z</small>') : esc(nearUse.userData.e.id === 'board' ? 'Open board' : 'Use · ' + ITEM[nearUse.userData.e.id].name) + (touch ? '' : ' <small style="opacity:.7">E</small>');
+    if (a2) { const h2 = lying ? 'Sleep' + (touch ? '' : ' <small style="opacity:.7">Z</small>') : esc(useLabel(nearUse)) + (touch ? '' : ' <small style="opacity:.7">E</small>');
       if ($('.c-act2').dataset.h !== h2) { $('.c-act2').dataset.h = h2; $('.c-act2').innerHTML = h2; } }
     if (W === cityW) {
       for (const c of traffic) {

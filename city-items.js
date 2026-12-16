@@ -78,7 +78,7 @@ export const CATALOG = [
         h.box(bw, bh, 0.28, cols[(k + s * 2) % cols.length], x + bw / 2, y + 0.03 + bh / 2, 0.02, g); x += bw + 0.015; } }
     });
   } },
-  { id: 'wardrobe', name: 'Wardrobe', price: 200, shop: 'furniture', w: 1.6, d: 0.6, build(g, h) {
+  { id: 'wardrobe', name: 'Wardrobe', price: 200, shop: 'furniture', w: 1.6, d: 0.6, use: 'closet', build(g, h) {
     h.box(1.6, 2.2, 0.6, 0xece6dc, 0, 1.1, 0, g); h.box(0.02, 2.05, 0.01, 0xa89f91, 0, 1.1, 0.305, g);
     h.box(0.04, 0.3, 0.04, METAL, -0.1, 1.15, 0.32, g); h.box(0.04, 0.3, 0.04, METAL, 0.1, 1.15, 0.32, g);
     h.box(1.66, 0.06, 0.64, WOOD, 0, 2.22, 0, g);
