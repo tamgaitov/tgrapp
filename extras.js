@@ -387,6 +387,18 @@
   .rpg-tab:hover { color: var(--text); }
   .rpg-tab.on { color: var(--text); border-bottom-color: var(--accent); }
   .rpg-hero-wrap { display: flex; gap: 18px; align-items: stretch; }
+  body.city-app #city { z-index: 1 !important; filter: brightness(.82) saturate(.9); }
+  #city-shade { position: fixed; inset: 0; z-index: 3; }
+  #city-frame { position: fixed; z-index: 5; display: flex; overflow: hidden; background: var(--bg); box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+  #city-frame > #main, #city-frame > #sidebar { height: auto; max-height: none; }
+  #city-frame.cf-board { inset: 64px 4vw 4vh; border: 14px solid #d3d8de; border-radius: 8px; outline: 3px solid #8e959d; }
+  #city-frame.cf-pc { inset: 64px 5vw 6vh; border: 14px solid #141519; border-bottom-width: 24px; border-radius: 14px; }
+  #city-frame.cf-phone { top: 64px; bottom: 3vh; left: 50%; width: min(420px, 94vw); margin-left: calc(min(420px, 94vw) / -2); border: 12px solid #111214; border-radius: 40px; }
+  body.city-app #city-back { top: calc(12px + env(safe-area-inset-top)); bottom: auto; }
+  @media (max-width: 640px) {
+    #city-frame.cf-board, #city-frame.cf-pc { inset: calc(60px + env(safe-area-inset-top)) 6px 6px; border-width: 7px; border-radius: 10px; }
+    #city-frame.cf-phone { top: calc(60px + env(safe-area-inset-top)); bottom: 6px; left: 6px; right: 6px; width: auto; margin: 0; border-width: 8px; border-radius: 28px; }
+  }
   #city-back { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 9999; border: none; border-radius: 22px; padding: 12px 20px; background: #4c8bf5; color: #fff; font: inherit; font-weight: 700; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.28); cursor: pointer; }
   .city-card { display: flex; gap: 18px; align-items: center; background: var(--surface, rgba(127,127,127,.06)); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
   .city-art { position: relative; flex: none; width: 170px; height: 120px; border-radius: 12px; overflow: hidden; background: linear-gradient(#a9d8f5 0 55%, #8cc66b 55%); }
@@ -2338,15 +2350,31 @@
     // boards for the in-game whiteboard, and the real app opened from an in-game phone, computer or board
     boards: () => (window.__tgr && window.__tgr.boardList ? window.__tgr.boardList() : []),
     boardSnap: ctx => (window.__tgr && window.__tgr.boardSnap ? window.__tgr.boardSnap(ctx) : null),
+    // the real app, shown on top of the game in a frame (board, monitor or phone): the very same page, theme and data
     openApp: (where, back) => {
+      where = where || {};
       try {
-        if (where && where.board && window.__tgr && window.__tgr.openBoard) window.__tgr.openBoard(where.board);
+        if (where.board && window.__tgr && window.__tgr.openBoard) window.__tgr.openBoard(where.board);
         else if (typeof navigateToPage === 'function') navigateToPage('todo');
       } catch (e) { console.error(e); }
+      const mode = where.frame || 'pc';
+      const moved = (mode === 'pc' ? ['sidebar', 'main'] : ['main']).map(id => document.getElementById(id)).filter(Boolean);
+      const marks = moved.map(n => { const c = document.createComment('city'); n.before(c); return c; });
+      const shade = document.createElement('div'); shade.id = 'city-shade';
+      const fr = document.createElement('div'); fr.id = 'city-frame'; fr.className = 'cf-' + mode;
+      fr.append(...moved); document.body.append(shade, fr); document.body.classList.add('city-app');
       let b = document.getElementById('city-back');
       if (!b) { b = document.createElement('button'); b.id = 'city-back'; document.body.appendChild(b); }
       b.textContent = 'Back to the city';
-      b.onclick = () => { b.remove(); back(); };
+      const onKey = e => { if (e.key === 'Escape' && !document.querySelector('#sync-modal[style*="flex"]')) done(); };
+      const done = () => {
+        removeEventListener('keydown', onKey);
+        moved.forEach((n, i) => marks[i].replaceWith(n));
+        fr.remove(); shade.remove(); b.remove(); document.body.classList.remove('city-app');
+        dispatchEvent(new Event('resize')); back();
+      };
+      b.onclick = done; shade.onclick = done; addEventListener('keydown', onKey);
+      dispatchEvent(new Event('resize'));
     }
   };
   let cityLoading = false;

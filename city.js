@@ -19,6 +19,7 @@ const BUILDINGS = [
 const SOON = {};
 
 const CSS = `
+#city.app-open>:not(canvas){display:none!important}
 #city{position:fixed;inset:0;z-index:10000;background:#a9d8f5;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden;
   font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1c1c24}
 #city canvas{display:block;width:100%;height:100%}
@@ -822,21 +823,29 @@ export function open(api) {
 
   // ---------- your real ToDo, opened from a computer, a phone or a board ----------
   let away = false, nearUse = null;
-  function useApp(where) {
+  // the real app opens on top of the game, framed like the thing you use (board, monitor or phone); the city stays behind it
+  function useApp(where, g) {
     if (!api.openApp) { toast('This opens your ToDo app'); return; }
     if (seated && seated.lie) standUp();
     away = true; dirty = true; flush(); stopInput(); cancelAnimationFrame(raf); sfx.suspend();
-    root.style.display = 'none';
-    api.openApp(where, () => { away = false; root.style.display = ''; sfx.resume(); last = performance.now(); first = true; raf = requestAnimationFrame(frame); refreshHud(); });
+    if (g && W === homeW) { // look straight at the board or the screen you walked up to
+      const e = g.userData.e, k = g.scale.x, a = g.rotation.y, isB = e.id === 'board';
+      const cy = isB ? 1.55 * k : (e.y || 0) + 0.45, dist = isB ? 2.7 * k : 1.5;
+      camera.position.set(e.x + Math.sin(a) * dist, cy + (isB ? 0 : 0.3), e.z + Math.cos(a) * dist); camera.lookAt(e.x, cy, e.z);
+      const pv = player.visible, fw = frontWall.visible; player.visible = false; frontWall.visible = true;
+      renderer.render(W.scene, camera); player.visible = pv; frontWall.visible = fw;
+    }
+    root.classList.add('app-open');
+    api.openApp(where, () => { away = false; root.classList.remove('app-open'); sfx.resume(); last = performance.now(); first = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); refreshHud(); });
   }
   function useItem(g) {
     const e = g.userData.e; sfx.click();
-    if (e.id === 'board') useApp(boardCtx(e) === 'all' ? { page: 'todo' } : { board: boardCtx(e) });
+    if (e.id === 'board') useApp(boardCtx(e) === 'all' ? { page: 'todo', frame: 'board' } : { board: boardCtx(e), frame: 'board' }, g);
     else if (ITEM[e.id].use === 'closet') openShop('closet');
-    else useApp({ page: 'todo' });
+    else useApp({ page: 'todo', frame: 'pc' }, g);
   }
   const useLabel = g => { const e = g.userData.e; return e.id === 'board' ? 'Open board' : ITEM[e.id].use === 'closet' ? 'Change clothes' : 'Use · ' + ITEM[e.id].name; };
-  const usePhone = () => { sfx.click(); useApp({ page: 'todo' }); };
+  const usePhone = () => { sfx.click(); useApp({ page: 'todo', frame: 'phone' }); };
   function findUse() {
     if (W !== homeW) return null;
     let best = null, bd = 1e9; const p = player.position;
@@ -1352,7 +1361,7 @@ export function open(api) {
   });
 
   // ---------- loop ----------
-  function resize() { const w = root.clientWidth, h = root.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  function resize() { const w = root.clientWidth, h = root.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (away) renderer.render(W.scene, camera); }
   addEventListener('resize', resize); resize();
   const camPos = new THREE.Vector3(), look = new THREE.Vector3();
   const R = 0.45;
