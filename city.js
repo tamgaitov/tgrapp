@@ -93,6 +93,15 @@ const CSS = `
 #city .c-toast{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(20,20,30,.85);color:#fff;padding:9px 16px;
   border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center}
 #city .c-toast.on{opacity:1}
+#city .c-jump{position:absolute;right:136px;bottom:calc(44px + env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;border:none;background:rgba(255,255,255,.85);font-family:inherit;font-weight:700;font-size:13px;color:#1c1c24;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;display:none}
+#city.touch .c-jump{display:block}
+#city.driving .c-jump,#city.editing .c-jump,#city.seated .c-jump{display:none!important}
+#city .c-act small{display:block;font-size:11px;opacity:.75;font-weight:600}
+#city .c-act2{position:absolute;right:24px;bottom:calc(140px + env(safe-area-inset-bottom));min-width:96px;height:56px;padding:0 18px;border-radius:28px;border:none;background:#3d3a8c;color:#fff;font-family:inherit;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;cursor:pointer}
+#city .c-act2.on{display:block}
+#city .c-clock{font-variant-numeric:tabular-nums}
+#city .c-fade{position:absolute;inset:0;background:#05060c;opacity:0;pointer-events:none;transition:opacity .8s;display:flex;align-items:center;justify-content:center;color:#cfd6ff;font-weight:700;font-size:22px}
+#city .c-fade.on{opacity:1}
 #city .c-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2b5a7a}
 `;
 
@@ -103,18 +112,18 @@ export function open(api) {
   if (!document.getElementById('city-css')) { const st = document.createElement('style'); st.id = 'city-css'; st.textContent = CSS; document.head.appendChild(st); }
   const root = document.createElement('div'); root.id = 'city';
   root.innerHTML = `<div class="c-load">Loading city…</div>
-    <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><div class="c-pill c-speed"><span>0</span>&nbsp;km/h</div><div class="c-sp"></div>
+    <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><button class="c-pill c-clock" title="Time of day (tap to skip ahead)"></button><div class="c-pill c-speed"><span>0</span>&nbsp;km/h</div><div class="c-sp"></div>
       <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st person</button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
     <div class="c-tasks"></div>
     <div class="c-joy idle"><i></i></div>
-    <button class="c-act"></button><button class="c-horn">Horn</button>
+    <button class="c-act"></button><button class="c-act2"></button><button class="c-horn">Horn</button><button class="c-jump">Jump</button>
     <div class="c-hint"></div><div class="c-cross"></div>
     <div class="c-modal"><div class="c-card"><h3></h3><p></p><button>OK</button></div></div>
     <div class="c-edit"><div class="c-sel"><b></b><button data-a="rot">Rotate</button><button data-a="away">Put away</button><button data-a="ok" class="c-pri">OK</button></div>
       <div class="c-inv"></div>
       <div class="c-row">Walls<div class="c-sw c-walls"></div>Floor<div class="c-sw c-floors"></div></div></div>
     <div class="c-shop"><div class="c-shop-card"><div class="c-shop-h"><b></b><span></span><button class="c-shop-x">Close</button></div><div class="c-grid"></div></div></div>
-    <div class="c-toast"></div>`;
+    <div class="c-toast"></div><div class="c-fade"></div>`;
   document.body.appendChild(root);
   const $ = s => root.querySelector(s);
   const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -126,7 +135,7 @@ export function open(api) {
   root.addEventListener('pointerdown', wake); addEventListener('keydown', wake);
   sfx.resume();
   let hintT = 0;
-  if (!touch) $('.c-joy').style.display = 'none';
+  if (!touch) $('.c-joy').style.display = 'none'; else root.classList.add('touch');
 
   // ---------- renderer & scene ----------
   const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -138,7 +147,7 @@ export function open(api) {
   scene.background = new THREE.Color(0xa9d8f5);
   scene.fog = new THREE.Fog(0xa9d8f5, 60, 130);
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 300);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.15));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x88aa77, 1.15); scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xfff2dd, 2.1);
   sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -35, right: 35, top: 35, bottom: -35, near: 1, far: 120 });
@@ -253,7 +262,9 @@ export function open(api) {
   box(36, 0.2, 18, 0x7fbf5f, -14, 0.1, 18, scene, false);
   cyl(3.2, 3.4, 0.8, 0xbfb6a8, -14, 0.4, 18, 16); cyl(2.6, 2.6, 0.82, 0x5ab4e6, -14, 0.42, 18, 16); cyl(0.4, 0.6, 2.4, 0xbfb6a8, -14, 1.2, 18, 10);
   circles.push([-14, 18, 3.6]);
+  const benchSeats = [];
   for (const [x, z, r] of [[-24, 14, 0], [-4, 14, 0], [-24, 23, Math.PI], [-4, 23, Math.PI]]) {
+    for (const sx of [-0.6, 0.6]) benchSeats.push({ x: x + sx * Math.cos(r), z: z - sx * Math.sin(r), y: 0.68, hd: r, name: 'Bench', reach: 2 });
     const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = r; scene.add(g);
     box(2.6, 0.15, 0.7, 0x9b6b43, 0, 0.6, 0, g); box(2.6, 0.6, 0.12, 0x9b6b43, 0, 1, -0.32, g);
     box(0.15, 0.6, 0.6, 0x444444, -1.1, 0.3, 0, g); box(0.15, 0.6, 0.6, 0x444444, 1.1, 0.3, 0, g);
@@ -281,13 +292,21 @@ export function open(api) {
   [[-60, -24], [-40, -8], [-46, -28], [-20, -26], [-4, -24, 0.9, 1], [-8, -34, 1, 1], [8, -28], [24, -24, 1, 1], [44, -24], [46, -10, 1.1],
    [-30, 28], [-38, 16, 1.2, 1], [2, 28, 1, 1], [8, 30], [-44, 30, 1.1], [42, 30, 1, 1], [50, 14], [-52, 6, 1, 1], [56, -4], [-6, -44, 1, 1], [8, -50],
    [-26, 12], [-2, 26, 0.9], [-26, 25, 1, 1]].forEach(([x, z, s, k]) => tree(x, z, s || 1, k || 0));
-  for (const x of [-48, -24, -6, 18, 42]) for (const z of [-5.6, 5.6]) {
+  const poolTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const t = c.getContext('2d'), g = t.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,214,140,1)'); g.addColorStop(0.45, 'rgba(255,200,120,.55)'); g.addColorStop(1, 'rgba(255,190,110,0)'); t.fillStyle = g; t.fillRect(0, 0, 128, 128);
+    const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; })();
+  const poolMat = new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const poolGeo = new THREE.PlaneGeometry(8, 8);
+  const LAMPS = [];
+  for (const x of [-48, -24, -6, 18, 42]) for (const z of [-5.6, 5.6]) LAMPS.push([x, z]);
+  for (const [x, z] of LAMPS) {
     cyl(0.1, 0.12, 4, 0x3a3d44, x, 2.2, z, 6); box(0.7, 0.3, 0.7, 0xfff3b0, x, 4.3, z); circles.push([x, z, 0.3]);
+    const p = new THREE.Mesh(poolGeo, poolMat); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.29, z); p.renderOrder = 1; scene.add(p);
   }
-  const clouds = [];
+  const clouds = [], cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true });
   for (let i = 0; i < 9; i++) {
     const g = new THREE.Group(); g.position.set(-80 + i * 20, 26 + (i % 3) * 4, -60 + (i * 37) % 70); scene.add(g);
-    for (let k = 0; k < 3; k++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + k * 0.6, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true })); s.position.set(k * 2.4 - 2.4, k === 1 ? 0.8 : 0, 0); g.add(s); }
+    for (let k = 0; k < 3; k++) { const s = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + k * 0.6, 0), cloudMat); s.position.set(k * 2.4 - 2.4, k === 1 ? 0.8 : 0, 0); g.add(s); }
     clouds.push(g);
   }
 
@@ -312,7 +331,7 @@ export function open(api) {
   const RW = 14, RD = 10, RH = 3.2;
   const GLOW_EARLY = new THREE.MeshStandardMaterial({ color: 0xfff6dd, emissive: 0xfff6dd, emissiveIntensity: 0.8 });
   const homeScene = new THREE.Scene(); homeScene.background = new THREE.Color(0xcfe0ea);
-  homeScene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, 1.25));
+  const homeHemi = new THREE.HemisphereLight(0xffffff, 0x9a8f80, 1.25); homeScene.add(homeHemi);
   const lamp = new THREE.DirectionalLight(0xfff4e0, 1.7); lamp.position.set(5, 12, 8); lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048);
   Object.assign(lamp.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 }); lamp.shadow.bias = -0.0005; homeScene.add(lamp);
   const state = Object.assign({ inv: [], home: [], wall: 0, floor: 0 }, (api.state && api.state()) || {});
@@ -339,7 +358,7 @@ export function open(api) {
   slab(2, RH - 2.4, 0.2, 0, (RH + 2.4) / 2, RD / 2 + 0.1, wallMat, frontWall);
   slab(RW + 0.4, 0.15, RD + 0.4, 0, RH + 0.075, 0, new THREE.MeshBasicMaterial({ color: 0xe4e0d8 }), frontWall).castShadow = false; // ceiling, first person only
   { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 0.06, 20), GLOW_EARLY); l.position.set(0, RH - 0.03, 0); frontWall.add(l); }
-  for (const x of [-3.5, 3.5]) { box(2.4, 1.6, 0.04, 0xffffff, x, 1.8, -RD / 2 + 0.01, homeScene, false); box(2.2, 1.4, 0.05, 0x9fd3ff, x, 1.8, -RD / 2 + 0.02, homeScene, false); box(2.5, 0.08, 0.18, 0xffffff, x, 1, -RD / 2 + 0.08, homeScene, false); }
+  for (const x of [-3.5, 3.5]) { box(2.4, 1.6, 0.04, 0xffffff, x, 1.8, -RD / 2 + 0.01, homeScene, false); box(2.2, 1.4, 0.05, 0x9fd4ff, x, 1.8, -RD / 2 + 0.02, homeScene, false); box(2.5, 0.08, 0.18, 0xffffff, x, 1, -RD / 2 + 0.08, homeScene, false); }
   box(RW, 0.12, 0.04, 0xffffff, 0, 0.06, -RD / 2 + 0.02, homeScene, false);
   box(0.04, 0.12, RD, 0xffffff, -RW / 2 + 0.02, 0.06, 0, homeScene, false); box(0.04, 0.12, RD, 0xffffff, RW / 2 - 0.02, 0.06, 0, homeScene, false);
   box(1.6, 0.02, 0.9, 0x8d6e63, 0, 0.01, RD / 2 - 0.6, homeScene, false);
@@ -413,6 +432,71 @@ export function open(api) {
     } catch (err) { return ''; }
   }
 
+  // ---------- time of day ----------
+  // game clock in minutes (0..1440), runs 30 game minutes per real minute; tap the clock to skip to the next part of the day
+  if (typeof state.clock !== 'number') { const d = new Date(); state.clock = d.getHours() * 60 + d.getMinutes(); }
+  const RATE = 0.5;
+  const KEYS_SKY = [[0, 0x0a0f24], [4.2, 0x0f1633], [5.2, 0x4b4f86], [6.2, 0xf2b38e], [7.6, 0xa9d8f5], [17.4, 0xa9d8f5], [19, 0xf3a06c], [20.1, 0x54407a], [21.2, 0x141a38], [24, 0x0a0f24]];
+  const cA = new THREE.Color(), cB = new THREE.Color(), skyC = new THREE.Color();
+  const keyed = (keysArr, h, out) => {
+    for (let i = 0; i < keysArr.length - 1; i++) { const [h0, c0] = keysArr[i], [h1, c1] = keysArr[i + 1];
+      if (h >= h0 && h <= h1) return out.copy(cA.set(c0)).lerp(cB.set(c1), (h - h0) / (h1 - h0)); }
+    return out.set(keysArr[0][1]);
+  };
+  const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const winMats = [M(0xbfe0f7), M(0x9fd3ff)], lampMat = M(0xfff3b0), headMat = M(0xfff6c0), homeWin = M(0x9fd4ff);
+  for (const m of [...winMats, lampMat, headMat]) m.emissive = new THREE.Color(0xffd27a);
+  lampMat.emissive.set(0xfff0b0); headMat.emissive.set(0xfff6c0);
+  const homeBg = new THREE.Color(), dayBg = new THREE.Color(0xcfe0ea), nightBg = new THREE.Color(0x1a2036);
+  // stars and moon
+  const starGeo = new THREE.BufferGeometry(), sp = [];
+  for (let i = 0; i < 500; i++) { const u = Math.random() * Math.PI * 2, v = Math.random() * 0.45 + 0.08; sp.push(Math.cos(u) * Math.cos(v) * 180, Math.sin(v) * 180, Math.sin(u) * Math.cos(v) * 180); }
+  starGeo.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
+  const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, fog: false, transparent: true, opacity: 0, depthWrite: false });
+  const stars = new THREE.Points(starGeo, starMat); scene.add(stars);
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 16, 12), new THREE.MeshBasicMaterial({ color: 0xf4f1de, fog: false, transparent: true, opacity: 0 })); scene.add(moon);
+  let night = 0;
+  const PHASES = [[360, 'Morning'], [660, 'Day'], [1080, 'Evening'], [1320, 'Night']];
+  const phaseOf = m => m >= 1320 || m < 360 ? 'Night' : m >= 1080 ? 'Evening' : m >= 660 ? 'Day' : 'Morning';
+  const ICON_SUN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#e8a500" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5" fill="#ffc83d"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>';
+  const ICON_MOON = '<svg width="18" height="18" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" fill="#7d86d9"/></svg>';
+  let clockTxt = '';
+  function applyTime() {
+    const h = state.clock / 60;
+    keyed(KEYS_SKY, h, skyC); scene.background.copy(skyC); scene.fog.color.copy(skyC);
+    const a = (h - 5.4) / 14.2 * Math.PI, elev = Math.sin(a);       // sun above the horizon between 5:24 and 19:36
+    const day = sm(-0.08, 0.3, elev); night = 1 - sm(-0.15, 0.12, elev);
+    hemi.intensity = 0.32 + 0.85 * day; hemi.color.setRGB(0.55 + 0.45 * day, 0.6 + 0.4 * day, 0.85 + 0.15 * day);
+    hemi.groundColor.set(0x88aa77).multiplyScalar(0.35 + 0.65 * day);
+    const up = elev > -0.05;
+    sun.userData.dir = up ? [-Math.cos(a) * 40, Math.max(6, elev * 42), 16] : [Math.cos(a) * 40, Math.max(10, -elev * 40), -14];
+    sun.intensity = up ? 0.25 + 1.9 * sm(0, 0.35, elev) : 0.35;
+    sun.color.set(up ? 0xfff2dd : 0x9fb2ff); if (up && elev < 0.35) sun.color.lerp(cA.set(0xffa66b), 1 - elev / 0.35);
+    for (const m of winMats) m.emissiveIntensity = night * 0.9;
+    lampMat.emissiveIntensity = night * 1.6; headMat.emissiveIntensity = night * 1.4;
+    poolMat.opacity = night * 0.55;
+    cloudMat.color.setRGB(0.25 + 0.75 * day, 0.27 + 0.73 * day, 0.4 + 0.6 * day);
+    starMat.opacity = night; moon.material.opacity = night; moon.visible = stars.visible = night > 0.02;
+    for (const m of glowMats.values()) m.emissiveIntensity = 0.7 + night * 0.8;
+    homeBg.copy(dayBg).lerp(nightBg, night); homeScene.background = homeBg;
+    homeHemi.intensity = 1.25 - night * 0.45; lamp.intensity = 1.7 - night * 0.6;
+    homeWin.color.set(0x9fd4ff).lerp(cA.set(0x1c2550), night);
+    const mm = Math.floor(state.clock), t = String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
+    const txt = (phaseOf(mm) === 'Night' ? ICON_MOON : ICON_SUN) + `<span>${phaseOf(mm)} ${t}</span>`;
+    if (txt !== clockTxt) { clockTxt = txt; $('.c-clock').innerHTML = txt; }
+  }
+  let lastPhase = phaseOf(state.clock);
+  function tickTime(dt) {
+    state.clock = (state.clock + dt * RATE) % 1440;
+    const ph = phaseOf(state.clock); if (ph !== lastPhase) { lastPhase = ph; persist(); }
+    applyTime();
+  }
+  function setClock(m) { state.clock = m % 1440; lastPhase = phaseOf(state.clock); applyTime(); persist(); }
+  $('.c-clock').addEventListener('click', e => {
+    e.stopPropagation(); const m = state.clock;
+    const next = PHASES.find(([s]) => s > m + 1) || PHASES[0]; setClock(next[0]); toast(next[1]);
+  });
+
   // ---------- input ----------
   let W = cityW, editing = false, shopOn = false, drive = null, nearVeh = null, lastTh = 0;
   const keys = {};
@@ -420,7 +504,9 @@ export function open(api) {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     const down = e.type === 'keydown';
     keys[e.code] = down;
-    if (down && (e.code === 'KeyE' || e.code === 'Enter') && !modalOn && !editing) doAct();
+    if (down && !e.repeat && (e.code === 'KeyE' || e.code === 'KeyF' || e.code === 'Enter') && !modalOn && !editing) doAct();
+    if (down && !e.repeat && e.code === 'KeyZ' && seated && seated.lie && !modalOn) sleep();
+    if (down && e.code === 'Space' && !drive && !modalOn && !editing) jump();
     if (down && e.code === 'KeyV' && !modalOn && !editing) setView(!fp);
     if (down && e.code === 'KeyH' && drive) sfx.horn();
     if (down && (e.code === 'KeyR') && editing && sel) rotateSel();
@@ -513,6 +599,7 @@ export function open(api) {
       b.addEventListener('click', () => { state[key] = i; paint(); persist(); swatches(el, list, key); }); el.appendChild(b); });
   };
   function setEdit(on) {
+    if (on && seated) standUp();
     if (on && fp) setView(false);
     editing = on; root.classList.toggle('editing', on); select(null); drag = null; resetJoy();
     $('.c-editb').textContent = on ? 'Done' : 'Edit room';
@@ -577,7 +664,7 @@ export function open(api) {
     $('.c-tasks').innerHTML = '<b>ToDo</b>' + (ts.length ? ts.map(t => `<div>${esc(t)}</div>`).join('') : '<div class="c-empty">Nothing open. Nice.</div>');
     const key = ts.join('\n'); if (key !== boardKey) { boardKey = key; drawBoard(ts); }
   };
-  refreshHud();
+  refreshHud(); applyTime();
   const hudTimer = setInterval(refreshHud, 2000);
   $('.c-tbtn').addEventListener('click', () => $('.c-tasks').classList.toggle('on'));
   if (!touch && innerWidth > 700) $('.c-tasks').classList.add('on');
@@ -585,8 +672,61 @@ export function open(api) {
   let near = null, modalOn = false, toastT = 0;
   const toast = msg => { const t = $('.c-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
   const act = $('.c-act');
-  const doAct = () => { if (drive) getOut(); else if (nearVeh) getIn(nearVeh); else if (near) enter(near); };
+  const doAct = () => { if (seated) standUp(); else if (drive) getOut(); else if (nearVeh) getIn(nearVeh); else if (near) enter(near); else if (nearSeat) sitOn(nearSeat); };
   act.addEventListener('click', doAct);
+  $('.c-act2').addEventListener('click', () => sleep());
+  $('.c-jump').addEventListener('pointerdown', e => { e.stopPropagation(); jump(); });
+
+  // ---------- sitting, lying, sleeping, jumping ----------
+  let seated = null, nearSeat = null, jumpV = 0, jumpH = 0;
+  const seatW = (e, sx, sz) => { const r = e.r * Math.PI / 2, c = Math.cos(r), s = Math.sin(r); return [e.x + sx * c + sz * s, e.z - sx * s + sz * c, r]; };
+  function seatsHere() {
+    if (W === cityW) return benchSeats;
+    const out = [];
+    for (const g of itemsG.children) {
+      const e = g.userData.e, it = ITEM[e.id];
+      if (it.seat) for (const [sx, sz, y] of it.seat) { const [x, z, r] = seatW(e, sx, sz); out.push({ x, z, y, hd: r, name: it.name }); }
+      if (it.lie) { const [x, z, r] = seatW(e, 0, it.lie[0]); const [cx, cz] = seatW(e, 0, 0); out.push({ x, z, cx, cz, y: it.lie[1], hd: r, name: it.name, lie: true, reach: Math.max(it.w, it.d) / 2 + 0.7 }); }
+    }
+    return out;
+  }
+  function findSeat() {
+    let best = null, bd = 1e9; const p = player.position;
+    for (const st of seatsHere()) {
+      const d = st.lie ? Math.hypot(p.x - st.cx, p.z - st.cz) - st.reach + 1.1 : Math.hypot(p.x - st.x, p.z - st.z);
+      if (d < (!st.lie && st.reach || 1.1) && d < bd) { bd = d; best = st; }
+    }
+    return best;
+  }
+  function sitOn(st) {
+    seated = { ...st, from: [player.position.x, player.position.z] }; jumpV = jumpH = 0;
+    heading = st.hd; player.position.set(st.x, 0, st.z);
+    if (fp) { yaw = heading + Math.PI; pitch = st.lie ? 0.7 : -0.1; }
+    root.classList.add('seated'); sfx.click && sfx.click(); hint();
+  }
+  function standUp() {
+    if (!seated) return; const st = seated; seated = null;
+    const c = Math.cos(st.hd), s = Math.sin(st.hd);
+    const outs = st.lie ? [[1.6, 0], [-1.6, 0], [0, 0]] .map(([sx, sz]) => [st.cx + sx * c + sz * s, st.cz - sx * s + sz * c]) : [[0, 0.85], [0, 1.2], [0.9, 0.3], [-0.9, 0.3]].map(([sx, sz]) => [st.x + sx * c + sz * s, st.z - sx * s + sz * c]);
+    const spot = outs.find(([x, z]) => !blocked(x, z)) || st.from;
+    player.position.set(spot[0], 0, spot[1]); player.rotation.x = 0;
+    if (fp) pitch = -0.08;
+    root.classList.remove('seated'); hint();
+  }
+  let sleeping = false;
+  function sleep() {
+    if (!seated || !seated.lie || sleeping) return;
+    sleeping = true; modalOn = true; stopInput();
+    const f = $('.c-fade'); f.textContent = 'Z z z'; f.classList.add('on');
+    setTimeout(() => {
+      setClock(7 * 60); f.textContent = '';
+      setTimeout(() => { f.classList.remove('on'); sleeping = false; modalOn = false; toast('Good morning! It is 07:00'); }, 700);
+    }, 1300);
+  }
+  function jump() {
+    if (seated || drive || editing || modalOn || jumpH > 0 || jumpV > 0) return;
+    jumpV = 6.4;
+  }
   $('.c-horn').addEventListener('click', () => sfx.horn());
   const hideModal = () => { modalOn = false; $('.c-modal').classList.remove('on'); };
   $('.c-modal button').addEventListener('click', hideModal);
@@ -631,6 +771,7 @@ export function open(api) {
   // moving between the street and the house
   function goTo(world, x, z, hd) {
     if (editing) setEdit(false);
+    if (seated) standUp();
     sfx.door(); W = world; world.scene.add(player); player.position.set(x, 0, z); heading = hd; camYaw = 0; camPitch = 0.85; if (fp) yaw = heading + Math.PI; first = true;
     root.classList.toggle('inside', W === homeW); hint();
   }
@@ -646,11 +787,12 @@ export function open(api) {
   }
   function hint() {
     const h = $('.c-hint');
-    h.textContent = drive ? (touch ? 'Joystick: up gas · down brake / reverse · sideways steer' : 'W / S gas and brake · A / D steer · Space handbrake · E get out · V view')
+    h.textContent = seated ? (seated.lie ? (touch ? 'Sleep skips to the morning · Get up to stand' : 'Z to sleep until morning · F to get up') : (touch ? 'Stand up to walk again' : 'F or any move key to stand up'))
+      : drive ? (touch ? 'Joystick: up gas · down brake / reverse · sideways steer' : 'W / S gas and brake · A / D steer · Space handbrake · E get out · V view')
       : editing ? (touch ? 'Tap an item to select · drag to move' : 'Click an item to select · drag to move · R rotate · Del put away')
       : fp ? (touch ? 'Left side: walk · right side: drag to look around' : 'Click to look with the mouse · WASD to walk · V to switch view')
       : W === homeW ? (touch ? 'Edit room to place furniture · drag on the right to turn the camera' : 'Edit room to place furniture · drag the mouse to turn the camera')
-      : (touch ? 'Left side: walk · right side: turn the camera · pinch to zoom' : 'WASD to walk · drag the mouse to turn the camera · E to enter · wheel to zoom · V for first person');
+      : (touch ? 'Left side: walk · right side: turn the camera · pinch to zoom' : 'WASD to walk · Space to jump · F to enter · drag the mouse to turn the camera · wheel to zoom · V for first person');
     h.style.opacity = '1'; clearTimeout(hintT); hintT = setTimeout(() => { h.style.opacity = '0'; }, 6000);
   }
   hint();
@@ -752,8 +894,20 @@ export function open(api) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     // move
     let mx = 0, mz = 0, len = 0;
+    tickTime(dt);
     if (drive) driveStep(dt);
-    else {
+    else if (seated) {
+      const mv = !modalOn && (keys.KeyW || keys.KeyA || keys.KeyS || keys.KeyD || keys.ArrowUp || keys.ArrowDown || keys.ArrowLeft || keys.ArrowRight || Math.hypot(jx, jy) > 0.5);
+      heading = seated.hd;
+      if (seated.lie) {
+        player.position.set(seated.x, seated.y + 0.24, seated.z);
+        player.rotation.x = -Math.PI / 2; legL.rotation.x = legR.rotation.x = 0; armL.rotation.x = armR.rotation.x = 0.1;
+      } else {
+        player.position.set(seated.x, seated.y - 0.85, seated.z); player.rotation.x = 0;
+        legL.rotation.x = legR.rotation.x = -Math.PI / 2; armL.rotation.x = armR.rotation.x = -0.35;
+      }
+      if (mv && !seated.lie) standUp();
+    } else {
     if (!modalOn && !editing) {
       if (keys.KeyW || keys.ArrowUp) mz -= 1; if (keys.KeyS || keys.ArrowDown) mz += 1;
       if (keys.KeyA || keys.ArrowLeft) mx -= 1; if (keys.KeyD || keys.ArrowRight) mx += 1;
@@ -776,7 +930,12 @@ export function open(api) {
     player.rotation.y = heading;
     const sw = Math.sin(walk) * Math.min(0.7, len);
     legL.rotation.x = sw; legR.rotation.x = -sw; armL.rotation.x = -sw * 0.9; armR.rotation.x = sw * 0.9;
-    player.position.y = Math.abs(Math.sin(walk)) * 0.06 * Math.min(1, len);
+    if (jumpV || jumpH > 0) {
+      jumpV -= 20 * dt; jumpH += jumpV * dt;
+      if (jumpH <= 0) { jumpH = 0; jumpV = 0; sfx.step(W === homeW); }
+      legL.rotation.x = 0.5; legR.rotation.x = -0.3; armL.rotation.x = armR.rotation.x = -2.4;
+    }
+    player.position.y = Math.abs(Math.sin(walk)) * 0.06 * Math.min(1, len) + jumpH;
     }
     player.rotation.y = heading;
     player.visible = !fp && !(drive && drive.spec.kind === 'car');
@@ -791,11 +950,19 @@ export function open(api) {
       d.ring.material.opacity = 0.55 + Math.sin(now / 300) * 0.3;
       if (dist < (W === homeW ? 1.4 : 2.2) && !drive) near = d;
     }
-    if (nearVeh) near = null;
-    act.classList.toggle('on', (!!near || !!nearVeh || !!drive) && !modalOn && !editing);
-    if (drive) act.textContent = 'Get out';
-    else if (nearVeh) act.textContent = (nearVeh.spec.kind === 'car' ? 'Drive · ' : 'Ride · ') + nearVeh.spec.name;
-    else if (near) act.textContent = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : (['furniture', 'tech', 'cars'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
+    if (nearVeh || seated) near = null;
+    nearSeat = !drive && !seated && !near && !nearVeh && !editing ? findSeat() : null;
+    act.classList.toggle('on', (!!near || !!nearVeh || !!drive || !!seated || !!nearSeat) && !modalOn && !editing);
+    let label = '';
+    if (seated) label = seated.lie ? 'Get up' : 'Stand up';
+    else if (drive) label = 'Get out';
+    else if (nearVeh) label = (nearVeh.spec.kind === 'car' ? 'Drive · ' : 'Ride · ') + nearVeh.spec.name;
+    else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : (['furniture', 'tech', 'cars'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
+    else if (nearSeat) label = (nearSeat.lie ? 'Lie down · ' : 'Sit · ') + nearSeat.name;
+    const html = esc(label) + (touch ? '' : '<small>F</small>');
+    if (act.dataset.h !== html) { act.dataset.h = html; act.innerHTML = html; }
+    const a2 = !!(seated && seated.lie) && !modalOn; $('.c-act2').classList.toggle('on', a2);
+    if (a2) $('.c-act2').innerHTML = 'Sleep' + (touch ? '' : ' <small style="opacity:.7">Z</small>');
     if (W === cityW) {
       for (const c of traffic) {
         const ahead = (player.position.x - c.position.x) * c.userData.dir, side = Math.abs(player.position.z - c.position.z);
@@ -810,9 +977,13 @@ export function open(api) {
       const [fx, fz] = fwd(drive.th), off = drive.g.userData.camX || 0;
       camera.position.set(drive.x + fx * off, drive.g.userData.seat, drive.z + fz * off);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
+    } else if (fp && seated) {
+      if (seated.lie) { const c = Math.cos(seated.hd), s = Math.sin(seated.hd); camera.position.set(player.position.x - s * 2.05, seated.y + 0.45, player.position.z - c * 2.05); }
+      else camera.position.set(player.position.x, player.position.y + 2.05, player.position.z);
+      camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else if (fp) {
       heading = yaw + Math.PI;
-      camera.position.set(player.position.x, 2.1 + Math.sin(walk * 2) * 0.05 * Math.min(1, len), player.position.z);
+      camera.position.set(player.position.x, 2.1 + jumpH + Math.sin(walk * 2) * 0.05 * Math.min(1, len), player.position.z);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else {
       if (W === homeW) roomCam();
@@ -828,7 +999,11 @@ export function open(api) {
       if (first) { camera.position.copy(camPos); first = false; } else camera.position.lerp(camPos, Math.min(1, dt * 5));
       camera.lookAt(look);
     }
-    if (W === cityW) { sun.position.set(player.position.x + 20, 40, player.position.z + 14); sun.target.position.set(player.position.x, 0, player.position.z); }
+    if (W === cityW) {
+      const [sx, sy, sz] = sun.userData.dir; sun.position.set(player.position.x + sx, sy, player.position.z + sz); sun.target.position.set(player.position.x, 0, player.position.z);
+      const ma = (state.clock / 60 - 19.6) / 9.8 * Math.PI; moon.position.set(player.position.x - Math.cos(ma) * 150, 20 + Math.sin(ma) * 90, player.position.z - 120);
+      stars.position.set(player.position.x, 0, player.position.z);
+    }
     let td = 1e9; if (W === cityW) for (const c of traffic) td = Math.min(td, Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z));
     sfx.update({ inside: W === homeW, traffic: td, fountain: Math.hypot(player.position.x + 14, player.position.z - 18),
       drive: drive ? { speed: drive.v, max: drive.spec.max, thr: drive.thr || 0, kind: drive.spec.kind } : null });
@@ -842,7 +1017,7 @@ export function open(api) {
   let closed = false;
   function close() {
     if (closed) return; closed = true;
-    flush();
+    dirty = true; flush();
     cancelAnimationFrame(raf); clearInterval(hudTimer); clearTimeout(toastT);
     if (document.pointerLockElement === cv) document.exitPointerLock();
     document.removeEventListener('mousemove', onLockMove); document.removeEventListener('pointerlockchange', onLockChange); clearTimeout(hintT);
