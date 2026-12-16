@@ -424,6 +424,7 @@ export function open(api) {
   const pinch = new Map(); let pinchD = 0;
   const cv = renderer.domElement;
   // first-person view: yaw/pitch of the camera; look with mouse (pointer lock or drag) or by dragging the right side on touch
+  let orbitId = null, orbX = 0, orbY = 0, camYaw = 0, camPitch = 0.85;
   let fp = false, yaw = 0, pitch = -0.08, lookId = null, lookX = 0, lookY = 0, unlockedAt = 0;
   const turn = (dx, dy, k) => { yaw -= dx * k; pitch = Math.max(-1.1, Math.min(0.9, pitch - dy * k)); };
   const onLockMove = e => { if (document.pointerLockElement === cv && Math.abs(e.movementX) < 200 && Math.abs(e.movementY) < 200) turn(e.movementX, e.movementY, 0.0025); };
@@ -519,8 +520,10 @@ export function open(api) {
       lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY; return;
     }
     if (fp && e.pointerType !== 'mouse' && lookId === null && e.clientX >= innerWidth * 0.45) { lookId = e.pointerId; lookX = e.clientX; lookY = e.clientY; return; }
-    if (!fp && pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); resetJoy(); return; }
-    if (e.pointerType !== 'mouse' && joyId === null && e.clientX < innerWidth * (fp ? 0.45 : 0.6)) {
+    if (!fp && pinch.size === 2) { const [a, b] = [...pinch.values()]; pinchD = Math.hypot(a[0] - b[0], a[1] - b[1]); resetJoy(); orbitId = null; return; }
+    // third person: drag with the mouse anywhere, or with a finger on the right side, to turn the camera around you
+    if (!fp && orbitId === null && (e.pointerType === 'mouse' || e.clientX >= innerWidth * 0.45)) { orbitId = e.pointerId; orbX = e.clientX; orbY = e.clientY; return; }
+    if (e.pointerType !== 'mouse' && joyId === null && e.clientX < innerWidth * 0.45) {
       joyId = e.pointerId; jox = e.clientX; joy0 = e.clientY;
       joy.classList.remove('idle'); joy.style.display = 'block'; joy.style.left = jox + 'px'; joy.style.top = joy0 + 'px';
     }
@@ -528,6 +531,11 @@ export function open(api) {
   cv.addEventListener('pointermove', e => {
     if (drag && e.pointerId === drag.id && sel) { const f = floorAt(e); if (f) setPos(sel, f.x + drag.ox, f.z + drag.oz); return; }
     if (pinch.has(e.pointerId)) pinch.set(e.pointerId, [e.clientX, e.clientY]);
+    if (e.pointerId === orbitId && pinch.size < 2) {
+      camYaw -= (e.clientX - orbX) * 0.008; camPitch = Math.max(0.3, Math.min(1.4, camPitch + (e.clientY - orbY) * 0.005));
+      if (W === homeW) camYaw = Math.max(-0.7, Math.min(0.7, camYaw));
+      orbX = e.clientX; orbY = e.clientY; return;
+    }
     if (e.pointerId === lookId) {
       if (document.pointerLockElement !== cv) turn(e.clientX - lookX, e.clientY - lookY, e.pointerType === 'mouse' ? 0.004 : 0.006);
       lookX = e.clientX; lookY = e.clientY; return;
@@ -541,7 +549,7 @@ export function open(api) {
   const resetJoy = () => { joyId = null; jx = jy = 0; knob.style.transform = ''; joy.classList.add('idle'); joy.style.left = joy.style.top = ''; };
   const up = e => {
     if (drag && e.pointerId === drag.id) { drag = null; persist(); }
-    pinch.delete(e.pointerId); if (pinch.size < 2) pinchD = 0; if (e.pointerId === joyId) resetJoy(); if (e.pointerId === lookId) lookId = null;
+    pinch.delete(e.pointerId); if (pinch.size < 2) pinchD = 0; if (e.pointerId === joyId) resetJoy(); if (e.pointerId === lookId) lookId = null; if (e.pointerId === orbitId) orbitId = null;
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   let zoom = innerWidth < innerHeight ? 1.45 : 1.2, hzoom = 1;
@@ -602,7 +610,7 @@ export function open(api) {
   // moving between the street and the house
   function goTo(world, x, z, hd) {
     if (editing) setEdit(false);
-    W = world; world.scene.add(player); player.position.set(x, 0, z); heading = hd; if (fp) yaw = heading + Math.PI; first = true;
+    W = world; world.scene.add(player); player.position.set(x, 0, z); heading = hd; camYaw = 0; camPitch = 0.85; if (fp) yaw = heading + Math.PI; first = true;
     root.classList.toggle('inside', W === homeW); hint();
   }
   function enter(door) {
@@ -619,8 +627,8 @@ export function open(api) {
     const h = $('.c-hint');
     h.textContent = editing ? (touch ? 'Tap an item to select · drag to move' : 'Click an item to select · drag to move · R rotate · Del put away')
       : fp ? (touch ? 'Left side: walk · right side: drag to look around' : 'Click to look with the mouse · WASD to walk · V to switch view')
-      : W === homeW ? 'Tap Edit room to place furniture · walk to the door to go out'
-      : (touch ? 'Drag on the left to walk · pinch to zoom' : 'WASD / arrows to walk · Shift to run · E to enter · wheel to zoom · V for first person');
+      : W === homeW ? (touch ? 'Edit room to place furniture · drag on the right to turn the camera' : 'Edit room to place furniture · drag the mouse to turn the camera')
+      : (touch ? 'Left side: walk · right side: turn the camera · pinch to zoom' : 'WASD to walk · drag the mouse to turn the camera · E to enter · wheel to zoom · V for first person');
     h.style.opacity = '1'; clearTimeout(hintT); hintT = setTimeout(() => { h.style.opacity = '0'; }, 6000);
   }
   hint();
@@ -639,10 +647,10 @@ export function open(api) {
   // the whole room fits on screen, camera from the open front side
   function roomCam() {
     const panel = editing ? $('.c-edit').offsetHeight / root.clientHeight : 0;
-    const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect), a = 0.95;
+    const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect), a = Math.max(0.55, Math.min(1.4, camPitch + 0.1));
     const dist = Math.max((RW + 1.5) / 2 / Math.tan(hf / 2), (RD + 2) / 2 / Math.tan(vf / 2) * (1 + panel)) * hzoom;
     look.set(0, 0, 0.6 + panel * 6);
-    camPos.set(0, Math.sin(a) * dist, look.z + Math.cos(a) * dist);
+    const hz = Math.cos(a) * dist; camPos.set(Math.sin(camYaw) * hz, Math.sin(a) * dist, look.z + Math.cos(camYaw) * hz);
   }
   let last = performance.now(), raf = 0, first = true;
   function frame(now) {
@@ -659,7 +667,7 @@ export function open(api) {
     if (len > 0.08) {
       const k = Math.min(1, len), speed = (keys.ShiftLeft || keys.ShiftRight || k > 0.95 && joyId !== null ? 9 : 5.5) * k * (W === homeW ? 0.7 : 1);
       let dx = mx / len, dz = mz / len;
-      if (fp) { const s = Math.sin(yaw), c = Math.cos(yaw); [dx, dz] = [dx * c + dz * s, -dx * s + dz * c]; } // relative to where you look
+      { const ry = fp ? yaw : camYaw, s = Math.sin(ry), c = Math.cos(ry); [dx, dz] = [dx * c + dz * s, -dx * s + dz * c]; } // relative to where the camera looks
       const vx = dx * speed * dt, vz = dz * speed * dt;
       const p = player.position;
       if (!blocked(p.x + vx, p.z)) p.x += vx;
@@ -684,7 +692,7 @@ export function open(api) {
     if (W === cityW) {
       for (const c of traffic) {
         const ahead = (player.position.x - c.position.x) * c.userData.dir, side = Math.abs(player.position.z - c.position.z);
-        const want = ahead > 0 && ahead < 7 && side < 1.8 ? 0 : 1;  // brake for the player
+        const want = ahead > -2.6 && ahead < 7 && side < 1.9 ? 0 : 1;  // brake for the player
         c.userData.k = (c.userData.k ?? 1) + (want - (c.userData.k ?? 1)) * Math.min(1, dt * 4);
         c.position.x += c.userData.dir * c.userData.speed * c.userData.k * dt; if (c.position.x > 66) c.position.x = -66; if (c.position.x < -66) c.position.x = 66; }
       for (const c of clouds) { c.position.x += dt * 1.2; if (c.position.x > 110) c.position.x = -110; }
@@ -696,7 +704,11 @@ export function open(api) {
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else {
       if (W === homeW) roomCam();
-      else { look.set(player.position.x, 1.2, player.position.z); camPos.set(player.position.x, 17 * zoom + 1, player.position.z + 15 * zoom); }
+      else {
+        const dist = 22.7 * zoom, hz = Math.cos(camPitch) * dist;
+        look.set(player.position.x, 1.2, player.position.z);
+        camPos.set(player.position.x + Math.sin(camYaw) * hz, Math.sin(camPitch) * dist + 1, player.position.z + Math.cos(camYaw) * hz);
+      }
       if (first) { camera.position.copy(camPos); first = false; } else camera.position.lerp(camPos, Math.min(1, dt * 5));
       camera.lookAt(look);
     }
