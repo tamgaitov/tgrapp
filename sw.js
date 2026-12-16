@@ -1,8 +1,8 @@
 // Offline cache. Bump VERSION after changing app files so devices pick up the update.
-const VERSION = 'tgrapp-v54';
+const VERSION = 'tgrapp-v55';
 const FILES = ['./', './index.html', './sync-db.js', './rpg.js', './extras.js', './stats.js', './motivation.js', './board.js', './xlsx.full.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
-const OPTIONAL = ['./tgr-widget.js'];   // nice to have offline, but a missing one must not block the update
+const OPTIONAL = ['./tgr-widget.js', './city.js', './vendor/three.module.min.js'];   // nice to have offline, but a missing one must not block the update
 
 // Skip the browser's HTTP cache on install, otherwise a new VERSION can still pick up stale files.
 const fresh = f => new Request(f, { cache: 'reload' });
@@ -16,7 +16,7 @@ self.addEventListener('activate', e => {
 });
 // App code (page, .js, .html, manifest): network first so updates show up on the next open; cache only when offline or slow.
 // Everything else (icons, the big xlsx lib): cache first, refreshed in the background.
-const isCode = u => u.pathname.endsWith('/') || /\.(html|js|webmanifest)$/.test(u.pathname);
+const isCode = u => !u.pathname.includes('/vendor/') && (u.pathname.endsWith('/') || /\.(html|js|webmanifest)$/.test(u.pathname));
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;

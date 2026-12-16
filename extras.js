@@ -387,6 +387,21 @@
   .rpg-tab:hover { color: var(--text); }
   .rpg-tab.on { color: var(--text); border-bottom-color: var(--accent); }
   .rpg-hero-wrap { display: flex; gap: 18px; align-items: stretch; }
+  .city-card { display: flex; gap: 18px; align-items: center; background: var(--surface, rgba(127,127,127,.06)); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
+  .city-art { position: relative; flex: none; width: 170px; height: 120px; border-radius: 12px; overflow: hidden; background: linear-gradient(#a9d8f5 0 55%, #8cc66b 55%); }
+  .city-art i { position: absolute; left: 0; right: 0; top: 78%; height: 12px; background: #55585e; }
+  .city-art span { position: absolute; bottom: 30px; }
+  .city-art .ca-h { left: 10px; width: 34px; height: 26px; background: #f3e3c3; }
+  .city-art .ca-h::before { content: ""; position: absolute; left: -4px; right: -4px; top: -16px; border-bottom: 16px solid #c4553f; border-left: 21px solid transparent; border-right: 21px solid transparent; height: 0; }
+  .city-art .ca-s1 { left: 52px; width: 32px; height: 34px; background: #f6d0dc; border-top: 6px solid #d94f7c; }
+  .city-art .ca-s2 { left: 90px; width: 32px; height: 42px; background: #d7e4f2; border-top: 6px solid #2f6fd6; }
+  .city-art .ca-s3 { left: 128px; width: 34px; height: 24px; background: rgba(191,230,255,.8); border: 3px solid #333842; }
+  .city-txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .city-txt > b { font-size: 17px; }
+  .city-txt span { color: var(--text-dim); font-size: 14px; line-height: 1.45; }
+  .city-txt .coin-b { display: inline-flex; align-items: center; gap: 3px; color: #e7b93e; }
+  .city-go { align-self: flex-start; border: none; border-radius: 10px; padding: 10px 18px; background: var(--accent, #4c8bf5); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  @media (max-width: 600px) { .city-card { flex-direction: column; align-items: stretch; } .city-art { width: 100%; } }
   .rpg-px-toggle { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.35); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
     font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1; padding: 5px 8px; cursor: pointer; letter-spacing: .04em; }
   .rpg-px-toggle:hover { background: rgba(0,0,0,.55); }
@@ -2181,7 +2196,7 @@
     }
     const tabs = el('div', 'rpg-tabs');
     const alerts = c.ready.length + c.chests;
-    [['hero', 'Hero'], ['shop', 'Shop'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['levels', 'Levels'], ['stats', 'Stats']].forEach(([k, label]) => {
+    [['hero', 'Hero'], ['shop', 'Shop'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['city', 'City'], ['levels', 'Levels'], ['stats', 'Stats']].forEach(([k, label]) => {
       const b = el('button', 'rpg-tab' + (pTab === k ? ' on' : ''), label);
       b.addEventListener('click', () => { pTab = k; window.renderProfilePage(); });
       tabs.appendChild(b);
@@ -2191,6 +2206,7 @@
     else if (pTab === 'shop') renderShopTab(c);
     else if (pTab === 'rewards') renderRewardsTab(c);
     else if (pTab === 'stats') { if (window.TgrStats) window.TgrStats.render(pageP); }
+    else if (pTab === 'city') renderCityTab(c);
     else renderProfLevels();
   };
 
@@ -2306,6 +2322,29 @@
     pageP.appendChild(grid);
   }
 
+  // ---------- city mini-game (city.js, loaded on demand) ----------
+  window.TgrCity = {
+    balance: () => coinData().balance,
+    tasks: () => allTasks.filter(t => !t.done && t.text).slice(0, 6).map(t => t.text)
+  };
+  let cityLoading = false;
+  function openCity() {
+    if (cityLoading || document.getElementById('city')) return;
+    cityLoading = true;
+    import('./city.js').then(m => m.open(window.TgrCity))
+      .catch(err => { console.error(err); alert('Could not load the city. Check your connection and try again.'); })
+      .finally(() => { cityLoading = false; });
+  }
+  window.openCity = openCity;
+  function renderCityTab(c) {
+    const card = el('div', 'city-card');
+    card.innerHTML = `<div class="city-art"><span class="ca-h"></span><span class="ca-s1"></span><span class="ca-s2"></span><span class="ca-s3"></span><i></i></div>
+      <div class="city-txt"><b>Your town</b><span>Walk around your little town: your house, a clothes shop, an electronics shop and a car dealership.
+      Coins from finished tasks will buy furniture, outfits and cars. Balance: <b class="coin-b">${R.coinSVG(13)}${c.balance}</b></span>
+      <button class="city-go">Open the city</button></div>`;
+    card.querySelector('.city-go').addEventListener('click', openCity);
+    pageP.appendChild(card);
+  }
   function renderRewardsTab(c) {
     const st = c.st;
     const top = el('div', 'rpg-rw-top');
