@@ -391,6 +391,7 @@
   #city-shade { position: fixed; inset: 0; z-index: 3; }
   #city-frame { position: fixed; z-index: 5; display: flex; overflow: hidden; background: var(--bg); box-shadow: 0 24px 70px rgba(0,0,0,.5); }
   #city-frame > #main, #city-frame > #sidebar { height: auto; max-height: none; }
+  #city-frame #sync-btn { display: none !important; }
   #city-frame.cf-phone > #sidebar:not(.collapsed), #city-frame.cf-board > #sidebar:not(.collapsed) { position: absolute; inset: 0; z-index: 2; width: 100%; min-width: 100%; }
   #city-frame.cf-phone > #sidebar:not(.collapsed) ~ #main { visibility: hidden; }
   #city-frame.cf-board { inset: 64px 4vw 4vh; border: 14px solid #d3d8de; border-radius: 8px; outline: 3px solid #8e959d; }
