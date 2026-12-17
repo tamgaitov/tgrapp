@@ -1533,6 +1533,9 @@ export function open(api) {
       if (ps.home && (ps.home === 'main' || (state.homes || {})[ps.home])) { if (ps.home !== homeKey) loadHome(ps.home); goTo(homeW, ps.x, ps.z, ps.hd || 0); }
       else if (!ps.home && !blocked(ps.x, ps.z)) { player.position.set(ps.x, 0, ps.z); heading = ps.hd || 0; }
     } }
+  // opened from the app at a shop (e.g. Profile > Clothes shop): stand at its door and open it
+  if (api.start) { const d = cityW.doors.find(x => x.b.id === api.start); api.start = null;
+    if (d) { if (W !== cityW) goTo(cityW, d.x, d.z + 1, 0); else { player.position.set(d.x, 0, d.z + 1); heading = 0; } enter(d); } }
   function close() {
     if (closed) return; closed = true;
     { const p = drive ? { x: drive.x, z: drive.z } : player.position;

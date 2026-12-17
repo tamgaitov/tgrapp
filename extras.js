@@ -479,6 +479,10 @@
   .rpg-colbar { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--text-dim); margin: 10px 0; }
   .rpg-colbar b { color: var(--text); }
   .prof-hero-mini { position: relative; }
+  .hero-av { display: block; width: auto; }
+  .prof-hero-mini .hero-av { border-radius: 8px; }
+  .hero-av-ph { display: block; border-radius: 10px; background: rgba(127,127,127,.15); }
+  .hero-txt { margin: 12px 0; font-size: 13px; color: var(--text-dim); line-height: 1.45; }
   .prof-dot { position: absolute; top: 2px; right: 0; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4f; box-shadow: 0 0 0 2px var(--sidebar-bg); }
   .prof-coins em { font-style: normal; color: #ff8a3d; margin-left: 6px; font-weight: 600; }
   .rpg-badge { font-style: normal; background: #ff4d4f; color: #fff; border-radius: 999px; font-size: 11px; padding: 1px 6px; margin-left: 4px; vertical-align: 1px; }
@@ -2154,13 +2158,7 @@
   }
   function openChest() {
     if (coinData().chests < 1) return;
-    const pool = R.ITEMS.filter(it => it.band <= 1 && !owns(it.id));
-    const roll = Math.random();
-    if (pool.length && roll < 0.15) {
-      const cheap = pool.filter(it => it.band === 0), pick = (roll < 0.11 && cheap.length ? cheap : pool)[Math.floor(Math.random() * (roll < 0.11 && cheap.length ? cheap : pool).length)];
-      saveRpg({ ...rpg, chests: (+rpg.chests || 0) + 1, owned: [...(rpg.owned || []), pick.id] });
-      pushToast(R.itemPicture(pick, 40) + '<div><small>Chest · free item!</small><b>' + esc(pick.name) + '</b></div>');
-    } else {
+    {
       const coins = 20 + Math.round(Math.pow(Math.random(), 2) * 130 / 5) * 5;
       saveRpg({ ...rpg, chests: (+rpg.chests || 0) + 1, bonus: (+rpg.bonus || 0) + coins });
       pushToast(R.chestSVG(38, true) + '<div><small>Chest opened</small><b>+' + coins + ' coins</b></div>', () => goProfile('rewards'));
@@ -2171,15 +2169,29 @@
     return { missing, price: Math.round(missing.reduce((a, id) => a + R.item(id).price, 0) * R.SET_DISCOUNT / 5) * 5,
       full: set.items.reduce((a, id) => a + R.item(id).price, 0) };
   }
+  // your City character as a picture (rendered once with three.js, cached until the outfit or look changes)
+  const AV_KEY = 'tgr_avatar_v1'; let avBusy = null;
+  function heroAv(kind, hgt) {
+    const c = rpg.city || {}, sig = JSON.stringify([c.outfit || null, c.look || null]);
+    let cache = null; try { cache = JSON.parse(localStorage.getItem(AV_KEY) || 'null'); } catch (e) {}
+    if (cache && cache.sig === sig && cache[kind]) return `<img class="hero-av" src="${cache[kind]}" style="height:${hgt}px" alt="">`;
+    if (avBusy !== sig) {
+      avBusy = sig;
+      import('./city-avatar.js').then(m => { const r = m.renderAvatar(c.outfit, c.look); try { localStorage.setItem(AV_KEY, JSON.stringify({ sig, ...r })); } catch (e) {} renderAll(); })
+        .catch(e => console.error(e));
+    }
+    return `<span class="hero-av-ph" style="height:${hgt}px;width:${Math.round(hgt * (kind === 'head' ? 1 : 0.62))}px"></span>`;
+  }
+  function openCityAt(where) { window.TgrCity.start = where || null; openCity(); }
   function goProfile(tab) { currentPage = 'profile'; if (tab) pTab = tab; renderAll(); autoCollapseOnMobile(); }
 
   window.renderProfileCard = function () {
     const acc = accountLevel(), c = coinData(), alerts = c.ready.length + c.chests;
     profCard.className = currentPage === 'profile' ? 'active' : '';
-    profCard.innerHTML = avatarHTML(34) + `<button class="prof-hero-mini" title="Hero shop" aria-label="Hero shop">${R.draw(rpg.equipped, { height: 44, noShadow: true })}${alerts ? '<i class="prof-dot"></i>' : ''}</button>
+    profCard.innerHTML = avatarHTML(34) + `<button class="prof-hero-mini" title="Your character" aria-label="Your character">${heroAv('head', 44)}${alerts ? '<i class="prof-dot"></i>' : ''}</button>
       <div class="prof-meta"><b>${PROFILE_NAME}</b><span>${levels.length ? 'Level ' + acc.level + ' · ' + rankOf(acc.level) : 'No levels yet'}</span>
       <span class="prof-coins">${R.coinSVG(11)}${c.balance}${c.st.current ? `<em title="Streak">${c.st.current}d streak</em>` : ''}</span></div>`;
-    profCard.querySelector('.prof-hero-mini').addEventListener('click', e => { e.stopPropagation(); goProfile(alerts ? 'rewards' : 'shop'); });
+    profCard.querySelector('.prof-hero-mini').addEventListener('click', e => { e.stopPropagation(); goProfile(alerts ? 'rewards' : 'hero'); });
   };
   profCard.addEventListener('click', () => goProfile('hero'));
 
@@ -2209,14 +2221,13 @@
     }
     const tabs = el('div', 'rpg-tabs');
     const alerts = c.ready.length + c.chests;
-    [['hero', 'Hero'], ['shop', 'Shop'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['city', 'City'], ['levels', 'Levels'], ['stats', 'Stats']].forEach(([k, label]) => {
+    [['hero', 'Hero'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['city', 'City'], ['levels', 'Levels'], ['stats', 'Stats']].forEach(([k, label]) => {
       const b = el('button', 'rpg-tab' + (pTab === k ? ' on' : ''), label);
       b.addEventListener('click', () => { pTab = k; window.renderProfilePage(); });
       tabs.appendChild(b);
     });
     pageP.appendChild(tabs);
-    if (pTab === 'hero') renderHeroTab(c);
-    else if (pTab === 'shop') renderShopTab(c);
+    if (pTab === 'hero' || pTab === 'shop') renderHeroTab(c);
     else if (pTab === 'rewards') renderRewardsTab(c);
     else if (pTab === 'stats') { if (window.TgrStats) window.TgrStats.render(pageP); }
     else if (pTab === 'city') renderCityTab(c);
@@ -2226,45 +2237,16 @@
   const bandTag = b => `<span class="rpg-band b${b}">${R.BANDS[b].name}</span>`;
   function renderHeroTab(c) {
     const wrap = el('div', 'rpg-hero-wrap');
-    const stage = el('div', 'rpg-stage', R.draw(rpg.equipped, { height: 300 }));
-    const pxBtn = el('button', 'rpg-px-toggle', R.pixelOn() ? 'Pixel' : 'Smooth');
-    pxBtn.title = 'Switch art style'; pxBtn.addEventListener('click', () => { R.setPixel(!R.pixelOn()); renderAll(); });
-    stage.style.position = 'relative'; stage.appendChild(pxBtn);
+    const stage = el('div', 'rpg-stage', heroAv('full', 300));
     const side = el('div', 'rpg-side');
-    const eqItems = R.SLOTS.map(s => R.item((rpg.equipped || {})[s.id])).filter(Boolean);
-    const power = eqItems.reduce((a, it) => a + it.score, 0);
+    const city = rpg.city || {}, things = (city.home || []).length + (city.inv || []).length, cars = (city.cars || []).length, plots = Object.keys(city.plots || {}).length;
     side.innerHTML = `<div class="rpg-wallet">${R.coinSVG(22)}<div><b>${c.balance}</b><span>coins · +${c.today} today</span></div></div>
-      <div class="rpg-mini-stats"><div><b>${power}</b><span>Gear score</span></div><div><b>${eqItems.length}/8</b><span>Equipped</span></div><div><b>${(rpg.owned || []).length}/${R.ITEMS.length}</b><span>Collected</span></div></div>`;
-    const slots = el('div', 'rpg-slots');
-    R.SLOTS.forEach(sl => {
-      const it = R.item((rpg.equipped || {})[sl.id]);
-      const b = el('button', 'rpg-slot' + (it ? ' b' + it.band : ''));
-      b.innerHTML = (it ? R.itemPicture(it, 34) : '<span class="rpg-slot-empty"></span>') + `<div><small>${sl.label}</small><b>${it ? esc(it.name) : 'Empty'}</b></div>`;
-      b.title = it ? 'Take off' : 'Find in the shop';
-      b.addEventListener('click', () => { if (it) toggleEquip(it); else { Object.assign(shop, { view: 'items', slot: sl.id, col: null, band: 'all' }); pTab = 'shop'; window.renderProfilePage(); } });
-      slots.appendChild(b);
-    });
-    side.appendChild(slots);
-    const inv = (rpg.owned || []).map(R.item).filter(it => it && (rpg.equipped || {})[it.slot] !== it.id);
-    if (inv.length) {
-      const h = el('div', 'lv-sec'); h.textContent = 'Inventory · tap to wear'; h.style.margin = '14px 0 6px'; side.appendChild(h);
-      const row = el('div', 'rpg-inv');
-      inv.sort((a, b) => a.ci - b.ci).forEach(it => {
-        const b = el('button', 'rpg-inv-item b' + it.band, R.itemPicture(it, 34)); b.title = it.name;
-        b.addEventListener('click', () => toggleEquip(it));
-        row.appendChild(b);
-      });
-      side.appendChild(row);
-    }
-    // wear a whole owned set in one tap
-    const ownedSets = R.SETS.filter(s => s.items.every(owns));
-    if (ownedSets.length) {
-      const h = el('div', 'lv-sec'); h.textContent = 'Your sets'; h.style.margin = '14px 0 6px'; side.appendChild(h);
-      const row = el('div', 'rpg-chips');
-      ownedSets.forEach(s => { const b = el('button', 'rpg-chip'); b.textContent = 'Wear ' + s.name;
-        b.addEventListener('click', () => { const eq = {}; s.items.forEach(id => { eq[R.item(id).slot] = id; }); saveRpg({ ...rpg, equipped: eq }); }); row.appendChild(b); });
-      side.appendChild(row);
-    }
+      <div class="rpg-mini-stats"><div><b>${(city.wardrobe || []).length}</b><span>Clothes</span></div><div><b>${things}</b><span>Furniture</span></div><div><b>${cars}</b><span>Cars</span></div><div><b>${plots}</b><span>Plots</span></div></div>
+      <p class="hero-txt">This is your character from the City. Buy clothes in the City's Clothes shop and they show up here.</p>`;
+    const row = el('div', 'rpg-chips');
+    [['Clothes shop', 'clothes'], ['Open the city', null]].forEach(([label, where]) => {
+      const b = el('button', 'x-btn' + (where ? ' primary' : '')); b.textContent = label; b.addEventListener('click', () => openCityAt(where)); row.appendChild(b); });
+    side.appendChild(row);
     wrap.appendChild(stage); wrap.appendChild(side);
     pageP.appendChild(wrap);
     const hint = el('div', 'rpg-hint');
