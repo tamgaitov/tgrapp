@@ -3,14 +3,20 @@
 // Piece coordinates are local to the piece, front faces +z at rotation 0. solid: boxes [x0, z0, x1, z1] you can't walk through.
 
 export const PLOT_W = 16, PLOT_D = 18, PLOT_Z = -61;
-const PRICES = [900, 1100, 1300, 1500, 1800, 1800, 1500, 1300, 1100, 900];
-export const PLOTS = [-81, -63, -45, -27, -9, 9, 27, 45, 63, 81].map((x, i) => ({ id: 'p' + (i + 1), n: i + 1, x, z: PLOT_Z, price: PRICES[i] }));
+// land differs by district: small cheap plots at the town edge, bigger ones near the centre, two big elite plots up on the hill
+export const HILL = { x0: -46, x1: 46, z0: -110, z1: -82, h: 3.2, s: 9 };  // flat top and the width of its slopes
+export const PLOTS = [
+  [-81, 14, 16, 700, 'Edge'], [-63, 16, 18, 900, 'Avenue West'], [-45, 16, 18, 1100, 'Avenue West'], [-27, 17, 18, 1400, 'Avenue'], [-10, 14, 18, 1700, 'Avenue'],
+  [10, 14, 18, 1700, 'Avenue'], [27, 17, 18, 1400, 'Avenue'], [45, 16, 18, 1100, 'Avenue East'], [63, 16, 18, 900, 'Avenue East'], [81, 14, 16, 700, 'Edge']
+].map(([x, w, d, price, area], i) => ({ id: 'p' + (i + 1), n: i + 1, x, z: PLOT_Z + (18 - d) / 2, w, d, y: 0, price, area }))
+  .concat([{ id: 'p11', n: 11, x: -21, z: -96, w: 32, d: 22, y: HILL.h, price: 6000, area: 'Hill', elite: true },
+    { id: 'p12', n: 12, x: 21, z: -96, w: 32, d: 22, y: HILL.h, price: 7500, area: 'Hill', elite: true }]);
 
 const WOOD = 0xb07a4a, DARK = 0x4e342e;
 
 // ---------- ready houses ----------
-function houseBuild(o) {
-  return (g, h) => {
+export function houseBuild(o) {
+  const f = (g, h) => {
     const { w, d, wall, roof, trim = 0xffffff, flat, floors = 1 } = o, H = 3.2 * floors;
     h.box(w + 0.6, 0.3, d + 0.6, 0xcfc8bb, 0, 0.15, 0, g);
     h.box(w, H, d, wall, 0, H / 2 + 0.3, 0, g);
@@ -33,6 +39,7 @@ function houseBuild(o) {
     if (o.pool) { h.box(4.4, 0.3, 2.6, 0xe8e8e8, w / 2 + 3, 0.15, d / 2 - 1.4, g); h.glow(4, 0.08, 2.2, 0x47b5e6, w / 2 + 3, 0.32, d / 2 - 1.4, 0, g); }
     if (o.garage) { h.box(4, 2.8, d * 0.8, wall, -w / 2 - 2, 1.7, d * 0.1, g); h.box(3.2, 2.2, 0.12, 0xe3e3e3, -w / 2 - 2, 1.4, d / 2 + 0.06, g); h.box(4.4, 0.3, d * 0.8 + 0.4, roof, -w / 2 - 2, 3.25, d * 0.1, g); }
   };
+  f.o = o; return f;
 }
 export const HOUSES = [
   { id: 'cabin', name: 'Log cabin', price: 1500, w: 7, d: 6, build: houseBuild({ w: 7, d: 6, wall: 0x9a6a3e, roof: 0x5a3b22, trim: 0xd9c19a, chimney: true }) },
@@ -118,6 +125,14 @@ M.push({ id: 'g_mailbox', name: 'Mailbox', price: 12, tab: 'garden', w: 0.4, d: 
 M.push({ id: 'g_grill', name: 'BBQ grill', price: 60, tab: 'garden', w: 0.8, d: 0.6, solid: [[-0.4, -0.3, 0.4, 0.3]], build(g, h) {
   h.box(0.8, 0.5, 0.55, 0x2e3138, 0, 0.85, 0, g); h.box(0.05, 0.6, 0.05, 0x2e3138, -0.35, 0.3, 0, g); h.box(0.05, 0.6, 0.05, 0x2e3138, 0.35, 0.3, 0, g);
   h.glow(0.6, 0.02, 0.4, 0xff6b2c, 0, 1.11, 0, 0, g);
+} });
+// a garage for one car: your cars park here (open door at the front, +z)
+M.push({ id: 'garage', name: 'Garage', price: 1800, tab: 'garden', w: 5, d: 7, garage: true,
+  solid: [[-2.5, -3.5, 2.5, -3.2], [-2.5, -3.5, -2.2, 3.5], [2.2, -3.5, 2.5, 3.5]], build(g, h) {
+  h.box(5, 0.12, 7, 0x8a8d93, 0, 0.06, 0, g);
+  h.box(5, 3, 0.3, 0xd9d4cc, 0, 1.5, -3.35, g); h.box(0.3, 3, 7, 0xd9d4cc, -2.35, 1.5, 0, g); h.box(0.3, 3, 7, 0xd9d4cc, 2.35, 1.5, 0, g);
+  h.box(5.4, 0.25, 7.4, 0x5b6068, 0, 3.12, 0, g); h.box(4.4, 0.5, 0.12, 0xe3e3e3, 0, 2.75, 3.5, g);
+  for (let k = 0; k < 3; k++) h.box(4.4, 0.04, 0.13, 0xbfbfbf, 0, 2.55 + k * 0.12, 3.52, g);
 } });
 export const MATS = M;
 export const MAT = Object.fromEntries(M.map(x => [x.id, x]));

@@ -224,49 +224,60 @@ export const CATALOG = [
 
 // ---------- vehicles (car dealership) ----------
 // Front of a vehicle faces +x. max: top speed (m/s), acc: acceleration, turn: steering rate. g.userData.wheels spin while driving.
+// vehicles take a tune (paint, rims, spoiler, tint, neon, interior; engine stage only changes speed)
+export const RIMS = { std: 0xbfc5cc, sport: 0x3a3d44, gold: 0xd4af37, black: 0x141414, red: 0xd32f2f };
+function neon(h, g, t, l, w) { if (t.neon) h.glow(l, 0.04, w, t.neon, 0, 0.1, 0, 0, g); }
 function carBuild(o) {
-  return (g, h) => {
-    const L = o.L, Wd = o.W || 2, H = o.H || 0.8, r = o.r || 0.42, low = o.low ?? 0.25, glass = 0x26303b;
-    const y0 = low + 0.15, top = y0 + H;
-    h.box(L, H, Wd, o.col, 0, y0 + H / 2, 0, g);
+  return (g, h, t = {}) => {
+    const L = o.L, Wd = o.W || 2, H = o.H || 0.8, r = o.r || 0.42, low = o.low ?? 0.25, col = t.paint ?? o.col, ic = t.int ?? 0x2a2b30;
+    const y0 = low + 0.15, top = y0 + H, tint = t.tint ?? 0;
+    h.box(L, H, Wd, col, 0, y0 + H / 2, 0, g);
     h.box(L + 0.08, 0.2, Wd + 0.04, 0x2b2d31, 0, y0 + 0.08, 0, g);
-    const [cl, ch, cx] = o.cab;
-    h.box(cl, ch, Wd * 0.9, o.roof || o.col, cx, top + ch / 2, 0, g);
-    h.box(cl * 0.86, ch * 0.62, Wd * 0.92, glass, cx, top + ch * 0.48, 0, g);
-    h.box(0.04, ch * 0.62, Wd * 0.78, glass, cx + cl / 2 + 0.005, top + ch * 0.48, 0, g);
-    h.box(0.04, ch * 0.62, Wd * 0.78, glass, cx - cl / 2 - 0.005, top + ch * 0.48, 0, g);
+    const [cl, ch, cx] = o.cab, cw = Wd * 0.9, rc = o.roof && t.paint == null ? o.roof : col;
+    // open cabin: roof, pillars and see-through windows, so the inside shows
+    h.box(cl, 0.08, cw, rc, cx, top + ch - 0.04, 0, g);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) h.box(0.1, ch, 0.1, rc, cx + sx * (cl / 2 - 0.05), top + ch / 2, sz * (cw / 2 - 0.05), g);
+    h.pane(0.04, ch * 0.86, cw - 0.2, cx + cl / 2 - 0.05, top + ch * 0.45, 0, g, tint);
+    h.pane(0.04, ch * 0.86, cw - 0.2, cx - cl / 2 + 0.05, top + ch * 0.45, 0, g, tint);
+    for (const sz of [-1, 1]) h.pane(cl - 0.2, ch * 0.82, 0.04, cx, top + ch * 0.45, sz * (cw / 2 - 0.04), g, tint);
+    // interior: dashboard, steering wheel on the left, seats
+    h.box(0.3, 0.22, cw - 0.2, 0x1e1f23, cx + cl / 2 - 0.22, top + 0.11, 0, g);
+    const sw = h.cyl(0.12, 0.12, 0.03, 0x111111, cx + cl / 2 - 0.5, top + 0.2, -cw * 0.24, 12, g); sw.rotation.z = Math.PI / 2 - 0.5;
+    for (const sz of [-1, 1]) { const sx = cx - cl * 0.02; h.box(0.5, 0.12, 0.46, ic, sx, top + 0.06, sz * cw * 0.24, g); h.box(0.12, Math.min(0.55, ch * 0.75), 0.46, ic, sx - 0.28, top + Math.min(0.55, ch * 0.75) / 2, sz * cw * 0.24, g); }
+    if (cl > 1.7) h.box(0.5, 0.12, cw - 0.25, ic, cx - cl / 2 + 0.4, top + 0.06, 0, g);
     for (const s of [-1, 1]) {
       h.glow(0.06, 0.18, 0.38, 0xfff3c4, L / 2 + 0.02, top - 0.2, s * (Wd / 2 - 0.32), 0, g);
       h.box(0.06, 0.16, 0.38, 0xd62828, -L / 2 - 0.02, top - 0.2, s * (Wd / 2 - 0.32), g);
     }
-    if (o.bed) { const bx = -L / 2 + o.bed / 2; h.box(o.bed, 0.4, 0.1, o.col, bx, top + 0.2, Wd / 2 - 0.05, g); h.box(o.bed, 0.4, 0.1, o.col, bx, top + 0.2, -Wd / 2 + 0.05, g); h.box(0.1, 0.4, Wd, o.col, -L / 2 + 0.05, top + 0.2, 0, g); h.box(o.bed - 0.1, 0.02, Wd - 0.2, 0x3a3a3a, bx + 0.05, top + 0.01, 0, g); }
-    if (o.spoiler) { h.box(0.3, 0.06, Wd * 0.9, 0x1d1d1d, -L / 2 + 0.2, top + 0.35, 0, g); h.box(0.08, 0.3, 0.08, 0x1d1d1d, -L / 2 + 0.2, top + 0.17, 0.6, g); h.box(0.08, 0.3, 0.08, 0x1d1d1d, -L / 2 + 0.2, top + 0.17, -0.6, g); }
-    if (o.stripe) h.box(L + 0.01, 0.02, 0.3, o.stripe, 0, top + 0.005, 0, g), h.box(cl + 0.01, 0.02, 0.3, o.stripe, cx, top + ch + 0.005, 0, g);
-    const wheels = [], wx = L / 2 - r * 1.45;
+    if (o.bed) { const bx = -L / 2 + o.bed / 2; h.box(o.bed, 0.4, 0.1, col, bx, top + 0.2, Wd / 2 - 0.05, g); h.box(o.bed, 0.4, 0.1, col, bx, top + 0.2, -Wd / 2 + 0.05, g); h.box(0.1, 0.4, Wd, col, -L / 2 + 0.05, top + 0.2, 0, g); h.box(o.bed - 0.1, 0.02, Wd - 0.2, 0x3a3a3a, bx + 0.05, top + 0.01, 0, g); }
+    const sp = t.spoiler ?? (o.spoiler ? 1 : 0);
+    if (sp) { const hh = sp > 1 ? 0.5 : 0.3; h.box(sp > 1 ? 0.45 : 0.3, 0.06, Wd * (sp > 1 ? 1 : 0.9), 0x1d1d1d, -L / 2 + 0.2, top + hh + 0.05, 0, g); for (const z of [0.6, -0.6]) h.box(0.08, hh, 0.08, 0x1d1d1d, -L / 2 + 0.2, top + hh / 2, z, g); }
+    if (o.stripe && t.paint == null) h.box(L + 0.01, 0.02, 0.3, o.stripe, 0, top + 0.005, 0, g);
+    const wheels = [], wx = L / 2 - r * 1.45, rim = RIMS[t.rims] ?? RIMS.std;
     for (const x of [wx, -wx]) for (const z of [Wd / 2 - 0.12, -Wd / 2 + 0.12]) {
       const w = h.cyl(r, r, 0.32, 0x1c1c1c, x, r, z, 14, g); w.rotation.x = Math.PI / 2; wheels.push(w);
-      const c = h.cyl(r * 0.5, r * 0.5, 0.34, 0xbfc5cc, 0, 0, 0, 6, w); c.position.set(0, 0, 0);
+      h.cyl(r * 0.55, r * 0.55, 0.34, rim, 0, 0, 0, t.rims && t.rims !== 'std' ? 5 : 6, w);
     }
-    g.userData.wheels = wheels; g.userData.seat = top + ch + 0.3; g.userData.camX = cx + 0.4; g.userData.r = r;
+    neon(h, g, t, L * 0.8, Wd * 0.8);
+    g.userData.wheels = wheels; g.userData.seat = top + Math.max(0.3, ch * 0.72); g.userData.camX = cx - cl * 0.09; g.userData.camZ = -cw * 0.24; g.userData.r = r;
   };
 }
 function motoBuild(o) {
-  return (g, h) => {
-    const r = o.r || 0.38, wheels = [];
-    for (const x of [0.78, -0.78]) { const w = h.cyl(r, r, 0.14, 0x1c1c1c, x * (o.long || 1), r, 0, 14, g); w.rotation.x = Math.PI / 2; wheels.push(w); h.cyl(r * 0.45, r * 0.45, 0.16, 0xbfc5cc, 0, 0, 0, 6, w); }
+  return (g, h, t = {}) => {
+    const r = o.r || 0.38, wheels = [], col = t.paint ?? o.col, rim = RIMS[t.rims] ?? RIMS.std;
+    for (const x of [0.78, -0.78]) { const w = h.cyl(r, r, 0.14, 0x1c1c1c, x * (o.long || 1), r, 0, 14, g); w.rotation.x = Math.PI / 2; wheels.push(w); h.cyl(r * 0.45, r * 0.45, 0.16, rim, 0, 0, 0, 6, w); }
+    neon(h, g, t, 1.6, 0.3);
     if (o.style === 'scooter') {
-      h.box(1.0, 0.12, 0.42, 0x2b2d31, -0.05, 0.42, 0, g); h.box(0.7, 0.45, 0.42, o.col, -0.45, 0.68, 0, g);
-      h.box(0.5, 0.12, 0.36, 0x222222, -0.42, 0.96, 0, g); h.box(0.16, 0.9, 0.46, o.col, 0.55, 0.9, 0, g);
+      h.box(1.0, 0.12, 0.42, 0x2b2d31, -0.05, 0.42, 0, g); h.box(0.7, 0.45, 0.42, col, -0.45, 0.68, 0, g);
+      h.box(0.5, 0.12, 0.36, 0x222222, -0.42, 0.96, 0, g); h.box(0.16, 0.9, 0.46, col, 0.55, 0.9, 0, g);
       h.box(0.06, 0.06, 0.7, 0x333333, 0.62, 1.38, 0, g); h.glow(0.04, 0.12, 0.18, 0xfff3c4, 0.64, 1.15, 0, 0, g);
     } else {
       const lx = o.long || 1;
       h.box(1.2 * lx, 0.32, 0.3, 0x2b2d31, 0, 0.62, 0, g);
-      h.box(0.62, 0.34, 0.42, o.col, 0.2, 0.92, 0, g);
+      h.box(0.62, 0.34, 0.42, col, 0.2, 0.92, 0, g);
       h.box(0.62, 0.12, 0.34, 0x1d1d1d, -0.35 * lx, o.style === 'chopper' ? 0.8 : 0.98, 0, g);
-      if (o.style === 'sport') { h.box(0.45, 0.4, 0.44, o.col, 0.62, 1.0, 0, g); h.box(0.12, 0.22, 0.36, 0x26303b, 0.72, 1.28, 0, g); h.box(0.5, 0.2, 0.32, o.col, -0.62, 1.06, 0, g); }
+      if (o.style === 'sport') { h.box(0.45, 0.4, 0.44, col, 0.62, 1.0, 0, g); h.box(0.12, 0.22, 0.36, 0x26303b, 0.72, 1.28, 0, g); h.box(0.5, 0.2, 0.32, col, -0.62, 1.06, 0, g); }
       else { h.box(0.1, 0.1, o.style === 'chopper' ? 1.0 : 0.8, 0x333333, 0.74 * lx, o.style === 'chopper' ? 1.55 : 1.3, 0, g); h.box(0.5 * lx, 0.08, 0.08, 0x9aa3ab, 0.75 * lx - 0.2, 1.0, 0.1, g); }
-      h.box(0.08, 0.7, 0.08, 0x9aa3ab, 0.78 * lx, 0.85, 0.12, g); h.box(0.08, 0.7, 0.08, 0x9aa3ab, 0.78 * lx, 0.85, -0.12, g);
-      h.glow(0.06, 0.14, 0.18, 0xfff3c4, 0.86 * lx, 1.12, 0, 0, g); h.box(0.06, 0.1, 0.16, 0xd62828, -0.75 * lx, 0.98, 0, g);
     }
     g.userData.wheels = wheels; g.userData.seat = 1.9; g.userData.r = r;
   };

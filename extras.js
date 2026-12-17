@@ -2242,9 +2242,9 @@
     const city = rpg.city || {}, things = (city.home || []).length + (city.inv || []).length, cars = (city.cars || []).length, plots = Object.keys(city.plots || {}).length;
     side.innerHTML = `<div class="rpg-wallet">${R.coinSVG(22)}<div><b>${c.balance}</b><span>coins · +${c.today} today</span></div></div>
       <div class="rpg-mini-stats"><div><b>${(city.wardrobe || []).length}</b><span>Clothes</span></div><div><b>${things}</b><span>Furniture</span></div><div><b>${cars}</b><span>Cars</span></div><div><b>${plots}</b><span>Plots</span></div></div>
-      <p class="hero-txt">This is your character from the City. Buy clothes in the City's Clothes shop and they show up here.</p>`;
+      <p class="hero-txt">This is your character from the City. Haircut, skin and eyes are free at the Barber; buy clothes in the Clothes shop. Changes show up here.</p>`;
     const row = el('div', 'rpg-chips');
-    [['Clothes shop', 'clothes'], ['Open the city', null]].forEach(([label, where]) => {
+    [['Change look', 'barber'], ['Clothes shop', 'clothes'], ['Open the city', null]].forEach(([label, where]) => {
       const b = el('button', 'x-btn' + (where ? ' primary' : '')); b.textContent = label; b.addEventListener('click', () => openCityAt(where)); row.appendChild(b); });
     side.appendChild(row);
     wrap.appendChild(stage); wrap.appendChild(side);
@@ -2324,6 +2324,7 @@
     // house: { inv: [item ids in storage], home: [{ u, id, x, z, r }], wall, floor }
     state: () => JSON.parse(JSON.stringify(rpg.city || {})),
     save: city => saveRpg({ ...rpg, city }),
+    win: n => { n = Math.round(+n || 0); if (n > 0) saveRpg({ ...rpg, bonus: (+rpg.bonus || 0) + n }); },
     buy: (price, city) => {
       if (!(price >= 0) || price > coinData().balance) return false;
       saveRpg({ ...rpg, spent: (+rpg.spent || 0) + price, city });

@@ -4,18 +4,23 @@ import * as THREE from './vendor/three.module.min.js';
 import { CATALOG, ITEM, WALLS, FLOORS } from './city-items.js';
 import { createAudio } from './city-audio.js';
 import { drawBoardSnap } from './city-board.js';
-import { WEAR, WEAR_BY, SLOTS, DEFAULT_OUTFIT, buildChar } from './city-wear.js';
-import { PLOTS, PLOT_W, PLOT_D, HOUSES, HOUSE, HOUSE_Z, MATS, MAT, MAT_TABS } from './city-build.js';
+import { WEAR, WEAR_BY, SLOTS, DEFAULT_OUTFIT, buildChar, lookFrom, SKINS, EYES, EYE_COLORS, HAIRS, HAIR_COLORS, BEARDS } from './city-wear.js';
+import { PLOTS, HILL, houseBuild, HOUSES, HOUSE, HOUSE_Z, MATS, MAT, MAT_TABS } from './city-build.js';
 
 const BUILDINGS = [
   { id: 'furniture', name: 'Furniture',  x: -50, z: -14, w: 12, d: 8,  h: 6,   body: 0xf2e6cf, accent: 0x8d5a2b },
   { id: 'house',  name: 'My house',      x: -30, z: -15, w: 12, d: 10, h: 5,   body: 0xf3e3c3, accent: 0xc4553f },
-  { id: 'clothes', name: 'Clothes',      x: -11, z: -14, w: 11, d: 8,  h: 6,   body: 0xf6d0dc, accent: 0xd94f7c },
   { id: 'tech',   name: 'Electronics',   x: 12,  z: -14, w: 12, d: 8,  h: 7,   body: 0xd7e4f2, accent: 0x2f6fd6 },
   { id: 'cars',   name: 'Car dealership', x: 33, z: -15, w: 16, d: 10, h: 4.6, body: 0xe8e8e8, accent: 0x1d1f26 },
   { id: 'realty', name: 'Real estate',   x: 56, z: -14, w: 12, d: 8,  h: 6,   body: 0xe6efe2, accent: 0x2f8a4f },
-  { id: 'build',  name: 'Build It',      x: 77, z: -15, w: 15, d: 10, h: 5,   body: 0xf1e2c6, accent: 0xe07a1f }
+  { id: 'build',  name: 'Build It',      x: 77, z: -15, w: 15, d: 10, h: 5,   body: 0xf1e2c6, accent: 0xe07a1f },
+  // south side of the main street, facing the street (face -1)
+  { id: 'tuning', name: 'Tuning',        x: -86, z: 15, w: 14, d: 10, h: 5.4, body: 0x3a3d44, accent: 0xff5a1f, face: -1 },
+  { id: 'casino', name: 'Casino',        x: -64, z: 15, w: 18, d: 10, h: 7,   body: 0x2a1840, accent: 0xc9a227, face: -1 },
+  { id: 'clothes', name: 'Clothes',      x: 44, z: 14, w: 11, d: 8,  h: 6,   body: 0xf6d0dc, accent: 0xd94f7c, face: -1 },
+  { id: 'barber', name: 'Barber',        x: 59, z: 13.5, w: 9, d: 7, h: 4.6, body: 0xeef3f6, accent: 0x2f6fd6, face: -1 }
 ];
+const SHOPS = ['furniture', 'tech', 'cars', 'clothes', 'realty', 'build', 'barber', 'casino', 'tuning'];
 const SOON = {};
 
 const CSS = `
@@ -88,6 +93,17 @@ const CSS = `
 #city .c-shop-h b{flex:1;font-size:19px}
 #city .c-shop-h span{display:flex;align-items:center;gap:5px;font-weight:700}
 #city .c-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:14px;overflow-y:auto;touch-action:pan-y}
+#city .c-lookpv{grid-column:1/-1;align-items:center}#city .c-lookpv img{height:220px;width:auto}
+#city .c-sw{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:8px}#city .c-sw button{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #ccd;cursor:pointer}#city .c-sw button.on{box-shadow:0 0 0 3px #2f6fd6}
+#city .c-trow{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}#city .c-trow>div{display:flex;flex-wrap:wrap;gap:6px}
+#city .c-trow button{border:1px solid #d6d9e0;background:#fff;border-radius:14px;padding:7px 11px;font-weight:600;cursor:pointer}#city .c-trow button i{font-style:normal;color:#b8860b;font-weight:700}
+#city .c-trow button.on{background:#2f6fd6;color:#fff;border-color:#2f6fd6}#city .c-trow button:disabled:not(.on){opacity:.45}#city .c-trow .c-swb{width:36px;height:36px;border-radius:50%;padding:0;border:3px solid #fff;box-shadow:0 0 0 1px #ccd}#city .c-trow .c-swb.on{box-shadow:0 0 0 3px #2f6fd6}
+#city .c-casino{grid-column:1/-1;display:flex;flex-direction:column;gap:12px;align-items:center}
+#city .c-bets{display:flex;gap:6px;align-items:center;font-weight:700}#city .c-bets button{border:1px solid #d6d9e0;background:#fff;border-radius:16px;padding:6px 12px;font-weight:700;cursor:pointer}#city .c-bets button.on{background:#c9a227;color:#fff;border-color:#c9a227}
+#city .c-games{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}#city .c-game{border:1px solid #eceef2;border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;width:250px;background:#1d1430;color:#fff}
+#city .c-game small{color:#cbbfe0;text-align:center;font-size:11px}#city .c-reels{display:flex;gap:6px}#city .c-reels span{width:62px;height:72px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;font:800 26px -apple-system,Segoe UI,Roboto,sans-serif}
+#city .c-spin,#city .c-wb button{border:none;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;background:#c9a227;color:#1d1430}#city .c-wb{display:flex;gap:6px}#city .c-wb .r{background:#d32f2f;color:#fff}#city .c-wb .b{background:#000;color:#fff}#city .c-wb .g{background:#2e9e4f;color:#fff}
+#city .c-res{min-height:22px;font-weight:700}
 #city .c-gi{border:1px solid #eceef2;border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:4px}
 #city .c-gi img{width:100%;height:100px;object-fit:contain;background:#f5f7fa;border-radius:10px}
 #city .c-gi b{font-size:14px}
@@ -239,13 +255,26 @@ export function open(api) {
   flat(XMAX * 2, 8, 0, 0, 0.1); flat(8, 42, 0, -25, 0.1); flat(XMAX * 2, 8, 0, -46, 0.1);
   for (const z of [-5, 5, -51]) flat(XMAX * 2, 2, 0, z, 0.25);
   flat(2, 34, -5, -23, 0.25); flat(2, 34, 5, -23, 0.25); flat(XMAX - 4, 2, -(XMAX + 4) / 2, -41, 0.25); flat(XMAX - 4, 2, (XMAX + 4) / 2, -41, 0.25);
+  // the hill north of Plot Avenue with the elite plots on top; a lane between plots 5 and 6 leads up to it
+  { const { x0, x1, z0, z1, h, s: sl } = HILL, v = [x0 - sl, 0, z0 - sl, x1 + sl, 0, z0 - sl, x1 + sl, 0, z1 + sl, x0 - sl, 0, z1 + sl, x0, h, z0, x1, h, z0, x1, h, z1, x0, h, z1];
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+    geo.setIndex([4, 6, 5, 4, 7, 6, 0, 4, 5, 0, 5, 1, 1, 5, 6, 1, 6, 2, 2, 6, 7, 2, 7, 3, 3, 7, 4, 3, 4, 0]);
+    const hill = new THREE.Mesh(geo.toNonIndexed(), M(0x86c06a)); hill.geometry.computeVertexNormals(); hill.receiveShadow = true; scene.add(hill); }
+  box(5, 0.1, 22, 0xb9ad98, 0, 0.05, -63, scene, false); flat(5, 22, 0, -63, 0.1);
+  sign('ELITE HILL', '#7a5c1e', '#fff', 3.2, 0.7, 4.6, 2.6, -52.6); cyl(0.06, 0.06, 2.4, 0x666666, 4.6, 1.2, -52.7, 6);
   sign('PLOT AVENUE', '#2f8a4f', '#fff', 3.6, 0.7, 6.6, 2.6, -40.2); cyl(0.06, 0.06, 2.4, 0x666666, 6.6, 1.2, -40.3, 6);
 
   // ---------- buildings ----------
+  const glowC = new Map(), GL0 = c => { if (!glowC.has(c)) glowC.set(c, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9 })); return glowC.get(c); };
+  const m0 = (geo, mat, x, y, z, g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; g.add(m); return m; };
+  const H0 = { box: (w, hh, d, c, x, y, z, g) => box(w, hh, d, c, x, y, z, g), cyl: (rt, rb, hh, c, x, y, z, seg, g) => cyl(rt, rb, hh, c, x, y, z, seg || 8, g),
+    cone: (r, hh, c, x, y, z, g, seg) => m0(new THREE.ConeGeometry(r, hh, seg || 7), M(c), x, y, z, g), ico: (r, c, x, y, z, g) => m0(new THREE.IcosahedronGeometry(r, 0), M(c), x, y, z, g),
+    glow: (a, b, c2, col, x, y, z, seg, g) => m0(seg ? new THREE.CylinderGeometry(a, b, c2, seg) : new THREE.BoxGeometry(a, b, c2), GL0(col), x, y, z, g),
+    glass: (w, hh, d, x, y, z, g) => box(w, hh, d, 0x9fd3ff, x, y, z, g) };
   const doors = [];
   BUILDINGS.forEach(b => {
     const front = b.z + b.d / 2;
-    box(b.w + 2, 0.3, b.d + 3, 0xd9d2c4, b.x, 0.15, b.z + 0.8, scene, false); flat(b.w + 2, b.d + 3, b.x, b.z + 0.8, 0.3); // lot
+    if (b.id === 'house' || b.id === 'cars') box(b.w + 2, 0.3, b.d + 3, 0xd9d2c4, b.x, 0.15, b.z + 0.8, scene, false); // lot
     if (b.id === 'house') {
       box(b.w, b.h, b.d, b.body, b.x, b.h / 2 + 0.3, b.z);
       const roof = new THREE.Mesh(new THREE.ConeGeometry(b.w * 0.78, 3.8, 4), M(b.accent));
@@ -269,26 +298,49 @@ export function open(api) {
       car(b.x - 4, b.z - 1, 0xe53935, 0.5, true, 0.55); car(b.x + 3.5, b.z + 1, 0xffffff, -0.4, false, 0.55); car(b.x - 1, b.z + 2.6, 0x222831, 0.1, false, 0.55);
       moto(b.x + 6, b.z - 3, 0xff8f00, -0.8, 0.55); moto(b.x + 3.5, b.z - 3.2, 0x2e7d32, -0.8, 0.55);
     } else {
-      box(b.w, b.h, b.d, b.body, b.x, b.h / 2 + 0.3, b.z);
-      box(b.w + 0.6, 0.5, b.d + 0.6, 0xeeeeee, b.x, b.h + 0.55, b.z);
-      box(b.w * 0.62, 2.8, 0.15, 0x9fd3ff, b.x - 0.6, 1.8, front + 0.05);
-      box(1.6, 2.8, 0.18, 0x6b5a4a, b.x + b.w * 0.36, 1.8, front + 0.06);
-      box(b.w * 0.72, 0.25, 1.6, b.accent, b.x - 0.6, 3.45, front + 0.8);
-      for (let f = 1; f * 2.5 + 2 < b.h; f++) for (let i = -b.w / 2 + 1.6; i < b.w / 2 - 1; i += 2.4) box(1.4, 1.1, 0.12, 0xbfe0f7, b.x + i, 2 + f * 2.5, front + 0.04);
+      const g = new THREE.Group(), fc = b.face || 1, F = b.d / 2; g.position.set(b.x, 0, b.z); g.rotation.y = fc < 0 ? Math.PI : 0; scene.add(g);
+      box(b.w + 2, 0.3, b.d + 3, 0xd9d2c4, 0, 0.15, 0.8, g, false);
+      box(b.w, b.h, b.d, b.body, 0, b.h / 2 + 0.3, 0, g);
+      box(b.w + 0.6, 0.5, b.d + 0.6, 0xeeeeee, 0, b.h + 0.55, 0, g);
+      box(b.w * 0.62, 2.8, 0.15, 0x9fd3ff, -0.6, 1.8, F + 0.05, g);
+      box(1.6, 2.8, 0.18, 0x6b5a4a, b.w * 0.36, 1.8, F + 0.06, g);
+      box(b.w * 0.72, 0.25, 1.6, b.accent, -0.6, 3.45, F + 0.8, g);
+      for (let f = 1; f * 2.5 + 2 < b.h; f++) for (let i = -b.w / 2 + 1.6; i < b.w / 2 - 1; i += 2.4) box(1.4, 1.1, 0.12, 0xbfe0f7, i, 2 + f * 2.5, F + 0.04, g);
       const hex = '#' + b.accent.toString(16).padStart(6, '0');
-      box(b.w * 0.8, 1.3, 0.2, b.accent, b.x, b.h - 0.6, front + 0.05);
-      sign(b.name.toUpperCase(), hex, '#fff', b.w * 0.76, 1.2, b.x, b.h - 0.6, front + 0.17);
+      box(b.w * 0.8, 1.3, 0.2, b.accent, 0, b.h - 0.6, F + 0.05, g);
+      sign(b.name.toUpperCase(), b.id === 'casino' ? '#2a1840' : hex, b.id === 'casino' ? '#ffd54a' : '#fff', b.w * 0.76, 1.2, 0, b.h - 0.6, F + 0.17, g);
+      if (b.id === 'barber') { const pole = cyl(0.16, 0.16, 2.2, 0xffffff, b.w * 0.36 + 1.3, 1.5, F + 0.3, 12, g); for (let k = 0; k < 4; k++) cyl(0.17, 0.17, 0.16, k % 2 ? 0x2f6fd6 : 0xd63a3a, 0, -0.75 + k * 0.5, 0, 12, pole); }
+      if (b.id === 'casino') { for (const x of [-b.w / 2 + 0.6, b.w / 2 - 0.6]) cyl(0.35, 0.35, b.h, 0xc9a227, x, b.h / 2 + 0.3, F + 0.4, 10, g);
+        for (let i = -b.w / 2 + 1; i < b.w / 2; i += 1.2) H0.glow(0.3, 0.3, 0.1, i % 2.4 < 1.2 ? 0xffd54a : 0xff4fa3, i, b.h + 0.05, F + 0.32, 0, g); }
+      if (b.id === 'tuning') { box(4.4, 3.2, 0.12, 0x9aa0a8, -b.w / 2 + 3, 1.9, F + 0.08, g); for (let k = 0; k < 5; k++) box(4.4, 0.05, 0.14, 0x6c7178, -b.w / 2 + 3, 0.6 + k * 0.6, F + 0.1, g);
+        for (let k = 0; k < 4; k++) { const t = cyl(0.5, 0.5, 0.32, 0x1c1c1c, b.w / 2 - 0.2, 0.62 + k * 0.33, F + 1.6, 14, g); } }
     }
+    const fc = b.face || 1, lotZ = b.z + 0.8 * fc;
+    flat(b.w + 2, b.d + 3, b.x, lotZ, 0.3);
     solids.push([b.x - b.w / 2, b.z - b.d / 2, b.x + b.w / 2, b.z + b.d / 2]);
-    const dx = b.id === 'house' ? b.x + 2.5 : b.id === 'cars' ? b.x : b.x + b.w * 0.36;
-    doors.push({ b, x: dx, z: front + 1.4 });
+    const dx = b.id === 'house' ? b.x + 2.5 : b.id === 'cars' ? b.x : b.x + b.w * 0.36 * fc, dz = b.z + (b.d / 2 + 1.4) * fc;
+    doors.push({ b, x: dx, z: dz });
     // glowing door marker
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(dx, 0.33, front + 1.4); scene.add(ring); doors[doors.length - 1].ring = ring;
+    ring.rotation.x = -Math.PI / 2; ring.position.set(dx, 0.33, dz); scene.add(ring); doors[doors.length - 1].ring = ring;
   });
   // house fence is solid except the gate
   const hb = BUILDINGS.find(b => b.id === 'house'), hf = hb.z + hb.d / 2 + 2.6;
   solids.push([hb.x - hb.w / 2 - 1, hf - 0.2, hb.x + 1.2, hf + 0.2], [hb.x + 3.8, hf - 0.2, hb.x + hb.w / 2 + 1, hf + 0.2]);
+
+  // ---------- neighbours: ordinary houses with small yards ----------
+  const NB = [[-84, -30, -1, 'cottage', 0xe9d3b0], [-66, -30, -1, 'modern', 0xd6e4ef], [-48, -30, -1, 'cabin'], [-22, -30, -1, 'modern'], [22, -30, -1, 'cottage', 0xf2d7d0],
+    [48, -30, -1, 'cottage', 0xe6efd8], [66, -30, -1, 'cabin'], [84, -30, -1, 'cottage', 0xdfe7f5], [-12.5, -14, 1, 'cottage', 0xf6e7b8]];
+  NB.forEach(([x, z, fc, kind, col]) => {
+    const hs = HOUSES.find(o => o.id === kind) || HOUSES[0], g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = fc < 0 ? Math.PI : 0; scene.add(g);
+    box(hs.w + 4, 0.14, hs.d + 5, 0x7fbf5f, 0, 0.07, 0.8, g, false);
+    (col ? houseBuild({ ...hs.build.o, wall: col }) : hs.build)(g, H0);
+    for (const sx of [-1, 1]) box(0.12, 0.7, hs.d + 5, 0xffffff, sx * (hs.w / 2 + 2), 0.35, 0.8, g);
+    box(1.2, 0.04, 2.4, 0xc9b9a0, hs.dx || 0, 0.15, hs.d / 2 + 1.6, g, false);
+    solids.push([x - hs.w / 2 - 0.2, z - hs.d / 2 - 0.2, x + hs.w / 2 + 0.2, z + hs.d / 2 + 0.2]);
+    const za = z + fc * (0.8 - (hs.d + 5) / 2), zb = z + fc * (0.8 + (hs.d + 5) / 2), z0 = Math.min(za, zb), z1 = Math.max(za, zb);
+    solids.push([x - hs.w / 2 - 2.1, z0, x - hs.w / 2 - 1.9, z1], [x + hs.w / 2 + 1.9, z0, x + hs.w / 2 + 2.1, z1]);
+  });
 
   // ---------- cars & bikes (props for now) ----------
   function car(x, z, col, ry = 0, sport = false, y = 0.1) {
@@ -338,6 +390,7 @@ export function open(api) {
 
   // ---------- trees, lamps, clouds ----------
   function tree(x, z, s = 1, kind = 0) {
+    if (solids.some(([a, b, c, d]) => x > a - 1.5 && x < c + 1.5 && z > b - 1.5 && z < d + 1.5) || floors.some(([a, b, c, d, t]) => t >= 0.25 && x > a - 1 && x < c + 1 && z > b - 1 && z < d + 1)) return;
     cyl(0.25 * s, 0.35 * s, 1.6 * s, 0x7a5232, x, 0.8 * s, z, 6);
     const geo = kind ? new THREE.ConeGeometry(1.4 * s, 3.4 * s, 7) : new THREE.IcosahedronGeometry(1.45 * s, 0);
     const t = new THREE.Mesh(geo, M(kind ? 0x3d8b4a : 0x4fa04a)); t.position.set(x, (kind ? 3.1 : 2.6) * s, z); t.castShadow = true; scene.add(t);
@@ -348,6 +401,17 @@ export function open(api) {
    [-26, 12], [-2, 26, 0.9], [-26, 25, 1, 1],
    [-70, -12, 1.2], [-78, -26, 1, 1], [-90, -14], [-86, -32, 1.1, 1], [-66, -30], [-58, -36, 1, 1], [-30, -34], [14, -36, 1, 1], [30, -32], [52, -30, 1.2],
    [66, -34, 1, 1], [88, -30], [92, -10, 1, 1], [64, -26], [-72, 12, 1.1], [-84, 24, 1, 1], [-64, 28], [62, 14, 1, 1], [74, 26], [88, 14, 1.2], [56, 30, 1, 1], [-92, 6]].forEach(([x, z, s, k]) => tree(x, z, s || 1, k || 0));
+  // ---------- second park: east, with a pond, paths and benches ----------
+  { const px = 82, pz = 20;
+    box(24, 0.2, 24, 0x7fbf5f, px, 0.1, pz, scene, false); flat(24, 24, px, pz, 0.2);
+    box(2, 0.04, 24, 0xd8cdb4, px - 4, 0.21, pz, scene, false); box(24, 0.04, 2, 0xd8cdb4, px, 0.21, pz - 6, scene, false);
+    cyl(4.2, 4.4, 0.3, 0xbfb6a8, px + 4, 0.25, pz + 5, 18); cyl(3.8, 3.8, 0.32, 0x4fa7d8, px + 4, 0.27, pz + 5, 18); circles.push([px + 4, pz + 5, 4.4]);
+    for (const [x, z, r] of [[px - 6.5, pz - 3, Math.PI / 2], [px - 6.5, pz + 4, Math.PI / 2], [px + 3, pz - 8.5, 0]]) {
+      for (const sx of [-0.6, 0.6]) benchSeats.push({ x: x + sx * Math.cos(r), z: z - sx * Math.sin(r), y: 0.88, hd: r, name: 'Bench', reach: 2 });
+      const g = new THREE.Group(); g.position.set(x, 0.2, z); g.rotation.y = r; scene.add(g);
+      box(2.6, 0.15, 0.7, 0x9b6b43, 0, 0.6, 0, g); box(2.6, 0.6, 0.12, 0x9b6b43, 0, 1, -0.32, g);
+      box(0.15, 0.6, 0.6, 0x444444, -1.1, 0.3, 0, g); box(0.15, 0.6, 0.6, 0x444444, 1.1, 0.3, 0, g); circles.push([x, z, 1.3]); }
+    [[px - 9, pz + 9, 1.1], [px + 9, pz - 9, 1, 1], [px - 9, pz - 9, 1], [px + 10, pz + 10, 1.2, 1], [px, pz + 10]].forEach(([x, z, sc, k]) => tree(x, z, sc || 1, k || 0)); }
   const poolTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const t = c.getContext('2d'), g = t.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, 'rgba(255,214,140,1)'); g.addColorStop(0.45, 'rgba(255,200,120,.55)'); g.addColorStop(1, 'rgba(255,190,110,0)'); t.fillStyle = g; t.fillRect(0, 0, 128, 128);
     const x = new THREE.CanvasTexture(c); x.colorSpace = THREE.SRGBColorSpace; return x; })();
@@ -367,7 +431,7 @@ export function open(api) {
     clouds.push(g);
   }
 
-  const cityW = { scene, solids, circles, doors, out: (x, z) => Math.abs(x) > XMAX - 1 || z > 34 || z < -73 };
+  const cityW = { scene, solids, circles, doors, out: (x, z) => Math.abs(x) > XMAX - 1 || z > 34 || z < -118 };
 
   // ---------- player ----------
   const player = new THREE.Group(); scene.add(player);
@@ -376,7 +440,7 @@ export function open(api) {
     ico: (r, c, x, y, z, g) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), M(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; } };
   function dress(outfit) {
     player.traverse(o => { if (o.geometry) o.geometry.dispose(); }); player.clear();
-    ({ legL, legR, armL, armR } = buildChar(player, PH, outfit));
+    ({ legL, legR, armL, armR } = buildChar(player, PH, outfit, state.look));
   }
   player.position.set(-30, 0, 5); // start in front of the house
   let heading = Math.PI, walk = 0;
@@ -391,7 +455,8 @@ export function open(api) {
   const state = Object.assign({ inv: [], home: [], wall: 0, floor: 0 }, (api.state && api.state()) || {});
   state.inv = Array.isArray(state.inv) ? state.inv : []; state.home = Array.isArray(state.home) ? state.home : []; state.gear = Array.isArray(state.gear) ? state.gear : [];
   state.wardrobe = Array.isArray(state.wardrobe) ? state.wardrobe : [];
-  state.outfit = { ...DEFAULT_OUTFIT, ...(state.outfit || {}) };
+  state.look = lookFrom(state.look, state.outfit);
+  state.outfit = { ...DEFAULT_OUTFIT, ...(state.outfit || {}) }; delete state.outfit.hair;
   dress(state.outfit);
   if (!state.v) { state.v = 1; state.home.unshift({ u: 'b0', id: 'board', x: 0, z: -4.6, r: 0 }); }
   let saveT = 0, dirty = false;
@@ -457,12 +522,14 @@ export function open(api) {
   const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.35, roughness: 0.1 });
   const GLOW = c => { if (!glowMats.has(c)) glowMats.set(c, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.7, roughness: 0.5 })); return glowMats.get(c); };
   const mesh = (geo, mat, x, y, z, g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
+  const paneMats = [[0x9fc6dd, 0.3], [0x4a6070, 0.55], [0x1f262d, 0.78], [0x0b0d10, 0.92]].map(([c, o]) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, roughness: 0.1, metalness: 0.2, depthWrite: false }));
   const H = {
     box: (w, hh, d, c, x, y, z, g, cast = true) => box(w, hh, d, c, x, y, z, g, cast),
     cyl: (rt, rb, hh, c, x, y, z, seg, g) => cyl(rt, rb, hh, c, x, y, z, seg || 8, g),
     glow: (a, b, c2, col, x, y, z, seg, g) => mesh(seg ? new THREE.CylinderGeometry(a, b, c2, seg) : new THREE.BoxGeometry(a, b, c2), GLOW(col), x, y, z, g),
     ico: (r, c, x, y, z, g) => mesh(new THREE.IcosahedronGeometry(r, 0), M(c), x, y, z, g),
     cone: (r, hh, c, x, y, z, g, seg) => mesh(new THREE.ConeGeometry(r, hh, seg || 7), M(c), x, y, z, g),
+    pane: (w, hh, d, x, y, z, g, lv) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), paneMats[lv || 0] || paneMats[0]); m.position.set(x, y, z); g.add(m); return m; },
     glass: (w, hh, d, x, y, z, g) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, hh, d), glassMat); m.position.set(x, y, z); g.add(m); return m; },
     board: (w, hh, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), texFor(boardCtx(g.userData.e), 1024, 680)); m.position.set(x, y, z); g.add(m); return m; },
     screen: (w, hh, x, y, z, g) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, hh), texFor('#screen', 640, 400, true)); m.position.set(x, y, z); g.add(m); return m; }
@@ -643,6 +710,8 @@ export function open(api) {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
   const aim = e => { const r = cv.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
   const floorAt = e => { aim(e); return ray.ray.intersectPlane(floorPlane, hitP) ? hitP.clone() : null; };
+  const yPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  const floorAtY = (e, y) => { aim(e); yPlane.constant = -y; return ray.ray.intersectPlane(yPlane, hitP) ? hitP.clone() : null; };
   let sel = null, drag = null;
   const selMark = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffc300, transparent: true, opacity: 0.65, depthWrite: false }));
   selMark.rotation.x = -Math.PI / 2; selMark.position.y = 0.05;
@@ -922,10 +991,10 @@ export function open(api) {
 
   // shops
   let shopKind = null;
-  const SHOP_NAME = { furniture: 'Furniture store', tech: 'Electronics', cars: 'Car dealership', clothes: 'Clothes shop', closet: 'My clothes', realty: 'Real estate', build: 'Build It' };
+  const SHOP_NAME = { furniture: 'Furniture store', tech: 'Electronics', cars: 'Car dealership', clothes: 'Clothes shop', closet: 'My clothes', realty: 'Real estate', build: 'Build It', barber: 'Barber · free', casino: 'Casino', tuning: 'Tuning garage' };
   let wearTab = 'top';
   const ownsWear = w => w.free || state.wardrobe.includes(w.id);
-  const wearThumb = w => ({ id: 'w_' + w.id, focus: ['hat', 'hair', 'acc'].includes(w.slot) ? 1.55 : 0, build: (g, h) => buildChar(g, h, { ...state.outfit, [w.slot]: w.id }) });
+  const wearThumb = w => ({ id: 'w_' + w.id, focus: ['hat', 'hair', 'acc'].includes(w.slot) ? 1.55 : 0, build: (g, h) => buildChar(g, h, { ...state.outfit, [w.slot]: w.id }, state.look) });
   function renderWear() {
     const bal = api.balance(), closet = shopKind === 'closet', grid = $('.c-grid');
     $('.c-shop-h b').textContent = SHOP_NAME[shopKind]; $('.c-shop-h span').innerHTML = COIN(18) + bal;
@@ -958,6 +1027,9 @@ export function open(api) {
     if (shopKind === 'clothes' || shopKind === 'closet') { renderWear(); return; }
     if (shopKind === 'realty') { renderRealty(); return; }
     if (shopKind === 'build') { renderMats(); return; }
+    if (shopKind === 'barber') { renderBarber(); return; }
+    if (shopKind === 'casino') { renderCasino(); return; }
+    if (shopKind === 'tuning') { renderTuning(); return; }
     const bal = api.balance(), owned = {};
     [...state.inv, ...state.home.map(e => e.id), ...Object.values(state.homes || {}).flatMap(h => (h.home || []).map(e => e.id)), ...state.cars.map(c => c.id)].forEach(id => { owned[id] = (owned[id] || 0) + 1; });
     $('.c-shop-h b').textContent = SHOP_NAME[shopKind];
@@ -966,10 +1038,10 @@ export function open(api) {
     CATALOG.filter(it => it.shop === shopKind).forEach(it => {
       const d = document.createElement('div'); d.className = 'c-gi';
       const have = it.carry && state.gear.includes(it.id);
-      const full = it.vehicle && state.cars.length >= GARAGE.length, no = it.price > bal || full || have;
+      const full = it.vehicle && state.cars.length >= carSpots().length, no = it.price > bal || full || have;
       const info = it.vehicle ? `Top speed ${Math.round(it.max * 3.6)} km/h${owned[it.id] ? ' · yours' : ''}` : it.carry ? 'Opens your ToDo' : it.use ? (owned[it.id] ? 'You have ' + owned[it.id] + ' · ' : '') + 'Opens your ToDo' : it.n ? it.n + ' separate pieces' + (owned[it.gives] ? ' · you have ' + owned[it.gives] : '') : owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;';
       d.innerHTML = `<img src="${thumbOf(it)}" alt=""><b>${esc(it.name)}</b><small>${info}</small>
-        <div class="c-pr">${COIN(14)}${it.price}</div><button ${no ? 'disabled' : ''}>${have ? 'Yours' : full ? 'Garage is full' : it.price > bal ? 'Not enough coins' : 'Buy'}</button>`;
+        <div class="c-pr">${COIN(14)}${it.price}</div><button ${no ? 'disabled' : ''}>${have ? 'Yours' : full ? 'No free parking' : it.price > bal ? 'Not enough coins' : 'Buy'}</button>`;
       d.querySelector('button').addEventListener('click', () => buy(it));
       grid.appendChild(d);
     });
@@ -977,7 +1049,7 @@ export function open(api) {
   function buy(it) {
     if (it.price > api.balance() || it.carry && state.gear.includes(it.id)) return;
     flush();
-    if (it.vehicle && state.cars.length >= GARAGE.length) return;
+    if (it.vehicle && state.cars.length >= carSpots().length) return;
     const car = it.vehicle ? { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: it.id } : null;
     const next = JSON.parse(JSON.stringify(state));
     const got = Array(it.n || 1).fill(it.gives || it.id);
@@ -1007,7 +1079,7 @@ export function open(api) {
     if (id === 'exit') { const pd = homeKey !== 'main' && houseDoor(homeKey); if (pd) goTo(cityW, pd.x, pd.z + 1.2, 0); else goTo(cityW, hb.x + 2.5, hb.z + hb.d / 2 + 3.6, 0); return; }
     if (id === 'plot') { plotAct(door.b.pid); return; }
     if (id === 'realty' || id === 'build') { openShop(id); return; }
-    if (id === 'furniture' || id === 'tech' || id === 'cars' || id === 'clothes') { openShop(id); return; }
+    if (SHOPS.includes(id)) { openShop(id); return; }
     ask(door.b.name, SOON[id] || '');
   }
   function hint() {
@@ -1030,11 +1102,18 @@ export function open(api) {
   for (let i = 0; i <= 5; i++) box(0.15, 0.14, 4.4, 0xffffff, -44.75 + i * 5.5, 0.08, 8.4, scene, false);
   cyl(0.06, 0.06, 1.2, 0x666666, -46.2, 0.6, 9.6, 6); sign('PARKING', '#2f6fd6', '#fff', 2.6, 0.65, -46.2, 1.45, 9.65);
   const fleet = []; player.rotation.order = 'YXZ';
+  // where cars stand: garages you built on your plots first, then the public parking
+  function carSpots() {
+    const out = [];
+    for (const pl of PLOTS) for (const e of ((state.plots || {})[pl.id] && state.plots[pl.id].build) || []) if (e.id === 'garage') {
+      const r = e.r * Math.PI / 2; out.push({ x: pl.x + e.x, z: pl.z + e.z, th: r - Math.PI / 2 }); }
+    return out.concat(GARAGE);
+  }
   const fwd = th => [Math.cos(th), -Math.sin(th)];
   function spawnVehicle(c, i) {
-    const spec = ITEM[c.id]; if (!spec || !spec.vehicle || i >= GARAGE.length) return;
-    const g = new THREE.Group(); g.rotation.order = 'YXZ'; spec.build(g, H); scene.add(g);
-    const v = { u: c.u, spec, g, x: GARAGE[i].x, z: GARAGE[i].z, th: Math.PI / 2, v: 0 };
+    const SP = carSpots(); const spec = ITEM[c.id]; if (!spec || !spec.vehicle || i >= SP.length) return;
+    const g = new THREE.Group(); g.rotation.order = 'YXZ'; spec.build(g, H, c.tune || {}); scene.add(g);
+    const v = { u: c.u, c, spec, g, x: SP[i].x, z: SP[i].z, th: SP[i].th ?? Math.PI / 2, v: 0 };
     v.gy = groundAt(v.x, v.z); g.position.set(v.x, v.gy, v.z); g.rotation.y = v.th; fleet.push(v);
   }
   state.cars.forEach(spawnVehicle);
@@ -1074,10 +1153,11 @@ export function open(api) {
       thr -= jy; st -= jx;
     }
     thr = Math.max(-1, Math.min(1, thr)); st = Math.max(-1, Math.min(1, st)); v.thr = thr;
-    if (Math.abs(thr) > 0.1) v.v += thr * s.acc * (v.v * thr < 0 ? 2.4 : 1) * dt;
+    const stg = (v.c && v.c.tune && v.c.tune.stage) || 0, sAcc = s.acc * (1 + 0.18 * stg), sMax = s.max * (1 + 0.12 * stg);
+    if (Math.abs(thr) > 0.1) v.v += thr * sAcc * (v.v * thr < 0 ? 2.4 : 1) * dt;
     else v.v -= v.v * Math.min(1, 0.9 * dt);
     if (keys.Space) v.v *= Math.max(0, 1 - 4 * dt);
-    v.v = Math.max(-s.max * 0.35, Math.min(s.max, v.v));
+    v.v = Math.max(-sMax * 0.35, Math.min(sMax, v.v));
     if (Math.abs(v.v) < 0.05 && Math.abs(thr) <= 0.1) v.v = 0;
     v.th += st * s.turn * dt * Math.max(-1, Math.min(1, v.v / 5));
     const [fx, fz] = fwd(v.th), nx = v.x + fx * v.v * dt, nz = v.z + fz * v.v * dt;
@@ -1108,20 +1188,21 @@ export function open(api) {
   function plotSign(pl) {
     const v = plotView[pl.id], own = !!state.plots[pl.id];
     if (v.signM) { v.g.remove(v.signM); v.signM.material.map.dispose(); v.signM.material.dispose(); v.signM.geometry.dispose(); }
-    v.signM = sign(own ? 'MY PLOT ' + pl.n : 'FOR SALE ' + pl.price, own ? '#2f8a4f' : '#c0392b', '#fff', 2.6, 0.7, 4.2, 1.55, PLOT_D / 2 + 0.16, v.g);
+    v.signM = sign(own ? 'MY PLOT ' + pl.n : 'FOR SALE ' + pl.price, own ? '#2f8a4f' : '#c0392b', '#fff', 2.6, 0.7, 4.2, 1.55, pl.d / 2 + 0.16, v.g);
     v.lawn.material = M(own ? 0x7fc66a : 0xa8cc86);
   }
   PLOTS.forEach(pl => {
-    const g = new THREE.Group(); g.position.set(pl.x, 0, pl.z); scene.add(g);
+    const g = new THREE.Group(); g.position.set(pl.x, pl.y, pl.z); scene.add(g);
+    const PLOT_W = pl.w, PLOT_D = pl.d;
     const v = plotView[pl.id] = { g, pieces: new THREE.Group(), roofs: new THREE.Group(), house: null, door: null };
     g.add(v.pieces, v.roofs);
-    v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa8cc86, 0, 0.07, 0, g, false); flat(PLOT_W - 0.4, PLOT_D - 0.4, pl.x, pl.z, 0.14);
+    v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa8cc86, 0, 0.07, 0, g, false); flat(PLOT_W - 0.4, PLOT_D - 0.4, pl.x, pl.z, pl.y + 0.14);
     for (const [w, d, x, z] of [[PLOT_W, 0.25, 0, -PLOT_D / 2], [0.25, PLOT_D, -PLOT_W / 2, 0], [0.25, PLOT_D, PLOT_W / 2, 0], [PLOT_W / 2 - 1.6, 0.25, -PLOT_W / 4 - 0.8, PLOT_D / 2], [PLOT_W / 2 - 1.6, 0.25, PLOT_W / 4 + 0.8, PLOT_D / 2]])
       box(w, 0.22, d, 0xcfc8bb, x, 0.11, z, g, false);
     cyl(0.06, 0.06, 1.6, 0x666666, 4.2, 0.8, PLOT_D / 2 + 0.1, 6, g);
     plotSign(pl);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(pl.x, 0.2, pl.z + PLOT_D / 2 - 1.2); scene.add(ring);
+    ring.rotation.x = -Math.PI / 2; ring.position.set(pl.x, pl.y + 0.2, pl.z + PLOT_D / 2 - 1.2); scene.add(ring);
     doors.push({ b: { id: 'plot', pid: pl.id, name: 'Plot ' + pl.n }, x: pl.x, z: pl.z + PLOT_D / 2 - 1.2, ring });
   });
   function houseDoor(pid) { const v = plotView[pid]; return v && v.door; }
@@ -1133,7 +1214,7 @@ export function open(api) {
     const hg = new THREE.Group(); hg.position.set(0, 0, HOUSE_Z); hs.build(hg, H); v.g.add(hg); v.house = hg;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
     const dx = pl.x + (hs.dx || 0), dz = pl.z + HOUSE_Z + hs.d / 2 + 1.5;
-    ring.rotation.x = -Math.PI / 2; ring.position.set(dx, 0.2, dz); scene.add(ring);
+    ring.rotation.x = -Math.PI / 2; ring.position.set(dx, pl.y + 0.2, dz); scene.add(ring);
     v.door = { b: { id: 'phouse', pid, name: hs.name }, x: dx, z: dz, ring }; doors.push(v.door);
   }
   function renderPieces(pid) {
@@ -1161,7 +1242,7 @@ export function open(api) {
     for (const pl of PLOTS) for (const e of (state.plots[pl.id] && state.plots[pl.id].build) || []) {
       const it = MAT[e.id]; if (!it || !it.seat) continue;
       const r = e.r * Math.PI / 2, c = Math.cos(r), s = Math.sin(r);
-      for (const [sx, sz, y] of it.seat) out.push({ x: pl.x + e.x + sx * c + sz * s, z: pl.z + e.z - sx * s + sz * c, y, hd: r, name: it.name, reach: 1.6 });
+      for (const [sx, sz, y] of it.seat) out.push({ x: pl.x + e.x + sx * c + sz * s, z: pl.z + e.z - sx * s + sz * c, y: y + pl.y, hd: r, name: it.name, reach: 1.6 });
     }
     return out;
   }
@@ -1171,7 +1252,7 @@ export function open(api) {
     const pl = PL[pid];
     if (state.plots[pid]) { setBuild(pid); return; }
     const bal = api.balance();
-    ask('Plot ' + pl.n, 'Land on Plot Avenue, ' + PLOT_W + ' × ' + PLOT_D + ' m. Build your own house from materials sold at Build It, or buy a ready house at Real estate.' + (pl.price > bal ? ' You need ' + (pl.price - bal) + ' more coins.' : ''),
+    ask('Plot ' + pl.n, (pl.elite ? 'Elite land on the hill, ' : 'Land in ' + pl.area + ', ') + pl.w + ' × ' + pl.d + ' m. Build your own house from materials sold at Build It, or buy a ready house at Real estate.' + (pl.price > bal ? ' You need ' + (pl.price - bal) + ' more coins.' : ''),
       pl.price > bal ? [['OK']] : [['Buy for ' + pl.price, () => buyPlot(pid)], ['Not now', null, true]]);
   }
   function buyPlot(pid) {
@@ -1198,7 +1279,7 @@ export function open(api) {
     if (api.buy && api.buy(it.price * n, next) === false) { toast('Not enough coins'); return; }
     state.mats[it.id] = (state.mats[it.id] || 0) + n; sfx.coin(); refreshHud(); renderShop();
   }
-  const goToPlot = pid => { const pl = PL[pid]; if (drive) return; closeShop(); player.position.set(pl.x, 0, pl.z + PLOT_D / 2 + 1.6); heading = Math.PI; camYaw = 0; first = true; };
+  const goToPlot = pid => { const pl = PL[pid]; if (drive) return; closeShop(); player.position.set(pl.x, 0, pl.z + pl.d / 2 + 1.6); heading = Math.PI; camYaw = 0; first = true; };
   let realtyTab = 'land', matTab = 'walls';
   const plotThumb = { id: '#plot', build: (g, h) => { h.box(4, 0.2, 4.6, 0x7fc66a, 0, 0.1, 0, g); h.box(0.08, 1.2, 0.08, 0x666666, 1.2, 0.6, 2.3, g); h.box(1.2, 0.4, 0.05, 0xc0392b, 1.2, 1.2, 2.33, g); h.box(4.1, 0.25, 0.15, 0xcfc8bb, 0, 0.12, -2.3, g); } };
   function tabsEl(list, curTab, set) {
@@ -1212,7 +1293,7 @@ export function open(api) {
     grid.appendChild(tabsEl([['land', 'Land'], ['houses', 'Houses']], realtyTab, k => { realtyTab = k; renderShop(); }));
     if (realtyTab === 'land') PLOTS.forEach(pl => {
       const own = !!state.plots[pl.id], d = document.createElement('div'); d.className = 'c-gi';
-      d.innerHTML = `<img src="${thumbOf(plotThumb)}" alt=""><b>Plot ${pl.n}</b><small>${own ? 'Yours' + (state.plots[pl.id].house ? ' · ' + HOUSE[state.plots[pl.id].house].name : '') : PLOT_W + ' × ' + PLOT_D + ' m on Plot Avenue'}</small>
+      d.innerHTML = `<img src="${thumbOf(plotThumb)}" alt=""><b>Plot ${pl.n}</b><small>${own ? 'Yours' + (state.plots[pl.id].house ? ' · ' + HOUSE[state.plots[pl.id].house].name : '') : pl.w + ' × ' + pl.d + ' m · ' + (pl.elite ? 'Elite hill' : pl.area)}</small>
         <div class="c-pr">${own ? '&nbsp;' : COIN(14) + pl.price}</div><div class="c-two"><button class="c-go">Go there</button><button ${own || pl.price > bal ? 'disabled' : ''}>${own ? 'Yours' : pl.price > bal ? 'Need more' : 'Buy'}</button></div>`;
       d.querySelector('.c-go').addEventListener('click', () => goToPlot(pl.id));
       d.querySelector('.c-two button:last-child').addEventListener('click', () => buyPlot(pl.id));
@@ -1228,6 +1309,127 @@ export function open(api) {
       grid.appendChild(d);
     });
   }
+  // ---------- barber: your look, free ----------
+  let barbTab = 'hair';
+  function setLook(k, v) { state.look = { ...state.look, [k]: v }; dress(state.outfit); persist(); sfx.click(); thumbs.clear(); renderBarber(); }
+  const hexc = c => '#' + c.toString(16).padStart(6, '0');
+  function renderBarber() {
+    const grid = $('.c-grid'), L = state.look;
+    $('.c-shop-h b').textContent = SHOP_NAME.barber; $('.c-shop-h span').innerHTML = COIN(18) + api.balance(); grid.innerHTML = '';
+    grid.appendChild(tabsEl([['hair', 'Hairstyle'], ['hairc', 'Hair colour'], ['beard', 'Beard'], ['eyes', 'Eyes'], ['eyec', 'Eye colour'], ['skin', 'Skin']], barbTab, k => { barbTab = k; renderBarber(); }));
+    const lists = { hair: HAIRS, beard: BEARDS, eyes: EYES };
+    if (lists[barbTab]) lists[barbTab].forEach(([id, name]) => {
+      const on = L[barbTab] === id, d = document.createElement('div'); d.className = 'c-gi';
+      const th = { id: 'lk_' + barbTab + '_' + id, focus: 1.55, build: (g, h) => buildChar(g, h, state.outfit, { ...L, [barbTab]: id }) };
+      d.innerHTML = `<img src="${thumbOf(th)}" alt=""><b>${esc(name)}</b><small>${on ? 'On you' : 'Free'}</small><button ${on ? 'disabled' : ''}>${on ? 'Yours' : 'Choose'}</button>`;
+      d.querySelector('button').addEventListener('click', () => setLook(barbTab, id)); grid.appendChild(d);
+    });
+    else {
+      const cols = { hairc: HAIR_COLORS, eyec: EYE_COLORS, skin: SKINS }[barbTab];
+      const pv = document.createElement('div'); pv.className = 'c-gi c-lookpv';
+      pv.innerHTML = `<img src="${thumbOf({ id: 'lk_now', focus: 1.2, build: (g, h) => buildChar(g, h, state.outfit, L) })}" alt=""><div class="c-sw"></div>`;
+      cols.forEach(c => { const b = document.createElement('button'); b.style.background = hexc(c); b.className = L[barbTab] === c ? 'on' : ''; b.addEventListener('click', () => setLook(barbTab, c)); pv.querySelector('.c-sw').appendChild(b); });
+      grid.appendChild(pv);
+    }
+  }
+
+  // ---------- casino: slots and a red / black / green wheel ----------
+  const SYM = [['7', '#e53935'], ['BAR', '#222'], ['★', '#f2b705'], ['♦', '#2f6fd6'], ['●', '#3a9a5b'], ['♣', '#7b4fc9']], SW = [1, 2, 3, 4, 5, 6], PAY3 = [60, 25, 14, 9, 6, 4];
+  const WHEEL = Array.from({ length: 15 }, (_, i) => i === 0 ? 'g' : i % 2 ? 'r' : 'b');
+  let bet = 10, reels = [0, 2, 4], spinning = false, wheelA = 0, lastWin = '';
+  const pickSym = () => { let r = Math.random() * 21; for (let i = 0; i < 6; i++) { r -= SW[i]; if (r < 0) return i; } return 5; };
+  function pay(n) { if (!(n > 0)) return; if (api.win) api.win(n); }
+  function stake() { if (bet > api.balance()) { toast('Not enough coins'); return false; } flush(); if (api.buy && api.buy(bet, JSON.parse(JSON.stringify(state))) === false) { toast('Not enough coins'); return false; } refreshHud(); return true; }
+  function drawWheel(cvw, a) {
+    const c = cvw.getContext('2d'), R0 = cvw.width / 2, n = WHEEL.length; c.clearRect(0, 0, cvw.width, cvw.height);
+    for (let i = 0; i < n; i++) { const a0 = a + i / n * Math.PI * 2 - Math.PI / 2 - Math.PI / n;
+      c.beginPath(); c.moveTo(R0, R0); c.arc(R0, R0, R0 - 6, a0, a0 + Math.PI * 2 / n); c.closePath(); c.fillStyle = { r: '#d32f2f', b: '#1d1f24', g: '#2e9e4f' }[WHEEL[i]]; c.fill(); c.strokeStyle = '#c9a227'; c.lineWidth = 2; c.stroke(); }
+    c.beginPath(); c.arc(R0, R0, R0 * 0.32, 0, 7); c.fillStyle = '#c9a227'; c.fill();
+    c.beginPath(); c.moveTo(R0 - 10, 2); c.lineTo(R0 + 10, 2); c.lineTo(R0, 22); c.closePath(); c.fillStyle = '#fff'; c.fill(); c.strokeStyle = '#222'; c.stroke();
+  }
+  function renderCasino() {
+    const grid = $('.c-grid'), bal = api.balance();
+    $('.c-shop-h b').textContent = 'Casino'; $('.c-shop-h span').innerHTML = COIN(18) + bal; grid.innerHTML = '';
+    const w = document.createElement('div'); w.className = 'c-casino';
+    w.innerHTML = `<div class="c-bets">Bet ${[10, 50, 100, 500].map(v => `<button data-v="${v}" class="${v === bet ? 'on' : ''}">${v}</button>`).join('')}</div>
+      <div class="c-games"><div class="c-game"><b>Slots</b><div class="c-reels">${reels.map(i => `<span style="color:${SYM[i][1]}">${SYM[i][0]}</span>`).join('')}</div>
+        <button class="c-spin">Spin · ${bet}</button><small>3 of a kind: 7 ×60, BAR ×25, ★ ×14, ♦ ×9, ● ×6, ♣ ×4 · any 2 alike ×1.3</small></div>
+      <div class="c-game"><b>Wheel</b><canvas width="220" height="220"></canvas>
+        <div class="c-wb"><button data-c="r" class="r">Red ×2</button><button data-c="g" class="g">Green ×14</button><button data-c="b" class="b">Black ×2</button></div></div></div>
+      <div class="c-res">${lastWin}</div>`;
+    grid.appendChild(w);
+    const cvw = w.querySelector('canvas'); drawWheel(cvw, wheelA);
+    w.querySelectorAll('.c-bets button').forEach(b => b.addEventListener('click', () => { if (spinning) return; bet = +b.dataset.v; renderCasino(); }));
+    const res = t => { lastWin = t; w.querySelector('.c-res').innerHTML = t; $('.c-shop-h span').innerHTML = COIN(18) + api.balance(); };
+    w.querySelector('.c-spin').addEventListener('click', () => {
+      if (spinning || !stake()) return; spinning = true; sfx.click(); res('');
+      const out = [pickSym(), pickSym(), pickSym()], els = w.querySelectorAll('.c-reels span'); let t = 0;
+      const iv = setInterval(() => { t++;
+        els.forEach((el, k) => { const i = t < 8 + k * 5 ? Math.floor(Math.random() * 6) : out[k]; el.textContent = SYM[i][0]; el.style.color = SYM[i][1]; });
+        if (t >= 18) { clearInterval(iv); spinning = false; reels = out;
+          const same = out[0] === out[1] && out[1] === out[2], pair = !same && (out[0] === out[1] || out[1] === out[2] || out[0] === out[2]);
+          const win = same ? bet * PAY3[out[0]] : pair ? Math.round(bet * 1.3) : 0;
+          pay(win); if (win) sfx.coin(); res(win ? `You win <b>${win}</b>` + (same ? '!' : '') : 'No luck. Try again'); refreshHud(); } }, 70);
+    });
+    w.querySelectorAll('.c-wb button').forEach(b => b.addEventListener('click', () => {
+      if (spinning || !stake()) return; spinning = true; sfx.click(); res('');
+      const k = Math.floor(Math.random() * WHEEL.length), from = wheelA, TAU = Math.PI * 2, tgt = -k / WHEEL.length * TAU, to = tgt + Math.floor(from / TAU) * TAU - TAU * 5;
+      const t0 = performance.now(), T = 3200;
+      const step = now => { const u = Math.min(1, (now - t0) / T), e = 1 - Math.pow(1 - u, 3); wheelA = from + (to - from) * e; drawWheel(cvw, wheelA);
+        if (u < 1) { requestAnimationFrame(step); return; }
+        wheelA = -k / WHEEL.length * Math.PI * 2; spinning = false;
+        const c = WHEEL[k], win = c === b.dataset.c ? bet * (c === 'g' ? 14 : 2) : 0; pay(win); if (win) sfx.coin();
+        res(({ r: 'Red', b: 'Black', g: 'Green' })[c] + (win ? ` · you win <b>${win}</b>` : ' · no luck')); refreshHud(); };
+      requestAnimationFrame(step);
+    }));
+  }
+
+  // ---------- tuning garage ----------
+  const TUNE = [
+    ['paint', 'Paint', 300, [[0xe53935, 'Red'], [0xff8f00, 'Orange'], [0xffd21f, 'Yellow'], [0x43a047, 'Green'], [0x00acc1, 'Teal'], [0x1e63d6, 'Blue'], [0x5e35b1, 'Purple'], [0xec407a, 'Pink'], [0xf4f4f2, 'White'], [0x9aa3ab, 'Silver'], [0x3a3d44, 'Graphite'], [0x111214, 'Black']]],
+    ['rims', 'Rims', 0, [['std', 'Standard', 0], ['sport', 'Sport', 400], ['black', 'Black', 400], ['red', 'Red', 400], ['gold', 'Gold', 800]]],
+    ['spoiler', 'Spoiler', 0, [[0, 'None', 0], [1, 'Small', 350], [2, 'Big wing', 600]], 'car'],
+    ['tint', 'Window tint', 0, [[0, 'Clear', 0], [1, 'Light', 200], [2, 'Dark', 350], [3, 'Limo', 500]], 'car'],
+    ['int', 'Interior', 0, [[0x2a2b30, 'Black', 0], [0xd8c3a0, 'Beige', 300], [0xb3261e, 'Red', 400], [0xf2f0ea, 'White', 400], [0x2f4f8f, 'Blue', 400]], 'car'],
+    ['neon', 'Neon underglow', 0, [[0, 'Off', 0], [0x00e5ff, 'Blue', 500], [0xff2bd6, 'Pink', 500], [0x39ff14, 'Green', 500], [0xff3b30, 'Red', 500]]],
+    ['stage', 'Engine', 0, [[0, 'Stock', 0], [1, 'Stage 1 · +12% speed', 800], [2, 'Stage 2 · +24% speed', 1600], [3, 'Stage 3 · +36% speed', 2800]]]
+  ];
+  let tuneCar = 0;
+  function renderTuning() {
+    const grid = $('.c-grid'), bal = api.balance();
+    $('.c-shop-h b').textContent = SHOP_NAME.tuning; $('.c-shop-h span').innerHTML = COIN(18) + bal; grid.innerHTML = '';
+    if (!state.cars.length) { const e = document.createElement('div'); e.className = 'c-tabs'; e.style.color = '#888'; e.textContent = 'You have no car yet. Buy one at the Car dealership, then tune it here.'; grid.appendChild(e); return; }
+    tuneCar = Math.min(tuneCar, state.cars.length - 1);
+    grid.appendChild(tabsEl(state.cars.map((c, i) => [i, (ITEM[c.id] || {}).name || c.id]), tuneCar, k => { tuneCar = +k; renderTuning(); }));
+    const c = state.cars[tuneCar], spec = ITEM[c.id], t = c.tune || {};
+    const pv = document.createElement('div'); pv.className = 'c-gi c-lookpv';
+    pv.innerHTML = `<img src="${thumbOf({ id: 'tn_' + c.u + JSON.stringify(t), build: (g, h) => spec.build(g, h, t) })}" alt="">`; grid.appendChild(pv);
+    for (const [k, title, base, opts, only] of TUNE) {
+      if (only && spec.kind !== only) continue;
+      const row = document.createElement('div'); row.className = 'c-trow'; row.innerHTML = `<b>${title}</b><div></div>`;
+      const cur = t[k] ?? (k === 'rims' ? 'std' : k === 'int' ? 0x2a2b30 : k === 'paint' ? null : 0);
+      for (const [val, name, pr] of opts) {
+        const price = pr ?? base, on = cur === val, b = document.createElement('button');
+        if (k === 'paint') { b.className = 'c-swb' + (on ? ' on' : ''); b.style.background = hexc(val); b.title = name + ' · ' + price; }
+        else { b.className = on ? 'on' : ''; b.innerHTML = esc(name) + (price && !on ? ` <i>${price}</i>` : ''); }
+        b.disabled = on || price > bal;
+        b.addEventListener('click', () => tuneBuy(c, k, val, price, name));
+        row.lastChild.appendChild(b);
+      }
+      grid.appendChild(row);
+    }
+  }
+  function tuneBuy(c, k, val, price, name) {
+    if (price > api.balance()) return;
+    flush();
+    const next = JSON.parse(JSON.stringify(state)), nc = next.cars.find(x => x.u === c.u); nc.tune = { ...(nc.tune || {}), [k]: val };
+    if (price && api.buy && api.buy(price, next) === false) { toast('Not enough coins'); return; }
+    c.tune = { ...(c.tune || {}), [k]: val }; if (!price) persist();
+    const v = fleet.find(f => f.u === c.u);
+    if (v) { v.g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); v.g.clear(); v.spec.build(v.g, H, c.tune); }
+    sfx.coin(); toast(name + ' done'); refreshHud(); renderTuning();
+  }
+
   function renderMats() {
     const bal = api.balance(), grid = $('.c-grid');
     $('.c-shop-h b').textContent = 'Build It · materials'; $('.c-shop-h span').innerHTML = COIN(18) + bal; grid.innerHTML = '';
@@ -1246,7 +1448,7 @@ export function open(api) {
   bselMark.rotation.x = -Math.PI / 2; bselMark.position.y = 0.2;
   const pieceDims = e => { const it = MAT[e.id]; return e.r % 2 ? [it.d, it.w] : [it.w, it.d]; };
   function placePiece(g, x, z) {
-    const e = g.userData.e, [w, d] = pieceDims(e), hx = PLOT_W / 2 - 0.2 - w / 2, hz = PLOT_D / 2 - 0.2 - d / 2;
+    const pl = PL[g.userData.pid], e = g.userData.e, [w, d] = pieceDims(e), hx = pl.w / 2 - 0.2 - w / 2, hz = pl.d / 2 - 0.2 - d / 2;
     e.x = Math.max(-hx, Math.min(hx, Math.round(x * 2) / 2)); e.z = Math.max(-hz, Math.min(hz, Math.round(z * 2) / 2));
     g.position.set(e.x, 0, e.z);
   }
@@ -1273,11 +1475,11 @@ export function open(api) {
     if (pid) { camYaw = 0; camPitch = 0.95; renderPalette(); }
     else {
       plotSolids(); persist();
-      if (blocked(player.position.x, player.position.z)) { const pl = PL[plotOf(player.position) || 'p1']; player.position.set(pl.x, 0, pl.z + PLOT_D / 2 + 1.6); }
+      if (blocked(player.position.x, player.position.z)) { const pl = PL[plotOf(player.position) || 'p1']; player.position.set(pl.x, 0, pl.z + pl.d / 2 + 1.6); }
     }
     hint();
   }
-  const plotOf = p => { for (const pl of PLOTS) if (Math.abs(p.x - pl.x) < PLOT_W / 2 && Math.abs(p.z - pl.z) < PLOT_D / 2) return pl.id; return null; };
+  const plotOf = p => { for (const pl of PLOTS) if (Math.abs(p.x - pl.x) < pl.w / 2 && Math.abs(p.z - pl.z) < pl.d / 2) return pl.id; return null; };
   $('.c-bdone').addEventListener('click', () => setBuild(null));
   $('.c-bsel').addEventListener('click', ev => {
     const a = ev.target.dataset.b; if (!a || !bsel) return;
@@ -1294,16 +1496,16 @@ export function open(api) {
     const hit = ray.intersectObjects(piecesOf(building), true).find(h => h.object !== bselMark);
     if (hit) {
       let o = hit.object; while (o.parent && !o.userData.e) o = o.parent;
-      bselect(o); const f = floorAt(e), pl = PL[building];
+      bselect(o); const pl = PL[building], f = floorAtY(e, pl.y);
       if (f) { bdrag = { id: e.pointerId, ox: o.position.x - (f.x - pl.x), oz: o.position.z - (f.z - pl.z) }; try { cv.setPointerCapture(e.pointerId); } catch (err) {} }
       return true;
     }
     return false;
   }
   function buildTap(e) {
-    const f = floorAt(e), pl = PL[building]; if (!f) return;
+    const pl = PL[building], f = floorAtY(e, pl.y); if (!f) return;
     const lx = f.x - pl.x, lz = f.z - pl.z;
-    if (Math.abs(lx) > PLOT_W / 2 || Math.abs(lz) > PLOT_D / 2) { bselect(null); return; }
+    if (Math.abs(lx) > pl.w / 2 || Math.abs(lz) > pl.d / 2) { bselect(null); return; }
     if (!btool) { bselect(null); toast('Pick a material below first'); return; }
     if (!(state.mats[btool] > 0)) { btool = null; renderPalette(); return; }
     const en = { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), id: btool, x: lx, z: lz, r: lastR };
@@ -1314,7 +1516,7 @@ export function open(api) {
   }
 
   // ---------- map with quick travel ----------
-  const MX0 = -XMAX, MX1 = XMAX, MZ0 = -73, MZ1 = 34;
+  const MX0 = -XMAX, MX1 = XMAX, MZ0 = -120, MZ1 = 34;
   let mapSpots = [];
   function drawMap() {
     const cvm = $('.c-mapc canvas'), Wd = 960, Ht = Math.round(Wd * (MZ1 - MZ0) / (MX1 - MX0));
@@ -1322,7 +1524,9 @@ export function open(api) {
     const X = x => (x - MX0) * k, Z = z => (z - MZ0) * k;
     c.fillStyle = '#9fd08a'; c.fillRect(0, 0, Wd, Ht);
     const rect = (x0, z0, x1, z1, col) => { c.fillStyle = col; c.fillRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k); };
-    rect(-36 + 4, 9, 4, 27, '#8cc770'); rect(9, 10, 35, 26, '#8a8d93');
+    rect(HILL.x0 - HILL.s, HILL.z0 - HILL.s, HILL.x1 + HILL.s, HILL.z1 + HILL.s, '#86b86c'); rect(HILL.x0, HILL.z0, HILL.x1, HILL.z1, '#93c777'); rect(-2.5, -74, 2.5, -52, '#b9ad98');
+    rect(-36 + 4, 9, 4, 27, '#8cc770'); rect(70, 8, 94, 32, '#8cc770'); c.fillStyle = '#5ab4e6'; c.beginPath(); c.arc(X(86), Z(25), 3.8 * k, 0, 7); c.fill();
+    for (const [x, z] of NB) rect(x - 4.5, z - 3.5, x + 4.5, z + 3.5, '#d9cdb8'); rect(9, 10, 35, 26, '#8a8d93');
     rect(MX0, -4, MX1, 4, '#5c5f66'); rect(MX0, -50, MX1, -42, '#5c5f66'); rect(-4, -46, 4, -4, '#5c5f66');
     c.fillStyle = '#5ab4e6'; c.beginPath(); c.arc(X(-14), Z(18), 3.4 * k, 0, 7); c.fill();
     mapSpots = [];
@@ -1332,16 +1536,16 @@ export function open(api) {
       c.fillStyle = '#fff'; c.fillText(b.name.replace('Car dealership', 'Cars'), X(b.x), Z(b.z));
       const d = doors.find(o => o.b === b); if (d) mapSpots.push({ x: X(b.x), z: Z(b.z), r: b.w * k / 2, go: [d.x, d.z + 1] });
     }
-    rect(-44.75, 6, -17.25, 10.8, '#6a6d73'); c.fillStyle = '#fff'; c.font = '600 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('Garage', X(-31), Z(8.4));
+    rect(-44.75, 6, -17.25, 10.8, '#6a6d73'); c.fillStyle = '#fff'; c.font = '600 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('Parking', X(-31), Z(8.4));
     mapSpots.push({ x: X(-31), z: Z(8.4), r: 40, go: [-31, 5.6] });
     for (const pl of PLOTS) {
-      const own = state.plots[pl.id]; rect(pl.x - PLOT_W / 2 + 0.4, pl.z - PLOT_D / 2 + 0.4, pl.x + PLOT_W / 2 - 0.4, pl.z + PLOT_D / 2 - 0.4, own ? '#4caf50' : '#c5dfb4');
+      const own = state.plots[pl.id]; rect(pl.x - pl.w / 2 + 0.4, pl.z - pl.d / 2 + 0.4, pl.x + pl.w / 2 - 0.4, pl.z + pl.d / 2 - 0.4, own ? '#4caf50' : pl.elite ? '#e6d9a8' : '#c5dfb4');
       c.fillStyle = own ? '#fff' : '#557a44'; c.font = '700 13px -apple-system,Segoe UI,Roboto,sans-serif';
       c.fillText(own ? (own.house ? HOUSE[own.house].name.split(' ')[0] : 'My plot') : 'Plot ' + pl.n, X(pl.x), Z(pl.z));
       if (!own) { c.font = '600 11px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText(pl.price, X(pl.x), Z(pl.z) + 15); }
-      mapSpots.push({ x: X(pl.x), z: Z(pl.z), r: PLOT_W * k / 2, go: [pl.x, pl.z + PLOT_D / 2 + 1.6] });
+      mapSpots.push({ x: X(pl.x), z: Z(pl.z), r: Math.min(pl.w, 18) * k / 2, go: [pl.x, pl.z + pl.d / 2 + 1.6] });
     }
-    c.fillStyle = '#fff'; c.font = '700 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('PLOT AVENUE', X(-50), Z(-46)); c.fillText('MAIN STREET', X(-75), Z(0)); c.fillText('Park', X(-24), Z(26));
+    c.fillStyle = '#fff'; c.font = '700 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('PLOT AVENUE', X(-50), Z(-46)); c.fillText('MAIN STREET', X(-75), Z(0)); c.fillText('Park', X(-24), Z(26)); c.fillText('East park', X(82), Z(30)); c.fillStyle = '#6b5a2a'; c.fillText('ELITE HILL', X(0), Z(-113));
     const p = drive ? { x: drive.x, z: drive.z } : player.position;
     c.fillStyle = '#e53935'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(X(p.x), Z(p.z), 8, 0, 7); c.fill(); c.stroke();
   }
@@ -1366,7 +1570,11 @@ export function open(api) {
   const camPos = new THREE.Vector3(), look = new THREE.Vector3();
   const R = 0.45;
   let gy = 0; // smoothed ground height under the player
-  function groundAt(x, z) { let h = 0; for (const [a, b, c, d, t] of floors) if (t > h && x >= a && x <= c && z >= b && z <= d) h = t; return h; }
+  function groundAt(x, z) {
+    let h = 0; for (const [a, b, c, d, t] of floors) if (t > h && x >= a && x <= c && z >= b && z <= d) h = t;
+    const dx = Math.max(0, HILL.x0 - x, x - HILL.x1), dz = Math.max(0, HILL.z0 - z, z - HILL.z1), hh = HILL.h * (1 - Math.max(dx, dz) / HILL.s);
+    return Math.max(h, hh);
+  }
   function blocked(x, z, rr = R, skip = null) {
     if (W.out(x, z)) return true;
     for (const [a, b, c, d] of W.solids) if (x > a - rr && x < c + rr && z > b - rr && z < d + rr) return true;
@@ -1457,7 +1665,7 @@ export function open(api) {
     else if (drive) label = 'Get out';
     else if (nearVeh) label = (nearVeh.spec.kind === 'car' ? 'Drive · ' : 'Ride · ') + nearVeh.spec.name;
     else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : near.b.id === 'phouse' ? 'Go in · ' + near.b.name : near.b.id === 'plot' ? plotLabel(near.b.pid)
-      : (['furniture', 'tech', 'cars', 'clothes', 'realty', 'build'].includes(near.b.id) ? 'Shop · ' : 'Enter · ') + near.b.name;
+      : (SHOPS.includes(near.b.id) ? (near.b.id === 'casino' ? 'Play · ' : near.b.id === 'barber' ? 'Haircut · ' : 'Shop · ') : 'Enter · ') + near.b.name;
     else if (nearSeat) label = (nearSeat.lie ? 'Lie down · ' : 'Sit · ') + nearSeat.name;
     else if (useMain) label = useLabel(nearUse);
     const html = esc(label) + (touch ? '' : '<small>F</small>');
@@ -1483,8 +1691,8 @@ export function open(api) {
     frontWall.visible = fp;
     if (fp && drive) {
       yaw += drive.th - lastTh; lastTh = drive.th;
-      const [fx, fz] = fwd(drive.th), off = drive.g.userData.camX || 0;
-      camera.position.set(drive.x + fx * off, drive.gy + drive.g.userData.seat, drive.z + fz * off);
+      const [fx, fz] = fwd(drive.th), off = drive.g.userData.camX || 0, sd = drive.g.userData.camZ || 0;
+      camera.position.set(drive.x + fx * off + Math.sin(drive.th) * sd, drive.gy + drive.g.userData.seat, drive.z + fz * off + Math.cos(drive.th) * sd);
       camera.rotation.set(pitch, yaw, 0, 'YXZ');
     } else if (fp && seated) {
       if (seated.lie) { const c = Math.cos(seated.hd), s = Math.sin(seated.hd); camera.position.set(player.position.x - s * 2.1, seated.y + 0.3, player.position.z - c * 2.1); }
@@ -1497,7 +1705,7 @@ export function open(api) {
     } else {
       if (building) {
         const pl = PL[building], dist = (innerWidth < innerHeight ? 46 : 32) * bzoom, hz = Math.cos(camPitch) * dist;
-        look.set(pl.x, 0, pl.z + 3); camPos.set(pl.x + Math.sin(camYaw) * hz, Math.sin(camPitch) * dist, pl.z + 3 + Math.cos(camYaw) * hz);
+        look.set(pl.x, pl.y, pl.z + 3); camPos.set(pl.x + Math.sin(camYaw) * hz, pl.y + Math.sin(camPitch) * dist, pl.z + 3 + Math.cos(camYaw) * hz);
       } else if (W === homeW) roomCam();
       else {
         if (drive) {
