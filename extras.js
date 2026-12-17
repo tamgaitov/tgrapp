@@ -1797,7 +1797,7 @@
   });
 
   const SRC = {
-    folder: { label: 'ToDo folder', unit: 'per task', def: 10, pick: 'folder', hint: 'This is for Medium or no difficulty. Easy gives half, Hard gives double, a deadline adds +5. Subfolders count too.' },
+    folder: { label: 'ToDo folder', unit: 'per task', def: 10, pick: 'folder', hint: 'This is for Medium or no difficulty. Super Easy gives a quarter, Easy half, Hard double, Super Hard triple, a deadline adds +5. Subfolders count too.' },
     board: { label: 'Territory board', unit: 'per square', def: 35, pick: 'board', hint: '+100 XP for every 10 in a row, +300 XP when the board is full.' },
     gymRecords: { label: 'Gym records', unit: 'per record', def: 40, hint: 'Every time you beat your best in Gym → Progress.' }
   };
@@ -1827,7 +1827,7 @@
     if (src.type === 'folder') {
       const ids = new Set(folderTree(src.id));
       allTasks.filter(t => t.done && t.completedAt && ids.has(t.folderId || null)).forEach(t => {
-        const mult = t.difficulty === 'easy' ? 0.5 : t.difficulty === 'hard' ? 2 : 1;
+        const mult = { supereasy: 0.25, easy: 0.5, hard: 2, superhard: 3 }[t.difficulty] || 1;
         const tag = [t.difficulty ? t.difficulty : '', t.deadline ? 'deadline' : ''].filter(Boolean).join(', ');
         ev.push({ day: tsDay(t.completedAt), ts: t.completedAt, xp: Math.round(xp * mult) + (t.deadline ? 5 : 0), label: t.text + (tag ? ' (' + tag + ')' : '') });
       });
@@ -2112,7 +2112,7 @@
     let current = 0;
     if (nums.length && today - nums[nums.length - 1] <= 1) { current = 1; for (let i = nums.length - 1; i > 0 && nums[i] - nums[i - 1] === 1; i--) current++; }
     return { done: done.length, best, current, byDay, today: byDay[dayStr()] || 0,
-      hard: done.filter(t => t.difficulty === 'hard').length,
+      hard: done.filter(t => t.difficulty === 'hard' || t.difficulty === 'superhard').length,
       onTime: done.filter(t => t.deadline && tsDay(t.completedAt) <= t.deadline).length,
       bestDay: Object.values(byDay).reduce((m, v) => Math.max(m, v), 0),
       goalDays: Object.values(byDay).filter(v => v >= DAILY_GOAL).length };
@@ -2268,7 +2268,7 @@
     wrap.appendChild(stage); wrap.appendChild(side);
     pageP.appendChild(wrap);
     const hint = el('div', 'rpg-hint');
-    hint.innerHTML = levels.length ? `1 XP = 1 coin: tasks in folders linked to your Levels (Easy ×0.5, Hard ×2, deadline +5), board squares, gym records. Plus <b>+${DAILY_BONUS}</b> for every day with ${DAILY_GOAL}+ tasks done, a chest every ${CHEST_EVERY} tasks and milestone rewards in <b>Rewards</b>.`
+    hint.innerHTML = levels.length ? `1 XP = 1 coin: tasks in folders linked to your Levels (Super Easy ×0.25, Easy ×0.5, Hard ×2, Super Hard ×3, deadline +5), board squares, gym records. Plus <b>+${DAILY_BONUS}</b> for every day with ${DAILY_GOAL}+ tasks done, a chest every ${CHEST_EVERY} tasks and milestone rewards in <b>Rewards</b>.`
       : 'Coins come from XP. Create a level in <b>Levels</b> and link your ToDo folders to it, then every finished task pays coins.';
     pageP.appendChild(hint);
   }

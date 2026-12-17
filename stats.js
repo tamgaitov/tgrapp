@@ -365,7 +365,7 @@
         ['Done today', c.st.today], ['Done this week', doneSince(wk)], ['Done this month', done.filter(t => tsDay(t.completedAt).startsWith(month)).length],
         ['Finished before the deadline', c.st.onTime], ['Finished late', done.filter(t => t.deadline && tsDay(t.completedAt) > t.deadline).length],
         ['Overdue right now', open.filter(t => t.deadline && t.deadline < today).length],
-        ['Hard tasks done', c.st.hard], ['Easy tasks done', done.filter(t => t.difficulty === 'easy').length],
+        ['Hard tasks done', c.st.hard], ['Easy tasks done', done.filter(t => t.difficulty === 'easy' || t.difficulty === 'supereasy').length],
         ['High-priority done', done.filter(t => +t.priority > 0).length],
         ['Typical time to finish', median === null ? '—' : median < 1 ? Math.max(1, Math.round(median * 24)) + ' h' : fmtN(median) + ' days'],
         ['Oldest open task', oldest ? plural(tN - dayNum(tsDay(oldest.createdAt)), 'day') : '—'],

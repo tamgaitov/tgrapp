@@ -362,7 +362,9 @@
   .task.diff-easy { border-color: rgba(63,191,127,.55) !important; box-shadow: inset 0 0 0 1px rgba(63,191,127,.25); }
   .task.diff-medium { border-color: rgba(224,184,62,.55) !important; box-shadow: inset 0 0 0 1px rgba(224,184,62,.25); }
   .task.diff-hard { border-color: rgba(224,90,90,.6) !important; box-shadow: inset 0 0 0 1px rgba(224,90,90,.25); }
-  .task.done.diff-easy, .task.done.diff-medium, .task.done.diff-hard { border-color: var(--border) !important; box-shadow: none; }
+  .task.diff-supereasy { border-color: rgba(79,179,217,.55) !important; box-shadow: inset 0 0 0 1px rgba(79,179,217,.25); }
+  .task.diff-superhard { border-color: rgba(161,79,217,.65) !important; box-shadow: inset 0 0 0 1px rgba(161,79,217,.3); }
+  .task.done.diff-supereasy, .task.done.diff-superhard, .task.done.diff-easy, .task.done.diff-medium, .task.done.diff-hard { border-color: var(--border) !important; box-shadow: none; }
   #diff-popover { position: fixed; z-index: 1000; background: var(--popover-bg); border: 1px solid rgba(255,255,255,.1); border-radius: 10px;
     padding: 5px; display: none; flex-direction: column; min-width: 150px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
   #diff-popover.open { display: flex; }
@@ -2403,9 +2405,11 @@
   }
   window.renameFolder = renameFolder;
   const DIFFICULTIES = [
+    { value: 'supereasy', label: 'Super Easy', color: '#4fb3d9' },
     { value: 'easy', label: 'Easy', color: '#3fbf7f' },
     { value: 'medium', label: 'Medium', color: '#e0b83e' },
-    { value: 'hard', label: 'Hard', color: '#e05a5a' }
+    { value: 'hard', label: 'Hard', color: '#e05a5a' },
+    { value: 'superhard', label: 'Super Hard', color: '#a14fd9' }
   ];
   function setTaskDifficulty(t, value) {
     if (usingLocal) { t.difficulty = value; saveLocal(); renderTasks(); }
