@@ -597,7 +597,7 @@ export function open(api) {
   const glassMat = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.35, roughness: 0.1 });
   const GLOW = c => { if (!glowMats.has(c)) glowMats.set(c, new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.7, roughness: 0.5 })); return glowMats.get(c); };
   const mesh = (geo, mat, x, y, z, g) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  const paneMats = [[0x9fc6dd, 0.3], [0x4a6070, 0.55], [0x1f262d, 0.78], [0x0b0d10, 0.92]].map(([c, o]) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, roughness: 0.1, metalness: 0.2, depthWrite: false }));
+  const paneMats = [[0xcfe9f7, 0.2], [0x4a6070, 0.55], [0x1f262d, 0.78], [0x0b0d10, 0.92]].map(([c, o]) => new THREE.MeshStandardMaterial({ color: c, transparent: true, opacity: o, roughness: 0.1, metalness: 0.2, depthWrite: false }));
   const H = {
     box: (w, hh, d, c, x, y, z, g, cast = true) => box(w, hh, d, c, x, y, z, g, cast),
     cyl: (rt, rb, hh, c, x, y, z, seg, g) => cyl(rt, rb, hh, c, x, y, z, seg || 8, g),
@@ -1169,6 +1169,7 @@ export function open(api) {
       : drive ? (touch ? 'Joystick: up gas · down brake / reverse · sideways steer' : 'W / S gas and brake · A / D steer · Space handbrake · E get out · V view')
       : editing ? (touch ? 'Tap an item to select · drag to move' : 'Click an item to select · drag to move · R rotate · Del put away')
       : fp ? (touch ? 'Left side: walk · right side: drag to look around' : 'Click to look with the mouse · WASD to walk · V to switch view')
+      : W === casW ? (touch ? 'Walk up to a slot machine or the wheel table and tap the button · the door takes you outside' : 'Walk up to a slot machine or the wheel table and press F to play · the door takes you outside')
       : W === homeW ? (touch ? 'Edit room to place furniture · drag on the right to turn the camera' : 'Edit room to place furniture · drag the mouse to turn the camera')
       : (touch ? 'Left side: walk · right side: turn the camera · pinch to zoom' : 'WASD to walk · Space to jump · F to enter · drag the mouse to turn the camera · wheel to zoom · V for first person');
     h.style.opacity = '1'; clearTimeout(hintT); hintT = setTimeout(() => { h.style.opacity = '0'; }, 6000);
