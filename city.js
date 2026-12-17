@@ -509,6 +509,68 @@ export function open(api) {
   exitRing.rotation.x = -Math.PI / 2; exitRing.position.set(0, 0.03, RD / 2 - 0.7); homeScene.add(exitRing);
   const homeW = { scene: homeScene, solids: [], circles: [], doors: [{ b: { id: 'exit', name: 'Street' }, x: 0, z: RD / 2 - 0.7, ring: exitRing }],
     out: (x, z) => Math.abs(x) > RW / 2 - 0.45 || z < -RD / 2 + 0.45 || z > RD / 2 - 0.3 };
+  homeW.room = true;
+
+  let casWheel = null, casMode = null;
+  const WHEEL = Array.from({ length: 15 }, (_, i) => i === 0 ? 'g' : i % 2 ? 'r' : 'b');
+  // ---------- casino hall: walk in, play at a slot machine or at the wheel table ----------
+  const CW = 16, CD = 11, CH = 4;
+  const casScene = new THREE.Scene(); casScene.background = new THREE.Color(0x120a1e);
+  casScene.add(new THREE.HemisphereLight(0xffe6c0, 0x40245a, 1.2));
+  { const l = new THREE.DirectionalLight(0xffe2b0, 1.3); l.position.set(3, 12, 8); l.castShadow = true; l.shadow.mapSize.set(1024, 1024);
+    Object.assign(l.shadow.camera, { left: -10, right: 10, top: 10, bottom: -10, near: 1, far: 40 }); casScene.add(l); }
+  const casFront = new THREE.Group(); casScene.add(casFront);
+  const casSolids = [], casSeats = [], casDoors = [];
+  { const S = casScene, gold = 0xc9a227;
+    box(CW + 0.4, 0.2, CD + 0.4, 0x6a1736, 0, -0.1, 0, S, false);
+    for (let x = -CW / 2 + 1; x < CW / 2; x += 2) for (let z = -CD / 2 + 1; z < CD / 2; z += 2) { const t = box(0.45, 0.01, 0.45, gold, x, 0.006, z, S, false); t.rotation.y = Math.PI / 4; }
+    box(CW + 0.4, CH, 0.2, 0x2a1840, 0, CH / 2, -CD / 2 - 0.1, S); box(0.2, CH, CD, 0x2a1840, -CW / 2 - 0.1, CH / 2, 0, S); box(0.2, CH, CD, 0x2a1840, CW / 2 + 0.1, CH / 2, 0, S);
+    box(CW, 0.12, 0.05, gold, 0, 1.1, -CD / 2 + 0.03, S, false); box(CW, 0.12, 0.05, gold, 0, CH - 0.35, -CD / 2 + 0.03, S, false);
+    for (const sx of [-1, 1]) { box(0.05, 0.12, CD, gold, sx * (CW / 2 - 0.03), 1.1, 0, S, false); box(0.05, 0.12, CD, gold, sx * (CW / 2 - 0.03), CH - 0.35, 0, S, false); }
+    sign('CASINO', '#2a1840', '#ffd54a', 5, 0.9, 0, CH - 0.95, -CD / 2 + 0.06, S);
+    for (let i = -2.2; i <= 2.2; i += 0.55) H0.glow(0.16, 0.16, 0.06, Math.round(i / 0.55) % 2 ? 0xffd54a : 0xff4fa3, i, CH - 0.35, -CD / 2 + 0.1, 0, S);
+    // front wall with a doorway, ceiling and chandelier: only drawn in first person, like at home
+    box(7, CH, 0.2, 0x2a1840, -4.5, CH / 2, CD / 2 + 0.1, casFront); box(7, CH, 0.2, 0x2a1840, 4.5, CH / 2, CD / 2 + 0.1, casFront); box(2, CH - 2.6, 0.2, 0x2a1840, 0, (CH + 2.6) / 2, CD / 2 + 0.1, casFront);
+    box(CW + 0.4, 0.15, CD + 0.4, 0x1d1030, 0, CH + 0.075, 0, casFront, false);
+    for (const [x, z] of [[-4, 0], [4, 0]]) { cyl(0.02, 0.02, 0.6, gold, x, CH - 0.3, z, 6, casFront); cyl(0.7, 0.4, 0.35, gold, x, CH - 0.75, z, 12, casFront); H0.glow(0.5, 0.5, 0.2, 0xfff1c0, x, CH - 0.98, z, 12, casFront); }
+    // slot machines along the back wall
+    const slot = (x, col) => { const z = -CD / 2 + 0.55;
+      box(1.15, 0.3, 0.85, 0x1d1030, x, 0.15, z, S); box(1.1, 1.6, 0.8, col, x, 1.1, z, S);
+      box(0.95, 0.5, 0.06, 0x111111, x, 1.35, z + 0.41, S, false); H0.glow(0.8, 0.38, 0.04, 0xfff6dd, x, 1.35, z + 0.44, 0, S);
+      for (let k = -1; k <= 1; k++) H0.glow(0.18, 0.28, 0.03, [0xe53935, 0xf2b705, 0x2f6fd6][k + 1], x + k * 0.25, 1.35, z + 0.47, 0, S);
+      box(1.1, 0.12, 0.35, 0x2a1840, x, 0.95, z + 0.5, S, false); H0.glow(1.1, 0.35, 0.8, 0xffd54a, x, 2.08, z, 0, S);
+      cyl(0.03, 0.03, 0.5, 0xbbbbbb, x + 0.62, 1.45, z + 0.1, 6, S); H0.glow(0.09, 0.09, 0.09, 0xe53935, x + 0.62, 1.73, z + 0.1, 0, S);
+      casSolids.push([x - 0.6, -CD / 2, x + 0.75, z + 0.7]);
+      casDoors.push({ b: { id: 'cslots', name: 'Play slots', play: 1 }, x, z: z + 1.35 }); };
+    [-6.6, -4.9, -3.2, 3.2, 4.9, 6.6].forEach((x, i) => slot(x, [0x7b1fa2, 0xc62828, 0x1565c0][i % 3]));
+    // wheel table in the middle
+    { const tx = 0, tz = -0.6;
+      box(3.6, 0.85, 2, 0x4e2a12, tx, 0.43, tz, S); box(3.4, 0.06, 1.8, 0x1f7a3a, tx, 0.88, tz, S, false);
+      box(3.8, 0.1, 2.2, 0x6d3a1a, tx, 0.86, tz, S, false);
+      const cvw = document.createElement('canvas'); cvw.width = cvw.height = 256; drawWheel(cvw, 0);
+      const tex = new THREE.CanvasTexture(cvw); tex.colorSpace = THREE.SRGBColorSpace;
+      const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.8, 0.12, 32), [M(gold), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), M(gold)]);
+      disc.position.set(tx - 0.8, 0.97, tz); S.add(disc); casWheel = disc;
+      for (let k = 0; k < 3; k++) { box(0.4, 0.04, 0.6, [0xd32f2f, 0x2e9e4f, 0x1d1f24][k], tx + 0.6 + k * 0.45, 0.92, tz, S, false); }
+      for (const [cx, cz] of [[0.9, 0.35], [1.5, 0.3]]) { cyl(0.08, 0.08, 0.05, 0xffffff, tx + cx, 0.94, tz + cz, 12, S); cyl(0.08, 0.08, 0.05, 0xe53935, tx + cx, 0.99, tz + cz, 12, S); }
+      casSolids.push([tx - 1.9, tz - 1.1, tx + 1.9, tz + 1.1]);
+      casDoors.push({ b: { id: 'cwheel', name: 'Spin the wheel', play: 1 }, x: tx, z: tz + 1.9 }); }
+    // bar along the right wall with stools you can sit on
+    { const bx = CW / 2 - 1.1;
+      box(0.9, 1.1, 5, 0x3a1f10, bx, 0.55, 1.4, S); box(1.1, 0.08, 5.2, gold, bx, 1.14, 1.4, S, false);
+      box(0.4, 2, 5, 0x24132e, CW / 2 - 0.2, 1.6, 1.4, S); for (let k = 0; k < 2; k++) box(0.45, 0.05, 5, 0x6d3a1a, CW / 2 - 0.25, 1.5 + k * 0.6, 1.4, S, false);
+      for (let z = -0.8; z <= 3.6; z += 0.4) for (let k = 0; k < 2; k++) cyl(0.06, 0.06, 0.35, [0x2e7d32, 0x8d6e63, 0xb71c1c, 0xf2b705][Math.floor(z * 5 + k) & 3], CW / 2 - 0.28, 1.7 + k * 0.6, z, 6, S);
+      casSolids.push([bx - 0.5, -1.2, CW / 2, 4]);
+      for (const z of [0, 1.4, 2.8]) { cyl(0.05, 0.05, 0.75, 0x888888, bx - 1, 0.38, z, 6, S); cyl(0.26, 0.26, 0.1, 0xb71c1c, bx - 1, 0.78, z, 12, S); casSeats.push({ x: bx - 1, z, y: 0.84, hd: Math.PI / 2, name: 'Bar stool' }); } }
+    // velvet ropes and plants by the door
+    for (const sx of [-1, 1]) { cyl(0.05, 0.05, 1, gold, sx * 1.4, 0.5, CD / 2 - 1.6, 8, S); H0.ico(0.08, gold, sx * 1.4, 1.02, CD / 2 - 1.6, S);
+      cyl(0.35, 0.28, 0.6, 0x3a1f10, sx * (CW / 2 - 0.7), 0.3, CD / 2 - 0.8, 10, S); H0.ico(0.6, 0x2e7d32, sx * (CW / 2 - 0.7), 1.05, CD / 2 - 0.8, S);
+      casSolids.push([sx * (CW / 2 - 0.7) - 0.4, CD / 2 - 1.2, sx * (CW / 2 - 0.7) + 0.4, CD / 2 - 0.4]); }
+    casDoors.push({ b: { id: 'exit', name: 'Street' }, x: 0, z: CD / 2 - 0.7 });
+    for (const d of casDoors) { const r = new THREE.Mesh(new THREE.RingGeometry(0.4, 0.55, 24), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
+      r.rotation.x = -Math.PI / 2; r.position.set(d.x, 0.03, d.z); S.add(r); d.ring = r; } }
+  const casW = { scene: casScene, solids: casSolids, circles: [], doors: casDoors, room: true, rw: CW, rd: CD,
+    out: (x, z) => Math.abs(x) > CW / 2 - 0.45 || z < -CD / 2 + 0.45 || z > CD / 2 - 0.3 };
 
   // whiteboards: each shows one of your boards from the app (or all open tasks), drawn like the app's Board view
   const BSIZE = [0.6, 0.8, 1, 1.3], BNAME = ['S', 'M', 'L', 'XL'];
@@ -845,7 +907,7 @@ export function open(api) {
     if (pinch.has(e.pointerId)) pinch.set(e.pointerId, [e.clientX, e.clientY]);
     if (e.pointerId === orbitId && pinch.size < 2) {
       camYaw -= (e.clientX - orbX) * 0.008; camPitch = Math.max(0.3, Math.min(1.4, camPitch + (e.clientY - orbY) * 0.005));
-      if (W === homeW) camYaw = Math.max(-0.7, Math.min(0.7, camYaw));
+      if (W.room) camYaw = Math.max(-0.7, Math.min(0.7, camYaw));
       orbX = e.clientX; orbY = e.clientY; return;
     }
     if (e.pointerId === lookId) {
@@ -946,6 +1008,7 @@ export function open(api) {
   const seatW = (e, sx, sz) => { const r = e.r * Math.PI / 2, c = Math.cos(r), s = Math.sin(r); return [e.x + sx * c + sz * s, e.z - sx * s + sz * c, r]; };
   function seatsHere() {
     if (W === cityW) return [...benchSeats, ...plotSeats()];
+    if (W === casW) return casSeats;
     const out = [];
     for (const g of itemsG.children) {
       const e = g.userData.e, it = ITEM[e.id];
@@ -1090,6 +1153,9 @@ export function open(api) {
     const id = door.b.id;
     if (id === 'house') { if (homeKey !== 'main') loadHome('main'); goTo(homeW, 0, RD / 2 - 1.8, Math.PI); return; }
     if (id === 'phouse') { if (homeKey !== door.b.pid) loadHome(door.b.pid); goTo(homeW, 0, RD / 2 - 1.8, Math.PI); return; }
+    if (id === 'exit' && W === casW) { const cd = cityW.doors.find(x => x.b.id === 'casino'); goTo(cityW, cd.x, cd.z - 1.2, Math.PI); return; }
+    if (id === 'casino') { goTo(casW, 0, CD / 2 - 1.8, Math.PI); return; }
+    if (id === 'cslots' || id === 'cwheel') { casMode = id === 'cslots' ? 'slots' : 'wheel'; openShop('casino'); return; }
     if (id === 'exit') { const pd = homeKey !== 'main' && houseDoor(homeKey); if (pd) goTo(cityW, pd.x, pd.z + 1.2, 0); else goTo(cityW, hb.x + 2.5, hb.z + hb.d / 2 + 3.6, 0); return; }
     if (id === 'plot') { plotAct(door.b.pid); return; }
     if (id === 'realty' || id === 'build') { openShop(id); return; }
@@ -1349,7 +1415,6 @@ export function open(api) {
 
   // ---------- casino: slots and a red / black / green wheel ----------
   const SYM = [['7', '#e53935'], ['BAR', '#222'], ['★', '#f2b705'], ['♦', '#2f6fd6'], ['●', '#3a9a5b'], ['♣', '#7b4fc9']], SW = [1, 2, 3, 4, 5, 6], PAY3 = [60, 25, 14, 9, 6, 4];
-  const WHEEL = Array.from({ length: 15 }, (_, i) => i === 0 ? 'g' : i % 2 ? 'r' : 'b');
   let bet = 10, reels = [0, 2, 4], spinning = false, wheelA = 0, lastWin = '';
   const pickSym = () => { let r = Math.random() * 21; for (let i = 0; i < 6; i++) { r -= SW[i]; if (r < 0) return i; } return 5; };
   function pay(n) { if (!(n > 0)) return; if (api.win) api.win(n); }
@@ -1366,16 +1431,16 @@ export function open(api) {
     $('.c-shop-h b').textContent = 'Casino'; $('.c-shop-h span').innerHTML = COIN(18) + bal; grid.innerHTML = '';
     const w = document.createElement('div'); w.className = 'c-casino';
     w.innerHTML = `<div class="c-bets">Bet ${[10, 50, 100, 500].map(v => `<button data-v="${v}" class="${v === bet ? 'on' : ''}">${v}</button>`).join('')}</div>
-      <div class="c-games"><div class="c-game"><b>Slots</b><div class="c-reels">${reels.map(i => `<span style="color:${SYM[i][1]}">${SYM[i][0]}</span>`).join('')}</div>
-        <button class="c-spin">Spin · ${bet}</button><small>3 of a kind: 7 ×60, BAR ×25, ★ ×14, ♦ ×9, ● ×6, ♣ ×4 · any 2 alike ×1.3</small></div>
-      <div class="c-game"><b>Wheel</b><canvas width="220" height="220"></canvas>
-        <div class="c-wb"><button data-c="r" class="r">Red ×2</button><button data-c="g" class="g">Green ×14</button><button data-c="b" class="b">Black ×2</button></div></div></div>
+      <div class="c-games">${casMode === 'wheel' ? '' : `<div class="c-game"><b>Slots</b><div class="c-reels">${reels.map(i => `<span style="color:${SYM[i][1]}">${SYM[i][0]}</span>`).join('')}</div>
+        <button class="c-spin">Spin · ${bet}</button><small>3 of a kind: 7 ×60, BAR ×25, ★ ×14, ♦ ×9, ● ×6, ♣ ×4 · any 2 alike ×1.3</small></div>`}
+      ${casMode === 'slots' ? '' : `<div class="c-game"><b>Wheel</b><canvas width="220" height="220"></canvas>
+        <div class="c-wb"><button data-c="r" class="r">Red ×2</button><button data-c="g" class="g">Green ×14</button><button data-c="b" class="b">Black ×2</button></div></div>`}</div>
       <div class="c-res">${lastWin}</div>`;
     grid.appendChild(w);
-    const cvw = w.querySelector('canvas'); drawWheel(cvw, wheelA);
+    const cvw = w.querySelector('canvas'); if (cvw) drawWheel(cvw, wheelA);
     w.querySelectorAll('.c-bets button').forEach(b => b.addEventListener('click', () => { if (spinning) return; bet = +b.dataset.v; renderCasino(); }));
     const res = t => { lastWin = t; w.querySelector('.c-res').innerHTML = t; $('.c-shop-h span').innerHTML = COIN(18) + api.balance(); };
-    w.querySelector('.c-spin').addEventListener('click', () => {
+    w.querySelector('.c-spin')?.addEventListener('click', () => {
       if (spinning || !stake()) return; spinning = true; sfx.click(); res('');
       const out = [pickSym(), pickSym(), pickSym()], els = w.querySelectorAll('.c-reels span'); let t = 0;
       const iv = setInterval(() => { t++;
@@ -1602,7 +1667,7 @@ export function open(api) {
   function roomCam() {
     const panel = editing ? $('.c-edit').offsetHeight / root.clientHeight : 0;
     const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect), a = Math.max(0.55, Math.min(1.4, camPitch + 0.1));
-    const dist = Math.max((RW + 1.5) / 2 / Math.tan(hf / 2), (RD + 2) / 2 / Math.tan(vf / 2) * (1 + panel)) * hzoom;
+    const rw = W.rw || RW, rd = W.rd || RD, dist = Math.max((rw + 1.5) / 2 / Math.tan(hf / 2), (rd + 2) / 2 / Math.tan(vf / 2) * (1 + panel)) * hzoom;
     look.set(0, 0, 0.6 + panel * 6);
     const hz = Math.cos(a) * dist; camPos.set(Math.sin(camYaw) * hz, Math.sin(a) * dist, look.z + Math.cos(camYaw) * hz);
   }
@@ -1633,7 +1698,7 @@ export function open(api) {
     }
     len = Math.hypot(mx, mz);
     if (len > 0.08) {
-      const k = Math.min(1, len), speed = (keys.ShiftLeft || keys.ShiftRight || k > 0.95 && joyId !== null ? 9 : 5.5) * k * (W === homeW ? 0.7 : 1);
+      const k = Math.min(1, len), speed = (keys.ShiftLeft || keys.ShiftRight || k > 0.95 && joyId !== null ? 9 : 5.5) * k * (W.room ? 0.7 : 1);
       let dx = mx / len, dz = mz / len;
       { const ry = fp ? yaw : camYaw, s = Math.sin(ry), c = Math.cos(ry); [dx, dz] = [dx * c + dz * s, -dx * s + dz * c]; } // relative to where the camera looks
       const vx = dx * speed * dt, vz = dz * speed * dt;
@@ -1643,14 +1708,14 @@ export function open(api) {
       const target = fp ? yaw + Math.PI : Math.atan2(dx, dz);
       let diff = target - heading; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); heading += diff * Math.min(1, dt * 12);
       const ph = Math.floor(walk / Math.PI); walk += dt * speed * 1.6;
-      if (Math.floor(walk / Math.PI) !== ph && jumpH <= 0) sfx.step(W === homeW);
+      if (Math.floor(walk / Math.PI) !== ph && jumpH <= 0) sfx.step(!!W.room);
     } else walk *= 0.85;
     player.rotation.y = heading;
     const sw = Math.sin(walk) * Math.min(0.7, len);
     legL.rotation.x = sw; legR.rotation.x = -sw; armL.rotation.x = -sw * 0.9; armR.rotation.x = sw * 0.9;
     if (jumpV || jumpH > 0) {
       jumpV -= 20 * dt; jumpH += jumpV * dt;
-      if (jumpH <= 0) { jumpH = 0; jumpV = 0; sfx.step(W === homeW); }
+      if (jumpH <= 0) { jumpH = 0; jumpV = 0; sfx.step(!!W.room); }
       legL.rotation.x = 0.5; legR.rotation.x = -0.3; armL.rotation.x = armR.rotation.x = -2.4;
     }
     { const gt = W === cityW ? groundAt(player.position.x, player.position.z) : 0; gy += (gt - gy) * Math.min(1, dt * 16); if (Math.abs(gt - gy) < 0.005 || Math.abs(gt - gy) > 0.5) gy = gt; }
@@ -1667,7 +1732,7 @@ export function open(api) {
     for (const d of W.doors) {
       const dist = Math.hypot(player.position.x - d.x, player.position.z - d.z);
       d.ring.material.opacity = 0.55 + Math.sin(now / 300) * 0.3;
-      if (dist < (W === homeW ? 1.4 : 2.2) && !drive) near = d;
+      if (dist < (W.room ? 1.1 : 2.2) && !drive) near = d;
     }
     if (nearVeh || seated) near = null;
     nearSeat = !drive && !seated && !near && !nearVeh && !editing ? findSeat() : null;
@@ -1678,8 +1743,8 @@ export function open(api) {
     if (seated) label = seated.lie ? 'Get up' : 'Stand up';
     else if (drive) label = 'Get out';
     else if (nearVeh) label = (nearVeh.spec.kind === 'car' ? 'Drive · ' : 'Ride · ') + nearVeh.spec.name;
-    else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.id === 'house' ? 'Go home' : near.b.id === 'phouse' ? 'Go in · ' + near.b.name : near.b.id === 'plot' ? plotLabel(near.b.pid)
-      : (SHOPS.includes(near.b.id) ? (near.b.id === 'casino' ? 'Play · ' : near.b.id === 'barber' ? 'Haircut · ' : 'Shop · ') : 'Enter · ') + near.b.name;
+    else if (near) label = near.b.id === 'exit' ? 'Go outside' : near.b.play ? near.b.name : near.b.id === 'house' ? 'Go home' : near.b.id === 'phouse' ? 'Go in · ' + near.b.name : near.b.id === 'plot' ? plotLabel(near.b.pid)
+      : (SHOPS.includes(near.b.id) ? (near.b.id === 'casino' ? 'Enter · ' : near.b.id === 'barber' ? 'Haircut · ' : 'Shop · ') : 'Enter · ') + near.b.name;
     else if (nearSeat) label = (nearSeat.lie ? 'Lie down · ' : 'Sit · ') + nearSeat.name;
     else if (useMain) label = useLabel(nearUse);
     const html = esc(label) + (touch ? '' : '<small>F</small>');
@@ -1702,7 +1767,8 @@ export function open(api) {
         if (pl.id === myPlot) { const lx = player.position.x - pl.x, lz = player.position.z - pl.z; under = v.roofs.children.some(g => Math.abs(g.position.x - lx) < 1.3 && Math.abs(g.position.z - lz) < 1.3); }
         v.roofs.visible = !under; }
     }
-    frontWall.visible = fp;
+    frontWall.visible = fp; casFront.visible = fp;
+    if (W === casW && casWheel) casWheel.rotation.y = -wheelA;
     if (fp && drive) {
       yaw += drive.th - lastTh; lastTh = drive.th;
       const [fx, fz] = fwd(drive.th), off = drive.g.userData.camX || 0, sd = drive.g.userData.camZ || 0;
@@ -1720,7 +1786,7 @@ export function open(api) {
       if (building) {
         const pl = PL[building], dist = (innerWidth < innerHeight ? 46 : 32) * bzoom, hz = Math.cos(camPitch) * dist;
         look.set(pl.x, pl.y, pl.z + 3); camPos.set(pl.x + Math.sin(camYaw) * hz, pl.y + Math.sin(camPitch) * dist, pl.z + 3 + Math.cos(camYaw) * hz);
-      } else if (W === homeW) roomCam();
+      } else if (W.room) roomCam();
       else {
         if (drive) {
           lastTh = drive.th;
@@ -1739,7 +1805,7 @@ export function open(api) {
       stars.position.set(player.position.x, 0, player.position.z);
     }
     let td = 1e9; if (W === cityW) for (const c of traffic) td = Math.min(td, Math.hypot(c.position.x - player.position.x, c.position.z - player.position.z));
-    sfx.update({ inside: W === homeW, traffic: td, fountain: Math.hypot(player.position.x + 14, player.position.z - 18),
+    sfx.update({ inside: !!W.room, traffic: td, fountain: Math.hypot(player.position.x + 14, player.position.z - 18),
       drive: drive ? { speed: drive.v, max: drive.spec.max, thr: drive.thr || 0, kind: drive.spec.kind } : null });
     renderer.render(W.scene, camera);
   }
@@ -1762,6 +1828,7 @@ export function open(api) {
     if (closed) return; closed = true;
     { const p = drive ? { x: drive.x, z: drive.z } : player.position;
       let x = p.x, z = p.z; if (drive) { const [fx, fz] = fwd(drive.th); x -= fz * 2; z += fx * 2; } // next to the car
+      if (W === casW) { const cd = cityW.doors.find(d => d.b.id === 'casino'); x = cd.x; z = cd.z - 1.2; }
       state.pos = { home: W === homeW ? homeKey : null, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, hd: heading }; }
     dirty = true; flush();
     cancelAnimationFrame(raf); clearInterval(hudTimer); clearTimeout(toastT);
