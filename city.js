@@ -93,7 +93,7 @@ const CSS = `
 #city .c-shop-h b{flex:1;font-size:19px}
 #city .c-shop-h span{display:flex;align-items:center;gap:5px;font-weight:700}
 #city .c-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;padding:14px;overflow-y:auto;touch-action:pan-y}
-#city .c-lookpv{grid-column:1/-1;align-items:center}#city .c-lookpv img{height:220px;width:auto}
+#city .c-lookpv{grid-column:1/-1;align-items:center}#city .c-lookpv img{height:220px;width:auto}#city .c-gi.c-tunepv img{width:100%;height:auto;max-height:280px;object-fit:contain}
 #city .c-sw{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:8px}#city .c-sw button{width:42px;height:42px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #ccd;cursor:pointer}#city .c-sw button.on{box-shadow:0 0 0 3px #2f6fd6}
 #city .c-trow{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}#city .c-trow>div{display:flex;flex-wrap:wrap;gap:6px}
 #city .c-trow button{border:1px solid #d6d9e0;background:#fff;border-radius:14px;padding:7px 11px;font-weight:600;cursor:pointer}#city .c-trow button i{font-style:normal;color:#b8860b;font-weight:700}
@@ -314,6 +314,19 @@ export function open(api) {
         for (let i = -b.w / 2 + 1; i < b.w / 2; i += 1.2) H0.glow(0.3, 0.3, 0.1, i % 2.4 < 1.2 ? 0xffd54a : 0xff4fa3, i, b.h + 0.05, F + 0.32, 0, g); }
       if (b.id === 'tuning') { box(4.4, 3.2, 0.12, 0x9aa0a8, -b.w / 2 + 3, 1.9, F + 0.08, g); for (let k = 0; k < 5; k++) box(4.4, 0.05, 0.14, 0x6c7178, -b.w / 2 + 3, 0.6 + k * 0.6, F + 0.1, g);
         for (let k = 0; k < 4; k++) { const t = cyl(0.5, 0.5, 0.32, 0x1c1c1c, b.w / 2 - 0.2, 0.62 + k * 0.33, F + 1.6, 14, g); } }
+      // back and sides: windows, a service door, pipes and roof units so the building is not a blank box
+      const W = b.w / 2;
+      box(b.w + 0.1, 0.35, b.d + 0.1, 0x8d8679, 0, 0.48, 0, g, false);
+      for (let f = 0; f * 2.5 + 2.6 < b.h; f++) {
+        const y = 2.1 + f * 2.5;
+        for (let i = -W + 1.6; i < W - 1; i += 2.4) { if (f === 0 && Math.abs(i - W * 0.5) < 1.6) continue; box(1.4, 1.1, 0.12, 0xbfe0f7, i, y, -F - 0.04, g, false); box(1.6, 0.12, 0.3, 0xeeeeee, i, y - 0.62, -F - 0.12, g, false); }
+        for (let z = -F + 1.4; z < F - 0.8; z += 2.6) for (const sx of [-1, 1]) box(0.12, 1.1, 1.3, 0xbfe0f7, sx * (W + 0.04), y, z, g, false);
+      }
+      box(1.3, 2.3, 0.14, 0x5b6470, W * 0.5, 1.45, -F - 0.06, g, false); box(1.7, 0.12, 0.9, 0x4a4f57, W * 0.5, 2.75, -F - 0.45, g, false);
+      cyl(0.09, 0.09, b.h, 0x9aa0a8, -W + 0.3, b.h / 2 + 0.3, -F - 0.12, 8, g);
+      for (const x of [-W * 0.45, W * 0.25]) { box(1.4, 0.8, 1, 0xc9cdd2, x, b.h + 1.2, -F * 0.4, g); cyl(0.3, 0.3, 0.06, 0x50555c, x, b.h + 1.62, -F * 0.4, 14, g); }
+      box(0.9, 0.6, 0.5, 0xd0d3d6, -W * 0.6, 1.4 + 2.5, -F - 0.3, g, false);
+      for (const x of [W - 1.2, W - 2.1]) cyl(0.38, 0.32, 1, x > W - 1.5 ? 0x2e7d32 : 0x455a64, x, 0.8, -F - 0.8, 12, g);
     }
     const fc = b.face || 1, lotZ = b.z + 0.8 * fc;
     flat(b.w + 2, b.d + 3, b.x, lotZ, 0.3);
@@ -578,13 +591,14 @@ export function open(api) {
   function thumbOf(it) {
     if (thumbs.has(it.id)) return thumbs.get(it.id);
     try {
-      if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setPixelRatio(1); thumbR.setSize(200, 160, false); thumbR.outputColorSpace = THREE.SRGBColorSpace; }
+      if (!thumbR) { thumbR = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); thumbR.setPixelRatio(1); thumbR.outputColorSpace = THREE.SRGBColorSpace; }
+      const TW = it.big ? 520 : 200, TH = it.big ? 300 : 160; thumbR.setSize(TW, TH, false);
       const s = new THREE.Scene(); s.add(new THREE.HemisphereLight(0xffffff, 0x8a8a8a, 1.5)); const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(3, 6, 5); s.add(dl);
       const g = new THREE.Group(); it.build(g, H); s.add(g);
       const bb = new THREE.Box3().setFromObject(g); if (it.focus) bb.min.y = Math.max(bb.min.y, it.focus);
       const c = bb.getCenter(new THREE.Vector3()), r = bb.getSize(new THREE.Vector3()).length() * 0.5;
-      const cam = new THREE.PerspectiveCamera(30, 200 / 160, 0.05, 60);
-      cam.position.copy(c).add(new THREE.Vector3(0.6, 0.55, 0.85).normalize().multiplyScalar(r / Math.sin(15 * Math.PI / 180) * 0.95)); cam.lookAt(c);
+      const cam = new THREE.PerspectiveCamera(30, TW / TH, 0.05, 60);
+      cam.position.copy(c).add(new THREE.Vector3(0.6, 0.55, 0.85).normalize().multiplyScalar(r / Math.sin(15 * Math.PI / 180) * (it.big ? 0.82 : 0.95))); cam.lookAt(c);
       thumbR.render(s, cam); const url = thumbR.domElement.toDataURL('image/png');
       g.traverse(o => { if (o.geometry) o.geometry.dispose(); });
       thumbs.set(it.id, url); return url;
@@ -1403,7 +1417,7 @@ export function open(api) {
     grid.appendChild(tabsEl(state.cars.map((c, i) => [i, (ITEM[c.id] || {}).name || c.id]), tuneCar, k => { tuneCar = +k; renderTuning(); }));
     const c = state.cars[tuneCar], spec = ITEM[c.id], t = c.tune || {};
     const pv = document.createElement('div'); pv.className = 'c-gi c-lookpv';
-    pv.innerHTML = `<img src="${thumbOf({ id: 'tn_' + c.u + JSON.stringify(t), build: (g, h) => spec.build(g, h, t) })}" alt="">`; grid.appendChild(pv);
+    pv.classList.add('c-tunepv'); pv.innerHTML = `<img src="${thumbOf({ id: 'tn_' + c.u + JSON.stringify(t), big: 1, build: (g, h) => spec.build(g, h, t) })}" alt="">`; grid.appendChild(pv);
     for (const [k, title, base, opts, only] of TUNE) {
       if (only && spec.kind !== only) continue;
       const row = document.createElement('div'); row.className = 'c-trow'; row.innerHTML = `<b>${title}</b><div></div>`;
