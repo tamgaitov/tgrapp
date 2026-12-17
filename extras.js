@@ -392,6 +392,15 @@
   #city-frame { position: fixed; z-index: 5; display: flex; overflow: hidden; background: var(--bg); box-shadow: 0 24px 70px rgba(0,0,0,.5); }
   #city-frame > #main, #city-frame > #sidebar { height: auto; max-height: none; }
   #city-frame #sync-btn { display: none !important; }
+  #city-frame.cf-board #content.bd-todo #add-row { display: none !important; }
+  #city-frame.cf-board #content.bd-todo .bd-viewbar { margin-bottom: 6px; }
+  #city-frame.cf-board #content.bd-todo { padding: 8px 10px !important; }
+  #city-frame.cf-board #topbar { min-height: 0 !important; height: auto !important; padding-top: 6px !important; padding-bottom: 6px !important; }
+  #city-frame.cf-board #content.bd-todo .bd-viewbar { display: none !important; }
+  @media (max-height: 520px) {
+    body.city-app #city-frame.cf-board { inset: calc(6px + env(safe-area-inset-top)) 6px 6px; border-width: 5px; }
+    body.city-app #city-back { top: auto !important; bottom: calc(14px + env(safe-area-inset-bottom)); left: auto; right: 16px; transform: none; padding: 9px 14px; font-size: 13px; }
+  }
   #city-frame.cf-phone > #sidebar:not(.collapsed), #city-frame.cf-board > #sidebar:not(.collapsed) { position: absolute; inset: 0; z-index: 2; width: 100%; min-width: 100%; }
   #city-frame.cf-phone > #sidebar:not(.collapsed) ~ #main { visibility: hidden; }
   #city-frame.cf-board { inset: 64px 4vw 4vh; border: 14px solid #d3d8de; border-radius: 8px; outline: 3px solid #8e959d; }
@@ -2335,6 +2344,13 @@
     },
     // boards for the in-game whiteboard, and the real app opened from an in-game phone, computer or board
     boards: () => (window.__tgr && window.__tgr.boardList ? window.__tgr.boardList() : []),
+    // the folder the in-game whiteboard shows by default: the one you are in, else the one with the most open tasks
+    mainFolder: () => {
+      if (currentPage === 'todo' && currentFolderId && allFolders.some(f => f.id === currentFolderId)) return currentFolderId;
+      const open = id => allTasks.filter(t => !t.done && t.folderId === id).length;
+      const f = allFolders.slice().sort((a, b) => open(b.id) - open(a.id))[0];
+      return f ? f.id : null;
+    },
     boardSnap: ctx => (window.__tgr && window.__tgr.boardSnap ? window.__tgr.boardSnap(ctx) : null),
     // the real app, shown on top of the game in a frame (board, monitor or phone): the very same page, theme and data
     openApp: (where, back) => {
@@ -2347,9 +2363,8 @@
         if (where.board && window.__tgr && window.__tgr.openBoard) window.__tgr.openBoard(where.board);
         else if (!(currentPage === 'todo' && currentFolderId) && typeof navigateTo === 'function') {
           // the ToDo root is empty until a folder is picked: open the folder with the most open tasks
-          const open = id => allTasks.filter(t => !t.done && t.folderId === id).length;
-          const f = allFolders.slice().sort((a, b) => open(b.id) - open(a.id))[0];
-          if (f) navigateTo(f.id); else navigateToPage('todo');
+          const f = window.TgrCity.mainFolder();
+          if (f) navigateTo(f); else navigateToPage('todo');
         } else if (currentPage !== 'todo' && typeof navigateToPage === 'function') navigateToPage('todo');
       } catch (e) { console.error(e); }
       const moved = ['sidebar', 'main'].map(id => document.getElementById(id)).filter(Boolean);
@@ -2370,6 +2385,8 @@
       };
       b.onclick = done; shade.onclick = done; addEventListener('keydown', onKey);
       dispatchEvent(new Event('resize'));
+      // a board opens zoomed to fit everything, like the whiteboard looks in the game
+      if (mode === 'board') setTimeout(() => { const z = fr.querySelector('.bd-zoom'); if (z && z.offsetParent) z.click(); }, 250);
     }
   };
   let cityLoading = false;

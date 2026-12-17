@@ -576,6 +576,7 @@ export function open(api) {
   const BSIZE = [0.6, 0.8, 1, 1.3], BNAME = ['S', 'M', 'L', 'XL'];
   const boardTexs = new Map();
   function snapFor(ctx) {
+    if (ctx === 'all' && api.mainFolder) { const f = api.mainFolder(); if (f && api.boardSnap) { const sn = api.boardSnap(f); if (sn) return sn; } }
     if (ctx === 'all') { const ts = api.tasks(12); return { name: 'ToDo', cards: ts.map((t, i) => ({ id: 't' + i, x: (i % 3) * 240, y: Math.floor(i / 3) * 100, text: t })) }; }
     return (api.boardSnap && api.boardSnap(ctx)) || { name: 'Board', cards: [] };
   }
@@ -874,7 +875,7 @@ export function open(api) {
       const old = sel; select(null); itemsG.remove(old); old.traverse(o => { if (o.geometry) o.geometry.dispose(); });
       const n = makeItem(en); setPos(n, en.x, en.z); select(n); syncHome(); rebuildSolids(); persist();
     } });
-  const boardChoices = () => [{ ctx: 'all', name: 'All open tasks' }, ...((api.boards && api.boards()) || [])];
+  const boardChoices = () => [{ ctx: 'all', name: 'Main folder' }, ...((api.boards && api.boards()) || [])];
   function renderInv() {
     const counts = {}; state.inv.forEach(id => { if (ITEM[id]) counts[id] = (counts[id] || 0) + 1; });
     const ids = Object.keys(counts), box = $('.c-inv');
@@ -1012,7 +1013,8 @@ export function open(api) {
   }
   function useItem(g) {
     const e = g.userData.e; sfx.click();
-    if (e.id === 'board') useApp(boardCtx(e) === 'all' ? { page: 'todo', frame: 'board' } : { board: boardCtx(e), frame: 'board' }, g);
+    if (e.id === 'board') { const c = boardCtx(e), f = c === 'all' && api.mainFolder ? api.mainFolder() : null;
+      useApp(c === 'all' && !f ? { page: 'todo', frame: 'board' } : { board: f || c, frame: 'board' }, g); }
     else if (ITEM[e.id].use === 'closet') openShop('closet');
     else useApp({ page: 'todo', frame: 'pc' }, g);
   }
