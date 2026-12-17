@@ -391,6 +391,8 @@
   #city-shade { position: fixed; inset: 0; z-index: 3; }
   #city-frame { position: fixed; z-index: 5; display: flex; overflow: hidden; background: var(--bg); box-shadow: 0 24px 70px rgba(0,0,0,.5); }
   #city-frame > #main, #city-frame > #sidebar { height: auto; max-height: none; }
+  #city-frame.cf-phone > #sidebar:not(.collapsed), #city-frame.cf-board > #sidebar:not(.collapsed) { position: absolute; inset: 0; z-index: 2; width: 100%; min-width: 100%; }
+  #city-frame.cf-phone > #sidebar:not(.collapsed) ~ #main { visibility: hidden; }
   #city-frame.cf-board { inset: 64px 4vw 4vh; border: 14px solid #d3d8de; border-radius: 8px; outline: 3px solid #8e959d; }
   #city-frame.cf-pc { inset: 64px 5vw 6vh; border: 14px solid #141519; border-bottom-width: 24px; border-radius: 14px; }
   #city-frame.cf-phone { top: 64px; bottom: 3vh; left: 50%; width: min(420px, 94vw); margin-left: calc(min(420px, 94vw) / -2); border: 12px solid #111214; border-radius: 40px; }
@@ -2336,12 +2338,20 @@
     // the real app, shown on top of the game in a frame (board, monitor or phone): the very same page, theme and data
     openApp: (where, back) => {
       where = where || {};
+      const mode = where.frame || 'pc', sb = document.getElementById('sidebar');
+      const wasCollapsed = !!(sb && sb.classList.contains('collapsed')), autoWas = window.autoCollapseOnMobile;
+      // on the phone and the board the menu starts closed and closes again after you pick a folder
+      if (mode !== 'pc' && typeof setCollapsed === 'function') { setCollapsed(true); window.autoCollapseOnMobile = () => setCollapsed(true); }
       try {
         if (where.board && window.__tgr && window.__tgr.openBoard) window.__tgr.openBoard(where.board);
-        else if (typeof navigateToPage === 'function') navigateToPage('todo');
+        else if (!(currentPage === 'todo' && currentFolderId) && typeof navigateTo === 'function') {
+          // the ToDo root is empty until a folder is picked: open the folder with the most open tasks
+          const open = id => allTasks.filter(t => !t.done && t.folderId === id).length;
+          const f = allFolders.slice().sort((a, b) => open(b.id) - open(a.id))[0];
+          if (f) navigateTo(f.id); else navigateToPage('todo');
+        } else if (currentPage !== 'todo' && typeof navigateToPage === 'function') navigateToPage('todo');
       } catch (e) { console.error(e); }
-      const mode = where.frame || 'pc';
-      const moved = (mode === 'pc' ? ['sidebar', 'main'] : ['main']).map(id => document.getElementById(id)).filter(Boolean);
+      const moved = ['sidebar', 'main'].map(id => document.getElementById(id)).filter(Boolean);
       const marks = moved.map(n => { const c = document.createComment('city'); n.before(c); return c; });
       const shade = document.createElement('div'); shade.id = 'city-shade';
       const fr = document.createElement('div'); fr.id = 'city-frame'; fr.className = 'cf-' + mode;
@@ -2354,6 +2364,7 @@
         removeEventListener('keydown', onKey);
         moved.forEach((n, i) => marks[i].replaceWith(n));
         fr.remove(); shade.remove(); b.remove(); document.body.classList.remove('city-app');
+        if (mode !== 'pc' && typeof setCollapsed === 'function') { window.autoCollapseOnMobile = autoWas; setCollapsed(wasCollapsed); }
         dispatchEvent(new Event('resize')); back();
       };
       b.onclick = done; shade.onclick = done; addEventListener('keydown', onKey);
