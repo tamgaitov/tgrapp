@@ -272,15 +272,15 @@ function motoBuild(o) {
   };
 }
 export const VEHICLES = [
-  { id: 'hatch', name: 'Hatchback', price: 600, kind: 'car', max: 16, acc: 6, turn: 1.9, build: carBuild({ col: 0x2f80ed, L: 3.6, cab: [1.9, 0.75, -0.3] }) },
-  { id: 'sedan', name: 'Sedan', price: 900, kind: 'car', max: 19, acc: 6.5, turn: 1.7, build: carBuild({ col: 0xb9c0c8, L: 4.4, cab: [2.1, 0.72, -0.2] }) },
-  { id: 'pickup', name: 'Pickup', price: 1200, kind: 'car', max: 18, acc: 6.5, turn: 1.6, build: carBuild({ col: 0xc0392b, L: 4.6, H: 0.9, low: 0.4, r: 0.5, cab: [1.5, 0.8, 0.5], bed: 1.9 }) },
-  { id: 'suv', name: 'SUV', price: 1500, kind: 'car', max: 19, acc: 7, turn: 1.6, build: carBuild({ col: 0x2e6b3a, L: 4.5, H: 0.95, low: 0.42, r: 0.52, cab: [2.9, 0.85, -0.45], roof: 0x24542e }) },
-  { id: 'sport', name: 'Sports car', price: 2200, kind: 'car', max: 26, acc: 10, turn: 2, build: carBuild({ col: 0xffb300, L: 4.3, H: 0.62, low: 0.18, cab: [1.6, 0.55, -0.4], spoiler: true, stripe: 0x1d1d1d }) },
-  { id: 'super', name: 'Supercar', price: 3500, kind: 'car', max: 32, acc: 13, turn: 2.1, build: carBuild({ col: 0xe53935, L: 4.5, W: 2.1, H: 0.55, low: 0.15, cab: [1.4, 0.5, -0.2], spoiler: true }) },
-  { id: 'scooter', name: 'Scooter', price: 300, kind: 'moto', max: 13, acc: 6, turn: 2.6, build: motoBuild({ col: 0x7fd1c7, style: 'scooter', r: 0.3 }) },
-  { id: 'bike', name: 'Sport bike', price: 800, kind: 'moto', max: 27, acc: 12, turn: 2.6, build: motoBuild({ col: 0x1e88e5, style: 'sport' }) },
-  { id: 'chopper', name: 'Chopper', price: 1100, kind: 'moto', max: 22, acc: 8, turn: 2.2, build: motoBuild({ col: 0x222222, style: 'chopper', long: 1.25, r: 0.42 }) }
+  { id: 'hatch', name: 'Hatchback', price: 2000, kind: 'car', max: 16, acc: 6, turn: 1.9, build: carBuild({ col: 0x2f80ed, L: 3.6, cab: [1.9, 0.75, -0.3] }) },
+  { id: 'sedan', name: 'Sedan', price: 2800, kind: 'car', max: 19, acc: 6.5, turn: 1.7, build: carBuild({ col: 0xb9c0c8, L: 4.4, cab: [2.1, 0.72, -0.2] }) },
+  { id: 'pickup', name: 'Pickup', price: 3500, kind: 'car', max: 18, acc: 6.5, turn: 1.6, build: carBuild({ col: 0xc0392b, L: 4.6, H: 0.9, low: 0.4, r: 0.5, cab: [1.5, 0.8, 0.5], bed: 1.9 }) },
+  { id: 'suv', name: 'SUV', price: 4200, kind: 'car', max: 19, acc: 7, turn: 1.6, build: carBuild({ col: 0x2e6b3a, L: 4.5, H: 0.95, low: 0.42, r: 0.52, cab: [2.9, 0.85, -0.45], roof: 0x24542e }) },
+  { id: 'sport', name: 'Sports car', price: 6000, kind: 'car', max: 26, acc: 10, turn: 2, build: carBuild({ col: 0xffb300, L: 4.3, H: 0.62, low: 0.18, cab: [1.6, 0.55, -0.4], spoiler: true, stripe: 0x1d1d1d }) },
+  { id: 'super', name: 'Supercar', price: 9000, kind: 'car', max: 32, acc: 13, turn: 2.1, build: carBuild({ col: 0xe53935, L: 4.5, W: 2.1, H: 0.55, low: 0.15, cab: [1.4, 0.5, -0.2], spoiler: true }) },
+  { id: 'scooter', name: 'Scooter', price: 900, kind: 'moto', max: 13, acc: 6, turn: 2.6, build: motoBuild({ col: 0x7fd1c7, style: 'scooter', r: 0.3 }) },
+  { id: 'bike', name: 'Sport bike', price: 2200, kind: 'moto', max: 27, acc: 12, turn: 2.6, build: motoBuild({ col: 0x1e88e5, style: 'sport' }) },
+  { id: 'chopper', name: 'Chopper', price: 3000, kind: 'moto', max: 22, acc: 8, turn: 2.2, build: motoBuild({ col: 0x222222, style: 'chopper', long: 1.25, r: 0.42 }) }
 ].map(v => ({ ...v, shop: 'cars', vehicle: true, w: 0, d: 0 }));
 CATALOG.push(...VEHICLES);
 export const ITEM = Object.fromEntries(CATALOG.map(i => [i.id, i]));
