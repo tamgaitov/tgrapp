@@ -126,6 +126,22 @@ export const CATALOG = [
   { id: 'sidetable', name: 'Side table', price: 90, shop: 'furniture', w: 0.7, d: 0.6, surf: 0.66, build(g, h) {
     h.box(0.7, 0.05, 0.6, WOOD, 0, 0.635, 0, g); h.box(0.62, 0.03, 0.52, WOOD, 0, 0.22, 0, g); legs(h, g, 0.6, 0.5, 0.61, DARK, 0.05);
   } },
+  // pets: not placed, they live in your house and walk around on their own
+  { id: 'cat', name: 'Cat', price: 600, shop: 'furniture', pet: 1, w: 0.4, d: 0.8, build(g, h) {
+    const C = 0xe8913a, D = 0xb8661f;
+    h.box(0.26, 0.22, 0.52, C, 0, 0.3, 0, g); for (const sx of [-1, 1]) for (const sz of [-1, 1]) h.box(0.07, 0.2, 0.07, sz > 0 ? C : D, sx * 0.08, 0.1, sz * 0.18, g);
+    h.box(0.24, 0.2, 0.2, C, 0, 0.46, 0.3, g); h.box(0.1, 0.06, 0.04, 0xf3d6b5, 0, 0.41, 0.41, g);
+    for (const sx of [-1, 1]) { h.cone(0.05, 0.1, D, sx * 0.07, 0.6, 0.29, g, 4); h.box(0.04, 0.04, 0.02, 0x2b3a1f, sx * 0.06, 0.48, 0.405, g); }
+    const t = h.box(0.05, 0.32, 0.05, D, 0, 0.48, -0.28, g); t.rotation.x = -0.35; t.name = 'tail';
+  } },
+  { id: 'dog', name: 'Dog', price: 800, shop: 'furniture', pet: 1, w: 0.5, d: 1, build(g, h) {
+    const C = 0xc89a63, D = 0x7a5532;
+    h.box(0.34, 0.3, 0.7, C, 0, 0.42, 0, g); for (const sx of [-1, 1]) for (const sz of [-1, 1]) h.box(0.1, 0.3, 0.1, C, sx * 0.11, 0.15, sz * 0.25, g);
+    h.box(0.3, 0.28, 0.28, C, 0, 0.66, 0.42, g); h.box(0.16, 0.12, 0.16, 0xe0c39a, 0, 0.6, 0.6, g); h.box(0.07, 0.05, 0.04, 0x1d1d1d, 0, 0.65, 0.68, g);
+    for (const sx of [-1, 1]) { h.box(0.06, 0.18, 0.12, D, sx * 0.17, 0.66, 0.4, g); h.box(0.04, 0.04, 0.02, 0x1d1d1d, sx * 0.07, 0.72, 0.565, g); }
+    h.box(0.36, 0.05, 0.05, 0xd32f2f, 0, 0.55, 0.3, g);
+    const t = h.box(0.06, 0.26, 0.06, D, 0, 0.62, -0.38, g); t.rotation.x = -0.6; t.name = 'tail';
+  } },
   { id: 'painting', name: 'Painting', price: 140, shop: 'furniture', w: 1.2, d: 0.2, build(g, h) {
     h.box(0.05, 1.1, 0.05, DARK, -0.4, 0.55, -0.05, g); h.box(0.05, 1.1, 0.05, DARK, 0.4, 0.55, -0.05, g);
     h.box(1.2, 0.85, 0.06, DARK, 0, 1.45, 0, g); h.box(1.08, 0.73, 0.02, 0x8ecae6, 0, 1.45, 0.035, g);

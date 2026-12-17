@@ -648,6 +648,33 @@ export function open(api) {
   }
   loadHome('main');
 
+  // pets wander around your first house: walk to a free spot, sit a while, come over to you now and then
+  const pets = [];
+  function addPet(id) {
+    if (!ITEM[id] || pets.some(p => p.id === id)) return;
+    const g = new THREE.Group(); ITEM[id].build(g, H); g.scale.setScalar(1.35); g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    const p = { id, g, x: -3 + pets.length * 2, z: 1, tx: 0, tz: 0, wait: 1, tail: g.getObjectByName('tail'), ph: Math.random() * 6 };
+    g.position.set(p.x, 0, p.z); homeScene.add(g); pets.push(p);
+  }
+  (state.pets || []).forEach(addPet);
+  const petFree = (x, z) => Math.abs(x) < RW / 2 - 0.6 && z > -RD / 2 + 0.6 && z < RD / 2 - 0.6 && !homeW.solids.some(([a, b, c, d]) => x > a - 0.35 && x < c + 0.35 && z > b - 0.35 && z < d + 0.35);
+  function petStep(dt) {
+    const show = homeKey === 'main'; for (const p of pets) p.g.visible = show; if (!show) return;
+    for (const p of pets) {
+      p.ph += dt; if (p.tail) p.tail.rotation.z = Math.sin(p.ph * (p.id === 'dog' ? 9 : 3)) * 0.35;
+      if (p.wait > 0) { p.wait -= dt; if (p.wait <= 0) {
+        if (W === homeW && Math.random() < 0.35) { const a = Math.random() * 6.28; p.tx = player.position.x + Math.sin(a) * 1.1; p.tz = player.position.z + Math.cos(a) * 1.1; }
+        else { p.tx = (Math.random() - 0.5) * (RW - 2); p.tz = (Math.random() - 0.5) * (RD - 2); }
+        if (!petFree(p.tx, p.tz)) p.wait = 0.3; } continue; }
+      const dx = p.tx - p.x, dz = p.tz - p.z, dd = Math.hypot(dx, dz), sp = p.id === 'dog' ? 1.6 : 1.1;
+      if (dd < 0.15) { p.wait = 2 + Math.random() * 5; p.g.position.y = 0; continue; }
+      const nx = p.x + dx / dd * sp * dt, nz = p.z + dz / dd * sp * dt;
+      if (!petFree(nx, nz)) { p.wait = 0.5; continue; }
+      p.x = nx; p.z = nz; p.g.position.set(p.x, Math.abs(Math.sin(p.ph * 12)) * 0.03, p.z);
+      const th = Math.atan2(dx, dz); let dr = th - p.g.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); p.g.rotation.y += dr * Math.min(1, dt * 8);
+    }
+  }
+
   // shop thumbnails: each item rendered once on a small offscreen renderer
   let thumbR = null; const thumbs = new Map();
   function thumbOf(it) {
@@ -1114,9 +1141,9 @@ export function open(api) {
     const grid = $('.c-grid'); grid.innerHTML = '';
     CATALOG.filter(it => it.shop === shopKind).forEach(it => {
       const d = document.createElement('div'); d.className = 'c-gi';
-      const have = it.carry && state.gear.includes(it.id);
+      const have = it.carry && state.gear.includes(it.id) || it.pet && (state.pets || []).includes(it.id);
       const full = it.vehicle && state.cars.length >= carSpots().length, no = it.price > bal || full || have;
-      const info = it.vehicle ? `Top speed ${Math.round(it.max * 3.6)} km/h${owned[it.id] ? ' · yours' : ''}` : it.carry ? 'Opens your ToDo' : it.use ? (owned[it.id] ? 'You have ' + owned[it.id] + ' · ' : '') + 'Opens your ToDo' : it.n ? it.n + ' separate pieces' + (owned[it.gives] ? ' · you have ' + owned[it.gives] : '') : owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;';
+      const info = it.vehicle ? `Top speed ${Math.round(it.max * 3.6)} km/h${owned[it.id] ? ' · yours' : ''}` : it.carry ? 'Opens your ToDo' : it.pet ? 'Lives in your house' : it.use ? (owned[it.id] ? 'You have ' + owned[it.id] + ' · ' : '') + 'Opens your ToDo' : it.n ? it.n + ' separate pieces' + (owned[it.gives] ? ' · you have ' + owned[it.gives] : '') : owned[it.id] ? 'You have ' + owned[it.id] : '&nbsp;';
       d.innerHTML = `<img src="${thumbOf(it)}" alt=""><b>${esc(it.name)}</b><small>${info}</small>
         <div class="c-pr">${COIN(14)}${it.price}</div><button ${no ? 'disabled' : ''}>${have ? 'Yours' : full ? 'No free parking' : it.price > bal ? 'Not enough coins' : 'Buy'}</button>`;
       d.querySelector('button').addEventListener('click', () => buy(it));
@@ -1124,16 +1151,17 @@ export function open(api) {
     });
   }
   function buy(it) {
-    if (it.price > api.balance() || it.carry && state.gear.includes(it.id)) return;
+    if (it.price > api.balance() || it.carry && state.gear.includes(it.id) || it.pet && (state.pets || []).includes(it.id)) return;
     flush();
     if (it.vehicle && state.cars.length >= carSpots().length) return;
     const car = it.vehicle ? { u: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), id: it.id } : null;
     const next = JSON.parse(JSON.stringify(state));
     const got = Array(it.n || 1).fill(it.gives || it.id);
-    if (car) next.cars.push(car); else if (it.carry) next.gear.push(it.id); else next.inv.push(...got);
+    if (it.pet) next.pets = [...(next.pets || []), it.id]; else if (car) next.cars.push(car); else if (it.carry) next.gear.push(it.id); else next.inv.push(...got);
     if (api.buy && api.buy(it.price, next) === false) { toast('Not enough coins'); return; }
     sfx.coin();
-    if (car) { state.cars.push(car); spawnVehicle(car, state.cars.length - 1); toast(it.name + ' bought! It is on the parking across the street from your house.'); }
+    if (it.pet) { state.pets = [...(state.pets || []), it.id]; addPet(it.id); toast(it.name + ' is waiting for you at home!'); }
+    else if (car) { state.cars.push(car); spawnVehicle(car, state.cars.length - 1); toast(it.name + ' bought! It is on the parking across the street from your house.'); }
     else if (it.carry) { state.gear.push(it.id); toast(it.name + ' bought. Tap Phone at the top to open your ToDo.'); }
     else { state.inv.push(...got); toast(it.name + ' bought. Go home and tap Edit room to place ' + (got.length > 1 ? 'each one where you like.' : 'it' + (it.top ? ' on a table or desk.' : '.'))); }
     refreshHud(); renderShop();
@@ -1770,6 +1798,7 @@ export function open(api) {
     }
     frontWall.visible = fp; casFront.visible = fp;
     if (W === casW && casWheel) casWheel.rotation.y = -wheelA;
+    if (W === homeW) petStep(dt);
     if (fp && drive) {
       yaw += drive.th - lastTh; lastTh = drive.th;
       const [fx, fz] = fwd(drive.th), off = drive.g.userData.camX || 0, sd = drive.g.userData.camZ || 0;
