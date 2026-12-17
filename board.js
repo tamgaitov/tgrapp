@@ -138,6 +138,18 @@
   .bd-card .bd-tg.ghost { border-color: transparent; background: none; opacity: 0; }
   .bd-card:hover .bd-tg.ghost { opacity: .8; }
   @media (hover: none) { .bd-card .bd-tg.ghost { opacity: .6; } }
+  .bd-card .bd-meta .bd-dif { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; line-height: 1.3; }
+  .bd-card .bd-meta .bd-dif i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid currentColor; display: block; }
+  .bd-card .bd-meta .bd-dif.set { color: var(--diff); border-color: color-mix(in srgb, var(--diff) 40%, transparent); }
+  .bd-card .bd-meta .bd-dif.set i { background: var(--diff); border-color: var(--diff); }
+  .bd-card .bd-meta .bd-dif.ghost { border-color: transparent; background: none; opacity: 0; }
+  .bd-card:hover .bd-meta .bd-dif.ghost { opacity: .8; }
+  @media (hover: none) { .bd-card .bd-meta .bd-dif.ghost { opacity: .6; } }
+  .bd-card .bd-del { position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border: 0; border-radius: 6px; background: var(--bg-elevated);
+    color: var(--text-dim); font-size: 16px; line-height: 1; cursor: pointer; opacity: 0; display: flex; align-items: center; justify-content: center; }
+  .bd-card:hover .bd-del { opacity: .85; }
+  .bd-card .bd-del:hover { color: var(--danger); opacity: 1; }
+  .bd-daily .bd-card .bd-del, .bd-ghost .bd-del { display: none; }
   .bd-card.xopen { z-index: 6; box-shadow: 0 8px 28px rgba(0,0,0,.22); }
   .bd-xp { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 4px; cursor: default; }
   .bd-xp .st { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; line-height: 1.35; }
@@ -572,13 +584,19 @@
     if (t.note) tl += (tl ? ' · ' : '') + '📝';
     const tg = '<button class="bd-tg' + (open ? ' open' : '') + (tl || open ? '' : ' ghost') + '" title="Subtasks and note">' +
       '<svg width="8" height="8" viewBox="0 0 16 16" fill="none"><path d="M5 3L11 8L5 13" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' + (tl ? '<span>' + tl + '</span>' : '') + '</button>';
-    const sig = [t.text, t.done, t.priority, t.deadline, meta.join(''), tl, open, open ? subs.map(s => s.id + s.done + s.text).join(',') + '|' + (t.note || '') : ''].join('|');
+    const dInfo = (typeof DIFFICULTIES !== 'undefined' ? DIFFICULTIES : []).find(d => d.value === t.difficulty);
+    const dif = '<span class="bd-dif' + (dInfo ? ' set' : ' ghost') + '"' + (dInfo ? ' style="--diff:' + dInfo.color + '"' : '') + ' title="Difficulty"><i></i>' + (dInfo ? dInfo.label : 'difficulty') + '</span>';
+    const sig = [t.text, t.done, t.priority, t.deadline, t.difficulty, meta.join(''), tl, open, open ? subs.map(s => s.id + s.done + s.text).join(',') + '|' + (t.note || '') : ''].join('|');
     if (el._sig === sig) return;
     el._sig = sig;
     el.classList.toggle('xopen', open);
     el.innerHTML = '<div class="bd-check">' + CHK + '</div>' +
-      '<div class="bd-body"><div class="bd-text"></div><div class="bd-meta">' + tg + meta.join('') + '</div></div>';
+      '<div class="bd-body"><div class="bd-text"></div><div class="bd-meta">' + tg + meta.join('') + dif + '</div></div>' +
+      '<button class="bd-del" title="Delete task">&times;</button>';
     el.querySelector('.bd-text').textContent = t.text;
+    const difEl = el.querySelector('.bd-dif');
+    difEl.addEventListener('click', e => { e.stopPropagation(); if (window.openDiffPopover) openDiffPopover(difEl, t.difficulty || null, v => setTaskDifficulty(t, v)); });
+    el.querySelector('.bd-del').addEventListener('click', e => { e.stopPropagation(); delCards([t.id]); });
     el.querySelector('.bd-tg').addEventListener('click', e => { e.stopPropagation(); if (openCards.has(t.id)) openCards.delete(t.id); else openCards.add(t.id); saveOpen(); draw(); });
     if (!open) return;
     const xp = document.createElement('div'); xp.className = 'bd-xp';
@@ -1129,7 +1147,7 @@
       return;
     }
     const items = selItems(), objs = items.filter(i => i.s);
-    if (!objs.length) return;
+    if (!objs.length) { if (items.length) mkBtn(ctxBar, IC.trash, 'Delete (Del)', false, deleteSel); return; }
     if (objs.length === 1 && objs[0].s.type === 'image') {
       const s = objs[0].s;
       mkBtn(ctxBar, IC.crop, 'Crop', false, () => startCrop(s));
@@ -1182,7 +1200,13 @@
     const z = dir > 0 ? Math.max(0, ...zs) + 1 : Math.min(0, ...zs) - 1;
     patchSel({ z });
   }
+  function delCards(ids) {
+    ids.forEach(id => { const t = allTasks.find(x => x.id === id); if (t) { openCards.delete(id); sel.delete('c:' + id); deleteTask(t); } });
+    renderSel(); renderCtx();
+  }
   function deleteSel() {
+    const cards = [...sel].filter(id => id.startsWith('c:')).map(id => id.slice(2));
+    if (cards.length) delCards(cards);
     const ch = selItems().filter(i => i.s).map(i => ({ col: 's', id: i.id, before: strip(i.s), after: null }));
     if (!ch.length) return;
     shapes = shapes.filter(s => !sel.has(s.id));
@@ -1370,7 +1394,7 @@
       : { id: it.id, s: it.s, orig: strip(it.s), box: boxOf(it.s) });
   }
   board.addEventListener('pointerdown', e => {
-    if (e.target.closest('.bd-bar, .bd-zoom, .inline-edit, [contenteditable="true"], .bd-fadd, .bd-finput, .bd-dbtn, .bd-tg, .bd-xp')) return;
+    if (e.target.closest('.bd-bar, .bd-zoom, .inline-edit, [contenteditable="true"], .bd-fadd, .bd-finput, .bd-dbtn, .bd-tg, .bd-xp, .bd-dif, .bd-del')) return;
     if (e.button && e.button !== 0 && e.button !== 1) return;
     if (editing) { editing.blur(); e.preventDefault(); return; }
     if (document.activeElement && document.activeElement !== document.body && !board.contains(document.activeElement)) document.activeElement.blur();
