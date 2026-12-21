@@ -1,8 +1,8 @@
+import { bodyPart } from './city-body.js';
 // Clothes for your character (tops, bottoms, shoes, hats, accessories) sold in the Clothes shop,
 // and the free look picked at the Barber: skin tone, eyes, hairstyle, hair colour and beard.
 // buildChar(g, h, outfit, look) builds the character and returns its moving parts.
-// Once the City kits are loaded the hero is the Rthro mannequin, coloured by the outfit and skin tone.
-import { heroReady, buildHero } from './city-kits.js';
+// The body is the blocky R15 rig from BlockyCharacter.fbx (city-body.js), coloured by the outfit, with a classic smiley face.
 export const SKIN = 0xf1c27d;
 export const SLOTS = [['top', 'Tops'], ['bottom', 'Bottoms'], ['shoes', 'Shoes'], ['hat', 'Hats'], ['acc', 'Accessories']];
 export const DEFAULT_OUTFIT = { top: 'tee_yellow', bottom: 'jeans', shoes: 'sneak_black', hat: null, acc: null };
@@ -82,14 +82,30 @@ export function buildChar(g, h, outfit, look) {
   const it = s => WEAR_BY[o[s]] || null;
   const top = it('top') || WEAR_BY[DEFAULT_OUTFIT.top], bot = it('bottom') || WEAR_BY.jeans, sh = it('shoes') || WEAR_BY.sneak_black;
   const hat = it('hat'), hair = { style: L.hair, c: L.hairc }, acc = it('acc');
-  if (heroReady()) {
-    const sl = top.style === 'tank' ? 0 : top.style === 'tee' ? 1 : 2;
-    return buildHero(g, { skin: SKIN, top: top.c, topArm: sl ? top.c : SKIN, topArmLow: sl === 2 ? top.c : SKIN, bottom: bot.c, legLow: bot.style === 'shorts' ? SKIN : bot.c, shoes: sh.c });
-  }
   const B = (w, hh, d, c, x, y, z, p = g) => h.box(w, hh, d, c, x, y, z, p);
   const limb = (x, y) => { const p = new (g.constructor)(); p.position.set(x, y, 0); g.add(p); return p; };
+  let legL, legR, armL, armR;
+  if (h.blocky !== false) {
+    // blocky body (city-body.js): limbs hang from pivots at the hip and the shoulder, clothes colour the parts
+    const part = (name, c, p, px = 0, py = 0) => { const m = B(0.01, 0.01, 0.01, c, 0, 0, 0, p); m.geometry.dispose(); m.geometry = bodyPart(name, px, py, 0); return m; };
+    const shorts = bot.style === 'shorts', sleeve = top.style === 'tank' ? 0 : top.style === 'tee' ? 1 : 2;
+    legL = limb(-0.235, 0.98); legR = limb(0.235, 0.98); armL = limb(-0.705, 1.8); armR = limb(0.705, 1.8);
+    for (const [L, S, x] of [[legL, 'Right', -0.235], [legR, 'Left', 0.235]]) {
+      part(S + 'UpperLeg', bot.c, L, x, 0.98); part(S + 'LowerLeg', shorts ? SKIN : bot.c, L, x, 0.98); part(S + 'Foot', sh.c, L, x, 0.98);
+    }
+    part('LowerTorso', bot.c2 && !shorts ? bot.c2 : bot.c, g); part('UpperTorso', top.c, g);
+    if (top.style === 'stripes') for (const y of [1.28, 1.52, 1.76]) B(0.96, 0.08, 0.49, top.c2, 0, y, 0);
+    if (top.style === 'jacket' || top.style === 'suit') B(0.26, 0.74, 0.02, top.style === 'suit' ? 0xf4f4f2 : top.c2, 0, 1.5, 0.245);
+    if (top.style === 'suit') B(0.08, 0.46, 0.025, top.c2, 0, 1.6, 0.26);
+    if (top.style === 'work') { B(0.62, 0.06, 0.49, top.c2, 0, 1.35, 0); B(0.62, 0.06, 0.49, top.c2, 0, 1.7, 0); }
+    if (top.style === 'hoodie') B(0.66, 0.3, 0.2, top.c, 0, 1.92, -0.3);
+    for (const [A, S, x] of [[armL, 'Right', -0.705], [armR, 'Left', 0.705]]) {
+      part(S + 'UpperArm', sleeve ? top.c : SKIN, A, x, 1.8); part(S + 'LowerArm', sleeve > 1 ? top.c : SKIN, A, x, 1.8); part(S + 'Hand', SKIN, A, x, 1.8);
+    }
+    part('Head', SKIN, g);
+  } else {
   // legs: pivot at the hip
-  const legL = limb(-0.17, 0.85), legR = limb(0.17, 0.85);
+  legL = limb(-0.17, 0.85), legR = limb(0.17, 0.85);
   for (const L of [legL, legR]) {
     const shorts = bot.style === 'shorts';
     B(0.32, 0.45, 0.34, bot.c, 0, -0.225, 0, L);
@@ -109,7 +125,7 @@ export function buildChar(g, h, outfit, look) {
   if (top.style === 'work') { B(0.6, 0.06, 0.47, t2, 0, 1.15, 0); B(0.6, 0.06, 0.47, t2, 0, 1.55, 0); B(0.22, 0.2, 0.02, 0xf9f9f9, 0.18, 1.55, 0.236); }
   if (top.style === 'hoodie') { B(0.66, 0.34, 0.2, tc, 0, 1.92, -0.3); B(0.4, 0.22, 0.03, tc, 0, 1.1, 0.24); B(0.03, 0.3, 0.03, 0xf4f4f2, -0.08, 1.65, 0.245); B(0.03, 0.3, 0.03, 0xf4f4f2, 0.08, 1.65, 0.245); }
   // arms: pivot at the shoulder
-  const armL = limb(-0.51, 1.75), armR = limb(0.51, 1.75);
+  armL = limb(-0.51, 1.75), armR = limb(0.51, 1.75);
   const sleeve = top.style === 'tank' ? 0 : top.style === 'tee' ? 0.35 : 0.85;
   for (const A of [armL, armR]) {
     if (sleeve) B(0.22, sleeve, 0.24, tc, 0, -sleeve / 2, 0, A);
@@ -119,6 +135,7 @@ export function buildChar(g, h, outfit, look) {
   if (top.style === 'work' || top.style === 'jacket') for (const A of [armL, armR]) B(0.23, 0.06, 0.25, top.style === 'work' ? t2 : 0x2a2b30, 0, -0.82, 0, A);
   // head
   B(0.58, 0.58, 0.56, SKIN, 0, 2.12, 0);
+  }
   const ec = L.eyec, brow = L.hair === 'bald' ? 0x3a2a1e : L.hairc;
   for (const sx of [-1, 1]) {
     const x = sx * 0.13;
