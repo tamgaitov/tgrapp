@@ -3,15 +3,48 @@
 // Piece coordinates are local to the piece, front faces +z at rotation 0. solid: boxes [x0, z0, x1, z1] you can't walk through.
 
 export const PLOT_W = 16, PLOT_D = 18, PLOT_Z = -61;
-// land differs by district: small cheap plots at the town edge, bigger ones near the centre, two big elite plots up on the hill
-export const HILL = { x0: -46, x1: 46, z0: -110, z1: -82, h: 3.2, s: 9 };  // flat top and the width of its slopes
-export const PLOTS = [
+// land differs by district: small cheap plots at the town edge, bigger ones near the centre,
+// Sunset Row in the south with ready houses, and the Mountain up north: a road winds round it to the top,
+// villas with a view on its terraces, two empty elite plots and the top villa.
+export const MOUNT = { x: 0, z: -150, R: 75, H: 32, turns: 3, top: 22.4, W: 4.4 };
+export const HILL = MOUNT; // old name
+const mtT = (band, th) => band / MOUNT.turns + th / (2 * Math.PI * MOUNT.turns);
+function mtLot(band, th, w, d) {
+  const t = mtT(band, th), y = t * MOUNT.top, rc = MOUNT.R * (1 - y / MOUNT.H), r = rc - MOUNT.W / 2 - 0.8 - d / 2;
+  return { x: Math.round((MOUNT.x + Math.sin(th) * r) * 10) / 10, z: Math.round((MOUNT.z + Math.cos(th) * r) * 10) / 10, y: Math.round(y * 100) / 100, w, d };
+}
+const RAW = [
   [-81, 14, 16, 700, 'Edge'], [-63, 16, 18, 900, 'Avenue West'], [-45, 16, 18, 1100, 'Avenue West'], [-27, 17, 18, 1400, 'Avenue'], [-10, 14, 18, 1700, 'Avenue'],
   [10, 14, 18, 1700, 'Avenue'], [27, 17, 18, 1400, 'Avenue'], [45, 16, 18, 1100, 'Avenue East'], [63, 16, 18, 900, 'Avenue East'], [81, 14, 16, 700, 'Edge']
-].map(([x, w, d, price, area], i) => ({ id: 'p' + (i + 1), n: i + 1, x, z: PLOT_Z + (18 - d) / 2, w, d, y: 0, price, area }))
-  .concat([{ id: 'p11', n: 11, x: -21, z: -96, w: 32, d: 22, y: HILL.h, price: 6000, area: 'Hill', elite: true },
-    { id: 'p12', n: 12, x: 21, z: -96, w: 32, d: 22, y: HILL.h, price: 7500, area: 'Hill', elite: true }]);
+].map(([x, w, d, price, area], i) => ({ id: 'p' + (i + 1), n: i + 1, x, z: PLOT_Z + (18 - d) / 2, w, d, y: 0, price, area }));
+// [band, angle, land price, ready house or null]
+const MT = [[1, -0.42, 6000, null], [2, 0.6, 7500, null], [1, 0, 9000, 'v_p'], [1, 0.42, 9000, 'v_k'], [2, -0.6, 12000, 'v_q'], [2, 0, 12000, 'v_t']];
+MT.forEach(([b, th, land, ready], i) => RAW.push({ id: 'p' + (11 + i), n: 11 + i, ...mtLot(b, th, 16, 12), price: land + (ready ? 0 : 0), land, ready, area: 'Mountain', elite: true }));
+RAW.push({ id: 'p17', n: 17, x: MOUNT.x, z: MOUNT.z, y: MOUNT.top, w: 18, d: 14, land: 20000, ready: 'v_u', area: 'Mountain top', elite: true });
+// Sunset Row: [x, land, ready house or null]
+const SR = [[-88, 900, 'k_a'], [-69, 900, null], [-31, 1200, 'k_c'], [-12, 1300, 'k_g'], [7, 1300, 'k_e'], [26, 1200, null], [45, 1200, 'k_m'], [64, 1000, 'k_l'], [83, 900, 'k_b']];
+SR.forEach(([x, land, ready], i) => RAW.push({ id: 'p' + (18 + i), n: 18 + i, x, z: 50, y: 0, w: 16, d: 14, land, ready, area: 'Sunset Row' }));
+export const PLOTS = RAW;
 
+// height of the mountain at a point (the road and the terraces are flat across); road: true when on the road
+export const MOUNT_ROAD = { on: false };
+export function mountH(x, z) {
+  const { x: cx, z: cz, R, H, turns, top, W } = MOUNT, dx = x - cx, dz = z - cz, r = Math.hypot(dx, dz);
+  MOUNT_ROAD.on = false;
+  if (r > R + 4) return 0;
+  let h = Math.min(top, Math.max(0, H * (1 - r / R)));
+  for (const pl of PLOTS) if (pl.y > 0) {
+    const e = Math.max(Math.abs(x - pl.x) - pl.w / 2, Math.abs(z - pl.z) - pl.d / 2);
+    if (e <= 0) h = pl.y; else if (e < 3) h = pl.y + (h - pl.y) * e / 3;
+  }
+  const u = ((Math.atan2(dx, dz) / (2 * Math.PI)) % 1 + 1) % 1;
+  let by = 0, bd = 1e9;
+  for (let k = 0; k < turns; k++) { const y = (u + k) / turns * top, d = Math.abs(r - R * (1 - y / H)); if (d < bd) { bd = d; by = y; } }
+  if (bd < W / 2) { MOUNT_ROAD.on = true; return by; }
+  if (bd < W / 2 + 2.5) return by + (h - by) * (bd - W / 2) / 2.5;
+  return h;
+}
+import { kitPut } from './city-kits.js';
 const WOOD = 0xb07a4a, DARK = 0x4e342e;
 
 // ---------- ready houses ----------
@@ -48,9 +81,25 @@ export const HOUSES = [
   { id: 'family', name: 'Family house', price: 5500, w: 10, d: 8, dx: 0.5, build: houseBuild({ w: 10, d: 8, wall: 0xe8c9a8, roof: 0xa1442f, floors: 2, garage: true, dx: 0.5 }) },
   { id: 'villa', name: 'Villa with a pool', price: 8000, w: 10, d: 8, dx: -3, build: houseBuild({ w: 10, d: 8, wall: 0xfaf6ee, roof: 0xc96a3f, floors: 2, big: true, pool: true, dx: -3, win: [1, 3.6] }) }
 ];
+// houses from the Kenney suburban kit; villas add a pool and palms
+const kitHouse = (id, name, price, kit, w, d, villa) => HOUSES.push({ id, name, price, w, d, kit, build(g, h) {
+  h.box(w + 0.6, 0.3, d + 0.6, 0xcfc8bb, 0, 0.15, 0, g);
+  kitPut(g, 'suburban', kit, 0, 0.3, 0, 0, { fit: [w, d] });
+  if (villa) {
+    h.box(5, 0.3, 3, 0xe8e8e8, w / 2 + 2.8, 0.15, d / 2 - 1.2, g); h.glow(4.5, 0.08, 2.5, 0x47b5e6, w / 2 + 2.8, 0.32, d / 2 - 1.2, 0, g);
+    for (const x of [-w / 2 - 1.5, w / 2 + 4.8]) kitPut(g, 'nature', 'tree_palmTall', x, 0, -d / 2 + 1, x, { h: 6 });
+  }
+} });
+[['k_a', 'Suburban house A', 3000, 'building-type-a'], ['k_b', 'Suburban house B', 3200, 'building-type-b'], ['k_c', 'Suburban house C', 3600, 'building-type-c'],
+ ['k_e', 'Suburban house E', 4200, 'building-type-e'], ['k_g', 'Suburban house G', 4800, 'building-type-g'], ['k_l', 'Suburban house L', 5400, 'building-type-l'],
+ ['k_m', 'Suburban house M', 6000, 'building-type-m']].forEach(([id, n, p, k]) => kitHouse(id, n, p, k, 9, 8));
+[['v_k', 'Hill villa', 16000, 'building-type-k'], ['v_p', 'Panorama villa', 18000, 'building-type-p'], ['v_q', 'Sky villa', 22000, 'building-type-q'],
+ ['v_t', 'Summit villa', 26000, 'building-type-t'], ['v_u', 'Top of the mountain', 40000, 'building-type-u']].forEach(([id, n, p, k]) => kitHouse(id, n, p, k, 10, 8, true));
 export const HOUSE = Object.fromEntries(HOUSES.map(x => [x.id, x]));
 // the house stands at the back of the plot, its door faces the avenue
 export const HOUSE_Z = -2.5;
+// land with a ready house costs the land plus the house
+PLOTS.forEach(p => { if (p.land != null) p.price = p.land + (p.ready ? HOUSE[p.ready].price : 0); });
 
 // ---------- building materials ----------
 const M = [];

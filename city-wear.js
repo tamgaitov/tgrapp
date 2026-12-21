@@ -1,6 +1,8 @@
 // Clothes for your character (tops, bottoms, shoes, hats, accessories) sold in the Clothes shop,
 // and the free look picked at the Barber: skin tone, eyes, hairstyle, hair colour and beard.
-// buildChar(g, h, outfit, look) builds the low-poly character and returns its moving parts.
+// buildChar(g, h, outfit, look) builds the character and returns its moving parts.
+// Once the City kits are loaded the hero is the Rthro mannequin, coloured by the outfit and skin tone.
+import { heroReady, buildHero } from './city-kits.js';
 export const SKIN = 0xf1c27d;
 export const SLOTS = [['top', 'Tops'], ['bottom', 'Bottoms'], ['shoes', 'Shoes'], ['hat', 'Hats'], ['acc', 'Accessories']];
 export const DEFAULT_OUTFIT = { top: 'tee_yellow', bottom: 'jeans', shoes: 'sneak_black', hat: null, acc: null };
@@ -80,6 +82,10 @@ export function buildChar(g, h, outfit, look) {
   const it = s => WEAR_BY[o[s]] || null;
   const top = it('top') || WEAR_BY[DEFAULT_OUTFIT.top], bot = it('bottom') || WEAR_BY.jeans, sh = it('shoes') || WEAR_BY.sneak_black;
   const hat = it('hat'), hair = { style: L.hair, c: L.hairc }, acc = it('acc');
+  if (heroReady()) {
+    const sl = top.style === 'tank' ? 0 : top.style === 'tee' ? 1 : 2;
+    return buildHero(g, { skin: SKIN, top: top.c, topArm: sl ? top.c : SKIN, topArmLow: sl === 2 ? top.c : SKIN, bottom: bot.c, legLow: bot.style === 'shorts' ? SKIN : bot.c, shoes: sh.c });
+  }
   const B = (w, hh, d, c, x, y, z, p = g) => h.box(w, hh, d, c, x, y, z, p);
   const limb = (x, y) => { const p = new (g.constructor)(); p.position.set(x, y, 0); g.add(p); return p; };
   // legs: pivot at the hip

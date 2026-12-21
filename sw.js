@@ -1,8 +1,8 @@
 // Offline cache. Bump VERSION after changing app files so devices pick up the update.
-const VERSION = 'tgrapp-v79';
+const VERSION = 'tgrapp-v80';
 const FILES = ['./', './index.html', './sync-db.js', './rpg.js', './extras.js', './stats.js', './motivation.js', './board.js', './xlsx.full.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
-const OPTIONAL = ['./tgr-widget.js', './city.js', './city-items.js', './city-audio.js', './city-board.js', './city-wear.js', './city-build.js','./city-avatar.js', './vendor/three.module.min.js'];   // nice to have offline, but a missing one must not block the update
+const OPTIONAL = ['./tgr-widget.js', './city.js', './city-items.js', './city-audio.js', './city-board.js', './city-wear.js', './city-build.js','./city-avatar.js', './city-kits.js', './vendor/three.module.min.js', './vendor/GLTFLoader.js', './vendor/BufferGeometryUtils.js', './assets/city/hero.glb', './assets/city/kit-commercial.glb', './assets/city/kit-suburban.glb', './assets/city/kit-roads.glb', './assets/city/kit-industrial.glb', './assets/city/kit-nature.glb', './assets/city/kit-cars.glb'];   // nice to have offline, but a missing one must not block the update
 
 // Skip the browser's HTTP cache on install, otherwise a new VERSION can still pick up stale files.
 const fresh = f => new Request(f, { cache: 'reload' });
