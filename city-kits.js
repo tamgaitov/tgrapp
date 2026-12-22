@@ -21,6 +21,14 @@ export function loadKits() {
   }).catch(e => console.warn('City kit failed', f, e)))).then(() => { ready = true; queue.splice(0).forEach(f => f()); });
   return started;
 }
+// suburban houses: the kit's own brick-and-terracotta and white-and-grey colour variations instead of the green default
+const SKINS = ['suburban-b', 'suburban-c'], skinTex = {};
+function skin(o, v) {
+  if (!skinTex[v]) { const t = new THREE.TextureLoader().load('./assets/city/' + v + '.png'); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter; skinTex[v] = { t, mats: new Map() }; }
+  const S = skinTex[v];
+  o.traverse(c => { if (!c.isMesh) return; c.material = [].concat(c.material).map(m => { if (!m.map) return m;
+    if (!S.mats.has(m)) { const n = m.clone(); n.map = S.t; S.mats.set(m, n); } return S.mats.get(m); }); if (c.material.length === 1) c.material = c.material[0]; });
+}
 export const kitsLoaded = () => ready;
 export const onKits = f => { if (ready) f(); else queue.push(f); };
 
@@ -37,7 +45,7 @@ export function kitModel(k, name, { w, h, fit } = {}) {
 }
 export function kitPut(parent, k, name, x = 0, y = 0, z = 0, ry = 0, size = {}) {
   const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; parent.add(g);
-  onKits(() => { const o = kitModel(k, name, size); if (o) g.add(o); });
+  onKits(() => { const o = kitModel(k, name, size); if (!o) return; if (k === 'suburban') skin(o, SKINS[Math.abs(Math.round(x * 3 + z * 7 + name.length)) % SKINS.length]); g.add(o); });
   return g;
 }
 
