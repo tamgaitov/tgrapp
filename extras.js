@@ -2182,7 +2182,7 @@
       full: set.items.reduce((a, id) => a + R.item(id).price, 0) };
   }
   // your City character as a picture (rendered once with three.js, cached until the outfit or look changes)
-  const AV_KEY = 'tgr_avatar_v1'; let avBusy = null;
+  const AV_KEY = 'tgr_avatar_v2'; let avBusy = null;
   function heroAv(kind, hgt) {
     const c = rpg.city || {}, sig = JSON.stringify([c.outfit || null, c.look || null]);
     let cache = null; try { cache = JSON.parse(localStorage.getItem(AV_KEY) || 'null'); } catch (e) {}

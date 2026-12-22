@@ -144,10 +144,12 @@ export function buildChar(g, h, outfit, look) {
     else if (L.eyes === 'calm') { B(0.12, 0.05, 0.03, ec, x, 2.15, 0.29); B(0.13, 0.025, 0.032, SKIN, x, 2.18, 0.29); }
     else if (L.eyes === 'lash') { B(0.12, 0.11, 0.02, 0xffffff, x, 2.16, 0.285); B(0.07, 0.08, 0.03, ec, x, 2.155, 0.29); B(0.15, 0.025, 0.035, 0x16161a, x + sx * 0.01, 2.22, 0.29); B(0.03, 0.04, 0.035, 0x16161a, x + sx * 0.08, 2.235, 0.29); }
     else if (L.eyes === 'sharp') { B(0.13, 0.07, 0.02, 0xffffff, x, 2.16, 0.285); B(0.06, 0.07, 0.03, ec, x - sx * 0.01, 2.16, 0.29); B(0.15, 0.03, 0.035, brow, x, 2.205, 0.29).rotation.z = sx * 0.25; }
+    else if (h.blocky !== false) B(0.085, 0.15, 0.03, 0x16161a, x * 0.85, 2.18, 0.29);  // classic smiley: two tall black eyes, no brows
     else B(0.08, 0.08, 0.04, ec === 0x2a1d14 ? 0x222222 : ec, x, 2.16, 0.29);
-    if (L.eyes !== 'sharp' && L.eyes !== 'lash') B(0.14, 0.03, 0.03, brow, x, 2.26, 0.288);
+    if (L.eyes !== 'sharp' && L.eyes !== 'lash' && !(h.blocky !== false && L.eyes === 'dot')) B(0.14, 0.03, 0.03, brow, x, 2.26, 0.288);
   }
-  B(0.14, 0.04, 0.03, 0xb5694a, 0, 1.98, 0.285);
+  if (h.blocky !== false) for (let i = -4; i <= 4; i++) { const a = i * 0.27; B(0.06, 0.032, 0.03, 0x16161a, Math.sin(a) * 0.16, 2.1 - Math.cos(a) * 0.1, 0.29).rotation.z = a; }  // smile
+  else B(0.14, 0.04, 0.03, 0xb5694a, 0, 1.98, 0.285);
   // beard
   const bc = L.hairc === 0x9a9da3 || L.hairc === 0xf2f0ea ? L.hairc : L.hair === 'bald' ? 0x2a1f15 : L.hairc;
   const mix = (a, c, t) => [16, 8, 0].reduce((v, sh) => v | Math.round(((a >> sh) & 255) * (1 - t) + ((c >> sh) & 255) * t) << sh, 0);
