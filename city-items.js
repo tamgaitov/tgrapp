@@ -4,7 +4,7 @@
 export const WALLS = [0xf3ead8, 0xdfe9f2, 0xe8dcef, 0xdcefe0, 0xf6d7c3, 0x4a4f5c, 0x2f3b33];
 export const FLOORS = [0xb08254, 0xd9b98b, 0x6b4a34, 0xd8d8d8, 0x8a9bb0, 0x3d3f45];
 
-import { kitSwap } from './city-kits.js';
+import { kitSwap, kitCar, onKits } from './city-kits.js';
 
 const WOOD = 0x9b6b43, DARK = 0x4e342e, LIGHT = 0xdcc39c, WHITE = 0xf2f0ea, BLACK = 0x26262b, METAL = 0x9aa3ab;
 
@@ -277,6 +277,7 @@ function carBuild(o) {
       h.cyl(r * 0.55, r * 0.55, 0.34, rim, 0, 0, 0, t.rims && t.rims !== 'std' ? 5 : 6, w);
     }
     neon(h, g, t, L * 0.8, Wd * 0.8);
+    g.userData.L = L; g.userData.W = Wd;
     g.userData.wheels = wheels; g.userData.seat = top + Math.max(0.3, ch * 0.72); g.userData.camX = cx - cl * 0.09; g.userData.camZ = -cw * 0.24; g.userData.r = r;
   };
 }
@@ -329,4 +330,19 @@ for (const it of CATALOG) {
   const k = KIT[it.id]; if (!k) continue;
   const parts = typeof k === 'string' ? [['furniture', k, 0, 0, 0, { fit: [it.w, it.d] }]] : typeof k[0] === 'string' ? [['furniture', k[0], 0, 0, k[1], { fit: k[1] ? [it.d, it.w] : [it.w, it.d] }]] : k;
   const own = it.build; it.build = (g, h) => kitSwap(g, parts, fb => own(fb, h));
+}
+
+// cars from the Kenney car kit: the kit body takes the tuning paint, neon stays; the hand-made car shows until the kit loads
+const CAR_KIT = { hatch: 'hatchback-sports', sedan: 'sedan', pickup: 'truck', suv: 'suv-luxury', sport: 'sedan-sports', super: 'race-future' };
+for (const v of VEHICLES) {
+  const name = CAR_KIT[v.id]; if (!name) continue;
+  const own = v.build;
+  v.build = (g, h, t = {}) => {
+    const fb = new (g.constructor)(); g.add(fb); own(fb, h, t); Object.assign(g.userData, fb.userData);
+    onKits(() => {
+      const L = fb.userData.L, W = fb.userData.W, kg = new (g.constructor)(); const wheels = kitCar(kg, name, L, W, t.paint ?? null); if (!wheels) return;
+      g.remove(fb); fb.traverse(o => { if (o.geometry) o.geometry.dispose(); }); g.add(kg); neon(h, g, t, L * 0.8, W * 0.8);
+      g.userData.wheels = wheels;
+    });
+  };
 }

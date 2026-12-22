@@ -105,3 +105,51 @@ export function kitSwap(g, parts, fallback) {
     g.remove(fb); fb.traverse(c => { if (c.geometry) c.geometry.dispose(); }); got.forEach(o => g.add(o));
   });
 }
+
+// ---------- drivable cars from the car kit: painted body, wheels that spin about their axle ----------
+let texData = null;
+function texels(map) {   // the colormap's pixels, to find a car's body colour
+  if (texData && texData.map === map) return texData;
+  const img = map.image, cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+  const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0); texData = { map, w: img.width, h: img.height, d: cx.getImageData(0, 0, img.width, img.height).data }; return texData;
+}
+function bodyColour(mesh, T) {   // the most used saturated colour under the body's UVs
+  const uv = mesh.geometry.attributes.uv, cnt = new Map(); if (!uv) return null;
+  for (let i = 0; i < uv.count; i++) {
+    const x = Math.min(T.w - 1, Math.max(0, Math.floor(uv.getX(i) * T.w))), y = Math.min(T.h - 1, Math.max(0, Math.floor(uv.getY(i) * T.h))), o = (y * T.w + x) * 4;
+    const r = T.d[o], g = T.d[o + 1], b = T.d[o + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b); if (mx < 50 || (mx - mn) < 40) continue;
+    const k = (r << 16) | (g << 8) | b; cnt.set(k, (cnt.get(k) || 0) + 1);
+  }
+  let best = null, n = 0; for (const [k, v] of cnt) if (v > n) { n = v; best = k; } return best;
+}
+const paints = new Map();
+function paintMat(mat, from, to) {
+  const key = mat.uuid + ':' + from + ':' + to; if (paints.has(key)) return paints.get(key);
+  const T = texels(mat.map), cv = document.createElement('canvas'); cv.width = T.w; cv.height = T.h;
+  const cx = cv.getContext('2d'), id = cx.createImageData(T.w, T.h), p = id.data; p.set(T.d);
+  const fr = (from >> 16) & 255, fg = (from >> 8) & 255, fb = from & 255, tr = (to >> 16) & 255, tg = (to >> 8) & 255, tb = to & 255;
+  for (let i = 0; i < p.length; i += 4) if (Math.abs(p[i] - fr) + Math.abs(p[i + 1] - fg) + Math.abs(p[i + 2] - fb) < 60) {
+    const k = (p[i] + p[i + 1] + p[i + 2]) / Math.max(1, fr + fg + fb); p[i] = Math.min(255, tr * k); p[i + 1] = Math.min(255, tg * k); p[i + 2] = Math.min(255, tb * k);
+  }
+  cx.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.flipY = mat.map.flipY; t.colorSpace = mat.map.colorSpace; t.magFilter = mat.map.magFilter; t.minFilter = mat.map.minFilter;
+  const m = mat.clone(); m.map = t; m.side = THREE.FrontSide; paints.set(key, m); return m;
+}
+// a kit car along +x (front), length L and width W; paint: body colour or null. Returns the wheel pivots (spin with rotation.y) or null.
+export function kitCar(g, name, L, W, paint) {
+  const t = lib.cars && lib.cars[name]; if (!t) return null;
+  const o = kitModel('cars', name, { fit: [W, L] }); if (!o) return null;
+  const wrap = new THREE.Group(); wrap.rotation.y = Math.PI / 2; wrap.add(o); g.add(wrap);
+  const wheels = [];
+  o.updateMatrixWorld(true);
+  const ws = []; o.traverse(c => { if (/wheel/.test(c.name) && !/wheel/.test(c.parent.name)) ws.push(c); });
+  for (const w of ws) {   // a pivot whose local y is the wheel's axle (kit x), so rotation.y spins it like the hand-made wheels
+    const pv = new THREE.Group(); pv.rotation.order = 'ZYX'; pv.rotation.z = Math.PI / 2; pv.position.copy(w.position); w.parent.add(pv);
+    const inner = new THREE.Group(); inner.rotation.z = -Math.PI / 2; pv.add(inner); w.position.set(0, 0, 0); inner.add(w); wheels.push(pv);
+  }
+  o.traverse(c => { if (!c.isMesh || /wheel/.test(c.name) || /wheel/.test(c.parent.name)) return; const m = [].concat(c.material)[0]; if (!m.map) return;
+    if (paint == null) { const n = m.clone(); n.side = THREE.FrontSide; c.material = n; return; }
+    const from = bodyColour(c, texels(m.map)); if (from != null) c.material = paintMat(m, from, paint); });
+  return wheels;
+}
+export function hasKit(k, name) { return !!(lib[k] && lib[k][name]); }
