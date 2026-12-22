@@ -1,4 +1,4 @@
-import { bodyPart } from './city-body.js';
+import { bodyPart, fabric } from './city-body.js';
 // Clothes for your character (tops, bottoms, shoes, hats, accessories) sold in the Clothes shop,
 // and the free look picked at the Barber: skin tone, eyes, hairstyle, hair colour and beard.
 // buildChar(g, h, outfit, look) builds the character and returns its moving parts.
@@ -40,6 +40,13 @@ add('top', 'jacket_bomber', 'Green bomber', 220, { style: 'jacket', c: 0x4a5a3a,
 add('top', 'coveralls', 'Work coveralls (orange)', 160, { style: 'work', c: 0xf07c1a, c2: 0xe8e8e8 });
 add('top', 'suit_black', 'Black suit', 400, { style: 'suit', c: 0x1e2026, c2: 0xc8102e });
 add('top', 'suit_grey', 'Grey suit', 380, { style: 'suit', c: 0x6b7079, c2: 0x2f6fd6 });
+// tops from the Roblox clothing kit (fabric textures)
+add('top', 'kit_flannel', 'Flannel shirt', 160, { style: 'long', c: 0x9b1b2a, tex: 'flannel' });
+add('top', 'kit_raglan', 'Raglan tee', 90, { style: 'raglan', c: 0xf4f4f2, c2: 0xc8202e });
+add('top', 'kit_tiedye', 'Tie-dye tee', 110, { style: 'tee', c: 0xe85d9c, tex: 'tiedye' });
+add('top', 'kit_camo', 'Camo tee', 100, { style: 'tee', c: 0x5a8fc4, tex: 'camo' });
+add('top', 'kit_puffer', 'Puffer jacket', 280, { style: 'long', c: 0x56b4ea, tex: 'puffer' });
+add('top', 'kit_hoodie', 'Orange kit hoodie', 150, { style: 'hoodie', c: 0xe08a2a, tex: 'hoodie' });
 // bottoms
 add('bottom', 'jeans', 'Blue jeans', 60, { style: 'long', c: 0x2b3a55 });
 add('bottom', 'jeans_black', 'Black jeans', 70, { style: 'long', c: 0x23252a });
@@ -49,6 +56,10 @@ add('bottom', 'joggers', 'Joggers', 70, { style: 'long', c: 0x3d4148, c2: 0xffff
 add('bottom', 'shorts_khaki', 'Khaki shorts', 45, { style: 'shorts', c: 0xb59d6b });
 add('bottom', 'shorts_blue', 'Denim shorts', 45, { style: 'shorts', c: 0x4c6f9e });
 add('bottom', 'shorts_red', 'Sport shorts', 40, { style: 'shorts', c: 0xd63a3a, c2: 0xffffff });
+add('bottom', 'kit_cargo', 'Cargo pants', 120, { style: 'long', c: 0x3a2e22, tex: 'cargo' });
+add('bottom', 'kit_jeans', 'Washed jeans', 110, { style: 'long', c: 0x3b5a8a, tex: 'denim' });
+add('bottom', 'kit_cargoshorts', 'Cargo shorts', 70, { style: 'shorts', c: 0xbca57e, tex: 'khaki' });
+add('bottom', 'kit_jshorts', 'Washed denim shorts', 70, { style: 'shorts', c: 0x3b5a8a, tex: 'denim' });
 // shoes
 add('shoes', 'sneak_black', 'Black sneakers', 50, { style: 'sneak', c: 0x222222, c2: 0xdddddd });
 add('shoes', 'sneak_white', 'White sneakers', 70, { style: 'sneak', c: 0xf4f4f2, c2: 0xffffff });
@@ -56,6 +67,8 @@ add('shoes', 'sneak_red', 'Red sneakers', 80, { style: 'sneak', c: 0xd63a3a, c2:
 add('shoes', 'boots', 'Brown boots', 110, { style: 'boots', c: 0x6b4426, c2: 0x3a2414 });
 add('shoes', 'workboots', 'Work boots', 120, { style: 'boots', c: 0xb8862f, c2: 0x2a2a2a });
 add('shoes', 'slides', 'Slides', 25, { style: 'slides', c: 0x2f6fd6 });
+add('shoes', 'kit_boots', 'Kit work boots', 140, { style: 'boots', c: 0xc08a3e, c2: 0x3a2414, tex: 'boots' });
+add('shoes', 'kit_skate', 'Skate shoes', 90, { style: 'sneak', c: 0xd9888c, c2: 0xffffff, tex: 'skate' });
 // hats
 add('hat', 'cap_red', 'Red cap', 50, { style: 'cap', c: 0xd63a3a });
 add('hat', 'cap_black', 'Black cap', 50, { style: 'cap', c: 0x23252a });
@@ -87,20 +100,21 @@ export function buildChar(g, h, outfit, look) {
   let legL, legR, armL, armR;
   if (h.blocky !== false) {
     // blocky body (city-body.js): limbs hang from pivots at the hip and the shoulder, clothes colour the parts
-    const part = (name, c, p, px = 0, py = 0) => { const m = B(0.01, 0.01, 0.01, c, 0, 0, 0, p); m.geometry.dispose(); m.geometry = bodyPart(name, px, py, 0); return m; };
+    const part = (name, c, p, px = 0, py = 0, tex = null) => { const m = B(0.01, 0.01, 0.01, tex ? 0xffffff : c, 0, 0, 0, p); m.geometry.dispose(); m.geometry = bodyPart(name, px, py, 0); if (tex) m.material = fabric(tex); return m; };
     const shorts = bot.style === 'shorts', sleeve = top.style === 'tank' ? 0 : top.style === 'tee' ? 1 : 2;
     legL = limb(-0.235, 0.98); legR = limb(0.235, 0.98); armL = limb(-0.705, 1.8); armR = limb(0.705, 1.8);
     for (const [L, S, x] of [[legL, 'Right', -0.235], [legR, 'Left', 0.235]]) {
-      part(S + 'UpperLeg', bot.c, L, x, 0.98); part(S + 'LowerLeg', shorts ? SKIN : bot.c, L, x, 0.98); part(S + 'Foot', sh.c, L, x, 0.98);
+      part(S + 'UpperLeg', bot.c, L, x, 0.98, bot.tex); if (shorts) part(S + 'LowerLeg', SKIN, L, x, 0.98); else part(S + 'LowerLeg', bot.c, L, x, 0.98, bot.tex); part(S + 'Foot', sh.c, L, x, 0.98, sh.tex);
     }
-    part('LowerTorso', bot.c2 && !shorts ? bot.c2 : bot.c, g); part('UpperTorso', top.c, g);
+    part('LowerTorso', bot.c2 && !shorts ? bot.c2 : bot.c, g, 0, 0, bot.c2 && !shorts ? null : bot.tex); part('UpperTorso', top.c, g, 0, 0, top.tex);
     if (top.style === 'stripes') for (const y of [1.28, 1.52, 1.76]) B(0.96, 0.08, 0.49, top.c2, 0, y, 0);
     if (top.style === 'jacket' || top.style === 'suit') B(0.26, 0.74, 0.02, top.style === 'suit' ? 0xf4f4f2 : top.c2, 0, 1.5, 0.245);
     if (top.style === 'suit') B(0.08, 0.46, 0.025, top.c2, 0, 1.6, 0.26);
     if (top.style === 'work') { B(0.62, 0.06, 0.49, top.c2, 0, 1.35, 0); B(0.62, 0.06, 0.49, top.c2, 0, 1.7, 0); }
     if (top.style === 'hoodie') B(0.66, 0.3, 0.2, top.c, 0, 1.92, -0.3);
     for (const [A, S, x] of [[armL, 'Right', -0.705], [armR, 'Left', 0.705]]) {
-      part(S + 'UpperArm', sleeve ? top.c : SKIN, A, x, 1.8); part(S + 'LowerArm', sleeve > 1 ? top.c : SKIN, A, x, 1.8); part(S + 'Hand', SKIN, A, x, 1.8);
+      const sc = top.style === 'raglan' ? top.c2 : top.c, st = top.style === 'raglan' ? null : top.tex;
+      if (sleeve) part(S + 'UpperArm', sc, A, x, 1.8, st); else part(S + 'UpperArm', SKIN, A, x, 1.8); if (sleeve > 1) part(S + 'LowerArm', sc, A, x, 1.8, st); else part(S + 'LowerArm', SKIN, A, x, 1.8); part(S + 'Hand', SKIN, A, x, 1.8);
     }
     part('Head', SKIN, g);
   } else {

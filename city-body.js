@@ -8,6 +8,24 @@ export function bodyPart(name, ox = 0, oy = 0, oz = 0) {
   if (!cache[name]) { const a = P[name], f = new Float32Array(a.length); for (let i = 0; i < a.length; i++) f[i] = a[i] / 1000; cache[name] = f; }
   const f = cache[name], pos = new Float32Array(f.length);
   for (let i = 0; i < f.length; i += 3) { pos[i] = f[i] - ox; pos[i + 1] = f[i + 1] - oy; pos[i + 2] = f[i + 2] - oz; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+  // box-projected UVs (fabric tiles every 0.5 m), from each triangle's facing
+  const uv = new Float32Array(f.length / 3 * 2);
+  for (let t = 0; t < f.length; t += 9) {
+    const ax = f[t + 3] - f[t], ay = f[t + 4] - f[t + 1], az = f[t + 5] - f[t + 2], bx = f[t + 6] - f[t], by = f[t + 7] - f[t + 1], bz = f[t + 8] - f[t + 2];
+    const nx = Math.abs(ay * bz - az * by), ny = Math.abs(az * bx - ax * bz), nz = Math.abs(ax * by - ay * bx);
+    for (let k = 0; k < 3; k++) { const i = t + k * 3, j = (t / 3 + k) * 2;
+      if (nx >= ny && nx >= nz) { uv[j] = f[i + 2] * 2; uv[j + 1] = f[i + 1] * 2; } else if (ny >= nz) { uv[j] = f[i] * 2; uv[j + 1] = f[i + 2] * 2; } else { uv[j] = f[i] * 2; uv[j + 1] = f[i + 1] * 2; } }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
 }
 export const BODY_PARTS = Object.keys(P);
+
+// fabrics cut from the Roblox clothing kit textures (assets/city/cloth), tiled over the blocky parts
+const fabrics = {};
+export function fabric(name) {
+  if (!fabrics[name]) { const t = new THREE.TextureLoader().load('./assets/city/cloth/' + name + '.jpg'); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+    fabrics[name] = new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, flatShading: true }); }
+  return fabrics[name];
+}
+export const FABRICS = ['flannel', 'tiedye', 'camo', 'puffer', 'hoodie', 'cargo', 'denim', 'khaki', 'boots', 'skate'];
+if (typeof document !== 'undefined') FABRICS.forEach(fabric);   // start loading now so shop pictures have them
