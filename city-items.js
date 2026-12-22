@@ -4,6 +4,8 @@
 export const WALLS = [0xf3ead8, 0xdfe9f2, 0xe8dcef, 0xdcefe0, 0xf6d7c3, 0x4a4f5c, 0x2f3b33];
 export const FLOORS = [0xb08254, 0xd9b98b, 0x6b4a34, 0xd8d8d8, 0x8a9bb0, 0x3d3f45];
 
+import { kitSwap } from './city-kits.js';
+
 const WOOD = 0x9b6b43, DARK = 0x4e342e, LIGHT = 0xdcc39c, WHITE = 0xf2f0ea, BLACK = 0x26262b, METAL = 0x9aa3ab;
 
 function legs(h, g, w, d, y, c = DARK, s = 0.08) {
@@ -311,3 +313,20 @@ export const VEHICLES = [
 ].map(v => ({ ...v, shop: 'cars', vehicle: true, w: 0, d: 0 }));
 CATALOG.push(...VEHICLES);
 export const ITEM = Object.fromEntries(CATALOG.map(i => [i.id, i]));
+
+// ---------- models from the Kenney furniture and cube pets kits ----------
+// id: [model, turn] or a list of [kit, model, x, z, turn, size] parts. The hand-made model shows until the kits load.
+const KIT = {
+  sofa: 'loungeSofa', sofa2: 'loungeSofaCorner', armchair: 'loungeChair', bed: 'bedDouble', bed1: 'bedSingle', nightstand: 'cabinetBedDrawerTable',
+  coffee: 'tableCoffee', dining: 'table', chair: 'chair', desk: 'desk', officechair: 'chairDesk', bookshelf: ['bookcaseOpen', Math.PI / 2],
+  wardrobe: 'bookcaseClosedDoors', lamp: 'lampRoundFloor', plant: 'plantSmall1', tallplant: 'pottedPlant', rug: 'rugRectangle', roundrug: 'rugRound',
+  tvstand: 'cabinetTelevision', sidetable: 'sideTable', fridge: 'kitchenFridge', washer: 'washer', tv2: 'televisionModern', monitor: 'computerScreen',
+  notebook: 'laptop', spk: 'speakerSmall', spkpair: [['furniture', 'speakerSmall', -0.4, 0, 0, { fit: [0.4, 0.4] }], ['furniture', 'speakerSmall', 0.4, 0, 0, { fit: [0.4, 0.4] }]],
+  kitchen: [['furniture', 'kitchenCabinetDrawer', -0.8, 0, 0, { fit: [0.8, 0.7] }], ['furniture', 'kitchenSink', 0, 0, 0, { fit: [0.8, 0.7] }], ['furniture', 'kitchenStove', 0.8, 0, 0, { fit: [0.8, 0.7] }]],
+  cat: [['pets', 'animal-cat', 0, 0, 0, { fit: [0.4, 0.8] }]], dog: [['pets', 'animal-dog', 0, 0, 0, { fit: [0.5, 1] }]]
+};
+for (const it of CATALOG) {
+  const k = KIT[it.id]; if (!k) continue;
+  const parts = typeof k === 'string' ? [['furniture', k, 0, 0, 0, { fit: [it.w, it.d] }]] : typeof k[0] === 'string' ? [['furniture', k[0], 0, 0, k[1], { fit: k[1] ? [it.d, it.w] : [it.w, it.d] }]] : k;
+  const own = it.build; it.build = (g, h) => kitSwap(g, parts, fb => own(fb, h));
+}

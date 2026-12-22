@@ -3,7 +3,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { GLTFLoader } from './vendor/GLTFLoader.js';
 
-const FILES = { commercial: 'kit-commercial', suburban: 'kit-suburban', roads: 'kit-roads', industrial: 'kit-industrial', building: 'kit-building', nature: 'kit-nature', cars: 'kit-cars' };
+const FILES = { commercial: 'kit-commercial', suburban: 'kit-suburban', roads: 'kit-roads', industrial: 'kit-industrial', building: 'kit-building', furniture: 'kit-furniture', pets: 'kit-pets', nature: 'kit-nature', cars: 'kit-cars' };
 const lib = {};
 let ready = false, started = null;
 const queue = [];
@@ -93,5 +93,15 @@ export function kitShell(g, { w, d, h, door = null, wall = 0xf1e4cc, trim = 0x8d
     for (const sx of [-1, 1]) put('border-high', sx * (w / 2 - 0.15), h, 0, sx > 0 ? 0 : Math.PI, 1.5, 1, d / 2 + 0.15);
     for (const sz of [-1, 1]) put('border-high', 0, h, sz * (d / 2 - 0.15), sz > 0 ? -Math.PI / 2 : Math.PI / 2, 1.5, 1, w / 2 + 0.15);
     if (dc !== null) put('door-rotate-square-a', dc - 0.45 * dseg / 2, 0, d / 2 + 0.02, Math.PI / 2, 1.5, sy, dseg / 2);
+  });
+}
+
+// the old hand-made model until the kit loads, then the kit model in its place (fit into the item's w × d footprint)
+export function kitSwap(g, parts, fallback) {
+  const fb = new THREE.Group(); g.add(fb); fallback(fb);
+  onKits(() => {
+    const got = parts.map(([k, name, x = 0, z = 0, ry = 0, size]) => { const o = kitModel(k, name, size); if (!o) return null; const w = new THREE.Group(); w.position.set(x, 0, z); w.rotation.y = ry; w.add(o); return w; });
+    if (got.some(o => !o)) return;
+    g.remove(fb); fb.traverse(c => { if (c.geometry) c.geometry.dispose(); }); got.forEach(o => g.add(o));
   });
 }
