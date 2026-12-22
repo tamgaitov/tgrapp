@@ -5,21 +5,21 @@ import { CATALOG, ITEM, WALLS, FLOORS } from './city-items.js';
 import { createAudio } from './city-audio.js';
 import { drawBoardSnap } from './city-board.js';
 import { WEAR, WEAR_BY, SLOTS, DEFAULT_OUTFIT, buildChar, lookFrom, SKINS, EYES, EYE_COLORS, HAIRS, HAIR_COLORS, BEARDS } from './city-wear.js';
-import { kitPut, loadKits, onKits } from './city-kits.js';
+import { kitPut, kitShell, loadKits, onKits } from './city-kits.js';
 import { PLOTS, MOUNT, mountH, MOUNT_ROAD, houseBuild, HOUSES, HOUSE, HOUSE_Z, MATS, MAT, MAT_TABS } from './city-build.js';
 
 const BUILDINGS = [
-  { id: 'furniture', name: 'Furniture',  x: -50, z: -14, w: 12, d: 8,  h: 6,   body: 0xf2e6cf, accent: 0x8d5a2b },
+  { id: 'furniture', name: 'Furniture',  x: -50, z: -14, w: 12, d: 8,  h: 6,   body: 0xf2e6cf, wall: 0xead8b8, accent: 0x8d5a2b },
   { id: 'house',  name: 'My house',      x: -30, z: -15, w: 12, d: 10, h: 5,   body: 0xf3e3c3, accent: 0xc4553f },
-  { id: 'tech',   name: 'Electronics',   x: 12,  z: -14, w: 12, d: 8,  h: 7,   body: 0xd7e4f2, accent: 0x2f6fd6 },
+  { id: 'tech',   name: 'Electronics',   x: 12,  z: -14, w: 12, d: 8,  h: 7,   body: 0xd7e4f2, wall: 0xdfe2e4, accent: 0x2f6fd6 },
   { id: 'cars',   name: 'Car dealership', x: 33, z: -15, w: 16, d: 10, h: 4.6, body: 0xe8e8e8, accent: 0x1d1f26 },
-  { id: 'realty', name: 'Real estate',   x: 56, z: -14, w: 12, d: 8,  h: 6,   body: 0xe6efe2, accent: 0x2f8a4f },
-  { id: 'build',  name: 'Build It',      x: 77, z: -15, w: 15, d: 10, h: 5,   body: 0xf1e2c6, accent: 0xe07a1f },
+  { id: 'realty', name: 'Real estate',   x: 56, z: -14, w: 12, d: 8,  h: 6,   body: 0xe6efe2, wall: 0xe9dcc6, accent: 0x2f8a4f },
+  { id: 'build',  name: 'Build It',      x: 77, z: -15, w: 15, d: 10, h: 5,   body: 0xf1e2c6, wall: 0xc98b5e, accent: 0xe07a1f },
   // south side of the main street, facing the street (face -1)
-  { id: 'tuning', name: 'Tuning',        x: -86, z: 15, w: 14, d: 10, h: 5.4, body: 0x3a3d44, accent: 0xff5a1f, face: -1 },
-  { id: 'casino', name: 'Casino',        x: -64, z: 15, w: 18, d: 10, h: 7,   body: 0x2a1840, accent: 0xc9a227, face: -1 },
-  { id: 'clothes', name: 'Clothes',      x: 44, z: 14, w: 11, d: 8,  h: 6,   body: 0xf6d0dc, accent: 0xd94f7c, face: -1 },
-  { id: 'barber', name: 'Barber',        x: 59, z: 13.5, w: 9, d: 7, h: 4.6, body: 0xeef3f6, accent: 0x2f6fd6, face: -1 }
+  { id: 'tuning', name: 'Tuning',        x: -86, z: 15, w: 14, d: 10, h: 5.4, body: 0x3a3d44, wall: 0x8a8f96, accent: 0xff5a1f, face: -1 },
+  { id: 'casino', name: 'Casino',        x: -64, z: 15, w: 18, d: 10, h: 7,   body: 0x2a1840, wall: 0x8e3b2f, accent: 0xc9a227, face: -1 },
+  { id: 'clothes', name: 'Clothes',      x: 44, z: 14, w: 11, d: 8,  h: 6,   body: 0xf6d0dc, wall: 0xf2dccb, accent: 0xd94f7c, face: -1 },
+  { id: 'barber', name: 'Barber',        x: 59, z: 13.5, w: 9, d: 7, h: 4.6, body: 0xeef3f6, wall: 0xe8ecee, accent: 0x2f6fd6, face: -1 }
 ];
 const SHOPS = ['furniture', 'tech', 'cars', 'clothes', 'realty', 'build', 'barber', 'casino', 'tuning'];
 const SOON = {};
@@ -307,13 +307,11 @@ export function open(api) {
     const front = b.z + b.d / 2;
     if (b.id === 'house' || b.id === 'cars') box(b.w + 2, 0.3, b.d + 3, 0xd9d2c4, b.x, 0.15, b.z + 0.8, scene, false); // lot
     if (b.id === 'house') {
-      box(b.w, b.h, b.d, b.body, b.x, b.h / 2 + 0.3, b.z);
+      box(b.w - 0.5, b.h - 0.1, b.d - 0.5, 0x3b3530, b.x, b.h / 2 + 0.3, b.z);
+      { const sh = new THREE.Group(); sh.position.set(b.x, 0.3, b.z); scene.add(sh); kitShell(sh, { w: b.w, d: b.d, h: b.h, door: 2.5, wall: 0xf3e3c3, win: 'wall-window-round-detailed', side: 'wall-window-round-detailed' }); }
       const roof = new THREE.Mesh(new THREE.ConeGeometry(b.w * 0.78, 3.8, 4), M(b.accent));
       roof.position.set(b.x, b.h + 0.3 + 1.9, b.z); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, b.d / b.w * 1.05); roof.castShadow = true; scene.add(roof);
       box(1, 2.2, 1, 0x8c8c8c, b.x + 3, b.h + 2.4, b.z - 1.5);
-      box(1.8, 3, 0.2, 0x7a4a2a, b.x + 2.5, 1.8, front + 0.05);
-      box(2.2, 1.6, 0.2, 0x9fd3ff, b.x - 2.6, 3.1, front + 0.05);
-      box(0.2, 1.6, 2.2, 0x9fd3ff, b.x + b.w / 2 + 0.05, 3.1, b.z);
       box(3.4, 0.25, 1.4, 0xc9b18a, b.x + 2.5, 0.45, front + 0.8);
       for (let i = -b.w / 2 - 1; i <= b.w / 2 + 1; i += 1) if (Math.abs(b.x + i - (b.x + 2.5)) > 1.3) box(0.18, 1, 0.18, 0xffffff, b.x + i, 0.6, front + 2.6, scene);
       box(8.2, 0.12, 0.08, 0xffffff, b.x - 2.9, 0.95, front + 2.6); box(3.2, 0.12, 0.08, 0xffffff, b.x + 5.4, 0.95, front + 2.6); // rails, gate left open
@@ -331,12 +329,10 @@ export function open(api) {
     } else {
       const g = new THREE.Group(), fc = b.face || 1, F = b.d / 2; g.position.set(b.x, 0, b.z); g.rotation.y = fc < 0 ? Math.PI : 0; scene.add(g);
       box(b.w + 2, 0.3, b.d + 3, 0xd9d2c4, 0, 0.15, 0.8, g, false);
-      box(b.w, b.h, b.d, b.body, 0, b.h / 2 + 0.3, 0, g);
-      box(b.w + 0.6, 0.5, b.d + 0.6, 0xeeeeee, 0, b.h + 0.55, 0, g);
-      box(b.w * 0.62, 2.8, 0.15, 0x9fd3ff, -0.6, 1.8, F + 0.05, g);
-      box(1.6, 2.8, 0.18, 0x6b5a4a, b.w * 0.36, 1.8, F + 0.06, g);
+      // walls, windows, door and roof from the building kit, in the shop's own natural colour
+      box(b.w - 0.5, b.h - 0.1, b.d - 0.5, 0x3b3530, 0, b.h / 2 + 0.3, 0, g);
+      { const sh = new THREE.Group(); sh.position.y = 0.3; g.add(sh); kitShell(sh, { w: b.w, d: b.d, h: b.h, door: b.w * 0.36, wall: b.wall || 0xf1e4cc, win: b.w > 13 ? 'wall-window-wide-square-detailed' : 'wall-window-square-detailed' }); }
       box(b.w * 0.72, 0.25, 1.6, b.accent, -0.6, 3.45, F + 0.8, g);
-      for (let f = 1; f * 2.5 + 2 < b.h; f++) for (let i = -b.w / 2 + 1.6; i < b.w / 2 - 1; i += 2.4) box(1.4, 1.1, 0.12, 0xbfe0f7, i, 2 + f * 2.5, F + 0.04, g);
       const hex = '#' + b.accent.toString(16).padStart(6, '0');
       box(b.w * 0.8, 1.3, 0.2, b.accent, 0, b.h - 0.6, F + 0.05, g);
       sign(b.name.toUpperCase(), b.id === 'casino' ? '#2a1840' : hex, b.id === 'casino' ? '#ffd54a' : '#fff', b.w * 0.76, 1.2, 0, b.h - 0.6, F + 0.17, g);
@@ -348,11 +344,6 @@ export function open(api) {
       // back and sides: windows, a service door, pipes and roof units so the building is not a blank box
       const W = b.w / 2;
       box(b.w + 0.1, 0.35, b.d + 0.1, 0x8d8679, 0, 0.48, 0, g, false);
-      for (let f = 0; f * 2.5 + 2.6 < b.h; f++) {
-        const y = 2.1 + f * 2.5;
-        for (let i = -W + 1.6; i < W - 1; i += 2.4) { if (f === 0 && Math.abs(i - W * 0.5) < 1.6) continue; box(1.4, 1.1, 0.12, 0xbfe0f7, i, y, -F - 0.04, g, false); box(1.6, 0.12, 0.3, 0xeeeeee, i, y - 0.62, -F - 0.12, g, false); }
-        for (let z = -F + 1.4; z < F - 0.8; z += 2.6) for (const sx of [-1, 1]) box(0.12, 1.1, 1.3, 0xbfe0f7, sx * (W + 0.04), y, z, g, false);
-      }
       box(1.3, 2.3, 0.14, 0x5b6470, W * 0.5, 1.45, -F - 0.06, g, false); box(1.7, 0.12, 0.9, 0x4a4f57, W * 0.5, 2.75, -F - 0.45, g, false);
       cyl(0.09, 0.09, b.h, 0x9aa0a8, -W + 0.3, b.h / 2 + 0.3, -F - 0.12, 8, g);
       for (const x of [-W * 0.45, W * 0.25]) { box(1.4, 0.8, 1, 0xc9cdd2, x, b.h + 1.2, -F * 0.4, g); cyl(0.3, 0.3, 0.06, 0x50555c, x, b.h + 1.62, -F * 0.4, 14, g); }
