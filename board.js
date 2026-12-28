@@ -329,6 +329,8 @@
 
   // ---------- camera ----------
   let cam = { x: 40, y: 40, z: 1 }, camFor = null;
+  // the size of the view is kept with the camera: the whiteboard in the city shows exactly this part
+  function saveCam() { if (camFor && board.clientWidth) { cams[camFor] = { ...cam, w: board.clientWidth, h: board.clientHeight }; lsSet('tgr_board_cams', cams); } }
   function applyCam() {
     world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.z})`;
     world.style.setProperty('--iz', 1 / cam.z);
@@ -336,7 +338,7 @@
     board.style.backgroundPosition = cam.x + 'px ' + cam.y + 'px';
     zoomEl.textContent = Math.round(cam.z * 100) + '%';
     clearTimeout(applyCam.t);
-    applyCam.t = setTimeout(() => { if (camFor) { cams[camFor] = cam; lsSet('tgr_board_cams', cams); } }, 300);
+    applyCam.t = setTimeout(() => { saveCam(); }, 300);
   }
   function zoomAt(sx, sy, f) {
     const z = Math.min(4, Math.max(0.1, cam.z * f)), k = z / cam.z;
@@ -540,7 +542,9 @@
       camFor = CTX; sel.clear(); cropping = null; undoStack.length = 0; redoStack.length = 0;
       if (isPhone && tool !== 'hand') { tool = 'hand'; board.className = 't-hand'; }
       const c = cams[CTX];
-      cam = c ? { ...c } : { x: 40, y: 40, z: 1 };
+      cam = c ? { x: c.x, y: c.y, z: c.z } : { x: 40, y: 40, z: 1 };
+      if (c && c.w && board.clientWidth && (c.w !== board.clientWidth || c.h !== board.clientHeight)) { cam.x += (board.clientWidth - c.w) / 2; cam.y += (board.clientHeight - c.h) / 2; }   // same middle in a window of another size
+      lsSet('tgr_board_last', CTX);
       applyCam(); renderTools();
       if (!c) setTimeout(() => fit(true), 0);
     }
@@ -2018,36 +2022,50 @@
   }
   function boardSnap(ctx) {
     const key = id => ctx + '__' + id, folder = !String(ctx).startsWith('fb_');
-    const snap = { name: '', frames: [], cards: [], shapes: [] };
+    const css = getComputedStyle(document.documentElement), va = n => css.getPropertyValue(n).trim();
+    const snap = { name: '', frames: [], cards: [], shapes: [], view: cams[ctx] ? { ...cams[ctx] } : null, theme: { bg: va('--bg'), el: va('--bg-elevated'), text: va('--text'), dim: va('--text-dim'), border: va('--border'), accent: va('--accent'), danger: va('--danger') } };
+    const cardOf = t => {
+      const subs = allSubtasks.filter(s => s.taskId === t.id), meta = [], tl = [subs.length ? subs.filter(s => s.done).length + '/' + subs.length : '', t.note ? '📝' : ''].filter(Boolean).join(' · ');
+      if (tl) meta.push({ t: '› ' + tl });
+      if (t.deadline) meta.push({ t: fmtDeadline(t.deadline), color: isOverdue(t.deadline, t.done) ? snap.theme.danger : null });
+      const d = (typeof DIFFICULTIES !== 'undefined' ? DIFFICULTIES : []).find(x => x.value === t.difficulty); if (d) meta.push({ t: d.label, color: d.color, dot: 1 });
+      return { id: t.id, text: t.text || '', done: !!t.done, prio: (t.priority || 0) ? prioInfo(t.priority).color : null, meta };
+    };
     if (folder) {
       const f = allFolders.find(x => x.id === ctx); snap.name = f ? f.name : 'ToDo';
       const ids = new Set([ctx]);
       (function kids(pid) { allFolders.forEach(x => { if (norm(x.parentId) === pid && !ids.has(x.id)) { ids.add(x.id); kids(x.id); } }); })(ctx);
       const top = fid => { fid = norm(fid); while (fid && fid !== ctx) { const x = allFolders.find(y => y.id === fid); if (!x) return null; if (norm(x.parentId) === ctx) return x.id; fid = norm(x.parentId); } return null; };
       const kids = allFolders.filter(x => norm(x.parentId) === ctx).sort((a, b) => (a.order || a.createdAt || 0) - (b.order || b.createdAt || 0));
-      const tasks = allTasks.filter(t => ids.has(norm(t.folderId)) && !t.done).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-      kids.forEach((x, i) => { const p = cardPos[key('f_' + x.id)]; if (p) snap.frames.push({ x: p.x, y: p.y, w: p.w || 220, h: p.h || 56, name: x.name, color: FRAME_COLORS[i % FRAME_COLORS.length], n: tasks.filter(t => top(t.folderId) === x.id).length }); });
+      const mine = allTasks.filter(t => ids.has(norm(t.folderId))).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)), dp = cardPos[key('daily')], slots = [];
+      if (dp) {
+        for (const k in cardPos) { const p = cardPos[k]; if (p && p.dl && p.folderId === ctx) slots.push(p); }
+        slots.sort((a, b) => (a.order || 0) - (b.order || 0));
+        const now = new Date(), ti = (now.getDay() + 6) % 7, cols = DAYS.map(() => []);
+        slots.forEach(a => { const t = mine.find(x => x.id === a.dl); if (t) cols[Math.min(6, Math.max(0, a.day || 0))].push(cardOf(t)); });
+        snap.daily = { x: dp.x, y: dp.y, today: ti, dates: DAYS.map((_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ti + i).getDate()), cols, open: cols.flat().filter(k => !k.done).length || '' };
+      }
+      const inDaily = new Set(slots.map(a => a.dl)), tasks = mine.filter(t => !t.done || inDaily.has(t.id));
+      kids.forEach((x, i) => { const p = cardPos[key('f_' + x.id)]; if (p) snap.frames.push({ x: p.x, y: p.y, name: x.name, icon: iconSVG(x.icon || 'folder', 20), color: FRAME_COLORS[i % FRAME_COLORS.length], n: tasks.filter(t => !t.done && top(t.folderId) === x.id).length }); });
       let free = 0;
       tasks.filter(t => !top(t.folderId)).forEach(t => {
         let p = cardPos[key(t.id)];
         if (!p) { p = { x: (free % 4) * 240, y: -140 - Math.floor(free / 4) * 120 }; free++; }
-        snap.cards.push({ id: t.id, x: p.x, y: p.y, text: t.text || '', prio: (t.priority || 0) ? prioInfo(t.priority).color : null });
+        snap.cards.push({ ...cardOf(t), x: p.x, y: p.y });
       });
     } else {
       const b = fboards.find(x => 'fb_' + x.id === ctx); snap.name = b ? b.name : 'Board';
     }
-    snap.shapes = shapes.filter(x => x.folderId === ctx && x.type !== 'image').sort((a, b) => (a.z || 0) - (b.z || 0)).map(x => {
-      const o = { ...x }; if (o.type === 'sticky' && !o.bg) o.bg = STICKY_COLORS[0];
-      if (o.type === 'arrow') { try { const e = arrowEnds(x); Object.assign(o, e); } catch (err) {} }
-      return o;
-    });
+    snap.shapes = shapes.filter(x => x.folderId === ctx).sort((a, b) => (a.z || 0) - (b.z || 0) || (a.createdAt || 0) - (b.createdAt || 0)).map(x => x.type === 'sticky' && !x.bg ? { ...x, bg: STICKY_COLORS[0] } : x);
     return snap;
   }
+  // the board you looked at last, if it still exists: the city's whiteboard shows this one
+  function lastBoard() { const l = lsGet('tgr_board_last', null), list = boardList(); return (list.find(b => b.ctx === l) || list[0] || { ctx: null }).ctx; }
   function openBoard(ctx) {
     if (String(ctx).startsWith('fb_')) goFBoard(ctx.slice(3));
     else { modes[ctx] = 'board'; lsSet('tgr_board_modes', modes); currentPage = 'todo'; currentFolderId = ctx; renderAll(); }
   }
-  window.__tgr = Object.assign(window.__tgr || {}, { goFBoard, boardList, boardSnap, openBoard });
+  window.__tgr = Object.assign(window.__tgr || {}, { goFBoard, boardList, boardSnap, openBoard, lastBoard, saveCam });
   setTool(defaultTool());
   renderAll();
 })();

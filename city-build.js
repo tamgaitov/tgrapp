@@ -1,39 +1,40 @@
-// Land, houses and building materials for the new district on Plot Avenue.
-// PLOTS: land for sale. HOUSES: ready houses (Real estate) put on a plot you own. MATS: pieces you buy at Build It and place on your plot.
+// Land, houses and building materials for City.
+// PLOTS: land for sale, spread over the whole town. HOUSES: ready houses (Real estate) put on a plot you own. MATS: pieces you buy at Build It and place on your plot.
 // Piece coordinates are local to the piece, front faces +z at rotation 0. solid: boxes [x0, z0, x1, z1] you can't walk through.
+import { kitPut } from './city-kits.js';
 
-export const PLOT_W = 16, PLOT_D = 18, PLOT_Z = -61;
-// land differs by district: small cheap plots at the town edge, bigger ones near the centre,
-// Sunset Row in the south with ready houses, and the Mountain up north: a road winds round it to the top,
-// villas with a view on its terraces, two empty elite plots and the top villa.
-export const MOUNT = { x: 0, z: -150, R: 75, H: 32, turns: 3, top: 22.4, W: 4.4 };
-export const HILL = MOUNT; // old name
-const mtT = (band, th) => band / MOUNT.turns + th / (2 * Math.PI * MOUNT.turns);
-function mtLot(band, th, w, d) {
-  const t = mtT(band, th), y = t * MOUNT.top, rc = MOUNT.R * (1 - y / MOUNT.H), r = rc - MOUNT.W / 2 - 0.8 - d / 2;
+// the Mountain up north: a road winds twice round it to the top, villas with a view on its terraces
+export const MOUNT = { x: 0, z: -150, R: 75, H: 32, turns: 2, top: 22.4, W: 4.8 };
+function mtLot(k, th, w, d) {   // a terrace just inside the road: k = which turn, th = angle (0 = south)
+  const t = (k + th / (2 * Math.PI)) / MOUNT.turns, y = t * MOUNT.top, reach = w / 2 * Math.abs(Math.sin(th)) + d / 2 * Math.abs(Math.cos(th));
+  const r = MOUNT.R * (1 - y / MOUNT.H) - MOUNT.W / 2 - 1.6 - reach;
   return { x: Math.round((MOUNT.x + Math.sin(th) * r) * 10) / 10, z: Math.round((MOUNT.z + Math.cos(th) * r) * 10) / 10, y: Math.round(y * 100) / 100, w, d };
 }
-const RAW = [
-  [-81, 14, 16, 700, 'Edge'], [-63, 16, 18, 900, 'Avenue West'], [-45, 16, 18, 1100, 'Avenue West'], [-27, 17, 18, 1400, 'Avenue'], [-10, 14, 18, 1700, 'Avenue'],
-  [10, 14, 18, 1700, 'Avenue'], [27, 17, 18, 1400, 'Avenue'], [45, 16, 18, 1100, 'Avenue East'], [63, 16, 18, 900, 'Avenue East'], [81, 14, 16, 700, 'Edge']
-].map(([x, w, d, price, area], i) => ({ id: 'p' + (i + 1), n: i + 1, x, z: PLOT_Z + (18 - d) / 2, w, d, y: 0, price, area }));
-// [band, angle, land price, ready house or null]
-const MT = [[1, -0.42, 6000, null], [2, 0.6, 7500, null], [1, 0, 9000, 'v_p'], [1, 0.42, 9000, 'v_k'], [2, -0.6, 12000, 'v_q'], [2, 0, 12000, 'v_t']];
-MT.forEach(([b, th, land, ready], i) => RAW.push({ id: 'p' + (11 + i), n: 11 + i, ...mtLot(b, th, 16, 12), price: land + (ready ? 0 : 0), land, ready, area: 'Mountain', elite: true }));
-RAW.push({ id: 'p17', n: 17, x: MOUNT.x, z: MOUNT.z, y: MOUNT.top, w: 18, d: 14, land: 20000, ready: 'v_u', area: 'Mountain top', elite: true });
-// Sunset Row: [x, land, ready house or null]
-const SR = [[-88, 900, 'k_a'], [-69, 900, null], [-31, 1200, 'k_c'], [-12, 1300, 'k_g'], [7, 1300, 'k_e'], [26, 1200, null], [45, 1200, 'k_m'], [64, 1000, 'k_l'], [83, 900, 'k_b']];
-SR.forEach(([x, land, ready], i) => RAW.push({ id: 'p' + (18 + i), n: 18 + i, x, z: 50, y: 0, w: 16, d: 14, land, ready, area: 'Sunset Row' }));
-export const PLOTS = RAW;
+const H = Math.PI / 2;
+// town: [id, x, z, width, depth, land price, area, ready house]
+const TOWN = [
+  ['p1', -84, -61, 14, 16, 800, 'Plot Avenue west', 'k_b'], ['p2', -44, -61, 17, 18, 1200, 'Plot Avenue'], ['p3', 13, -61, 14, 18, 1700, 'Plot Avenue, centre'],
+  ['p4', 53, -61, 16, 18, 1200, 'Plot Avenue east', 'k_e'], ['p5', 88, -60, 13, 16, 700, 'Town edge'],
+  ['p6', -78, -15, 16, 16, 1300, 'Main street west'], ['p7', 56, -15.5, 16, 17, 1800, 'Main street east', 'k_m'],
+  ['p18', -74, 33.5, 16, 15, 1000, 'Quiet yard behind the casino'], ['p19', -23, 36, 24, 15, 2600, 'Big garden plot by the park'],
+  ['p20', 0, 50, 16, 14, 1300, 'Sunset Row', 'k_g'], ['p21', 33, 50, 15, 14, 1200, 'Sunset Row'], ['p22', 80, 50, 16, 14, 900, 'Sunset Row east', 'k_a']
+];
+const HILLS = [['p11', 0, 3 * H, 20, 14, 6000], ['p16', 0, H, 20, 14, 6500], ['p13', 1, -0.36, 22, 14, 9000, 'v_p'], ['p14', 1, 0.36, 22, 14, 9000, 'v_k'], ['p15', 1, H, 22, 14, 12000, 'v_t']];
+export const PLOTS = [
+  ...TOWN.map(([id, x, z, w, d, land, area, ready]) => ({ id, x, z, y: 0, w, d, land, area, ready: ready || null })),
+  ...HILLS.map(([id, k, th, w, d, land, ready]) => ({ id, ...mtLot(k, th, w, d), land, area: 'Mountain', elite: true, ready: ready || null })),
+  { id: 'p17', x: MOUNT.x, z: MOUNT.z - 2, y: MOUNT.top, w: 26, d: 16, land: 20000, area: 'Mountain top', elite: true, ready: 'v_u' }
+].map((p, i) => ({ ...p, n: i + 1 }));
 
-// height of the mountain at a point (the road and the terraces are flat across); road: true when on the road
+// height of the mountain at a point (the road and the terraces are flat across); MOUNT_ROAD.on: true when on the road
 export const MOUNT_ROAD = { on: false };
+const TERR = PLOTS.filter(p => p.y > 0);
 export function mountH(x, z) {
   const { x: cx, z: cz, R, H, turns, top, W } = MOUNT, dx = x - cx, dz = z - cz, r = Math.hypot(dx, dz);
   MOUNT_ROAD.on = false;
   if (r > R + 4) return 0;
   let h = Math.min(top, Math.max(0, H * (1 - r / R)));
-  for (const pl of PLOTS) if (pl.y > 0) {
+  for (const pl of TERR) {
     const e = Math.max(Math.abs(x - pl.x) - pl.w / 2, Math.abs(z - pl.z) - pl.d / 2);
     if (e <= 0) h = pl.y; else if (e < 3) h = pl.y + (h - pl.y) * e / 3;
   }
@@ -44,62 +45,64 @@ export function mountH(x, z) {
   if (bd < W / 2 + 2.5) return by + (h - by) * (bd - W / 2) / 2.5;
   return h;
 }
-import { kitPut } from './city-kits.js';
-const WOOD = 0xb07a4a, DARK = 0x4e342e;
 
 // ---------- ready houses ----------
-export function houseBuild(o) {
-  const f = (g, h) => {
-    const { w, d, wall, roof, trim = 0xffffff, flat, floors = 1 } = o, H = 3.2 * floors;
-    h.box(w + 0.6, 0.3, d + 0.6, 0xcfc8bb, 0, 0.15, 0, g);
-    h.box(w, H, d, wall, 0, H / 2 + 0.3, 0, g);
-    if (floors > 1) h.box(w + 0.1, 0.18, d + 0.1, trim, 0, 3.5, 0, g);
-    if (flat) { h.box(w + 0.6, 0.35, d + 0.6, roof, 0, H + 0.48, 0, g); h.box(w * 0.4, 0.9, d * 0.4, wall, -w * 0.2, H + 1.1, -d * 0.15, g); }
-    else {
-      const r = h.cone(w * 0.78, 3.2, roof, 0, H + 0.3 + 1.6, 0, g, 4); r.rotation.y = Math.PI / 4; r.scale.set(1, 1, d / w * 1.05);
-    }
-    // door and windows on the front (+z)
-    h.box(1.4, 2.4, 0.15, o.door || DARK, o.dx || 0, 1.5, d / 2 + 0.05, g);
-    h.box(1.8, 0.2, 1.4, trim, o.dx || 0, 2.95, d / 2 + 0.7, g);
-    for (let f = 0; f < floors; f++) for (const x of o.win || [-w / 4 - 0.6, w / 4 + 0.6]) {
-      if (f === 0 && Math.abs(x - (o.dx || 0)) < 1.3) continue;
-      h.box(o.big ? 2.6 : 1.5, o.big ? 1.9 : 1.3, 0.12, 0x9fd3ff, x, 2.1 + f * 3.2, d / 2 + 0.04, g);
-      if (!o.big) h.box(1.7, 0.12, 0.25, trim, x, 1.4 + f * 3.2, d / 2 + 0.1, g);
-    }
-    for (const z of [-d / 4, d / 4]) for (let f = 0; f < floors; f++) h.box(0.12, 1.3, 1.5, 0x9fd3ff, w / 2 + 0.04, 2.1 + f * 3.2, z, g);
-    if (o.chimney) h.box(0.9, 2.2, 0.9, 0x8c8c8c, w / 4, H + 2.2, -d / 6, g);
-    if (o.porch) { h.box(w * 0.6, 0.2, 2, WOOD, 0, 0.4, d / 2 + 1, g); for (const x of [-w * 0.28, w * 0.28]) h.box(0.2, 2.6, 0.2, trim, x, 1.6, d / 2 + 1.9, g); h.box(w * 0.62, 0.2, 2.2, o.roof, 0, 2.95, d / 2 + 1, g); }
-    if (o.pool) { h.box(4.4, 0.3, 2.6, 0xe8e8e8, w / 2 + 3, 0.15, d / 2 - 1.4, g); h.glow(4, 0.08, 2.2, 0x47b5e6, w / 2 + 3, 0.32, d / 2 - 1.4, 0, g); }
-    if (o.garage) { h.box(4, 2.8, d * 0.8, wall, -w / 2 - 2, 1.7, d * 0.1, g); h.box(3.2, 2.2, 0.12, 0xe3e3e3, -w / 2 - 2, 1.4, d / 2 + 0.06, g); h.box(4.4, 0.3, d * 0.8 + 0.4, roof, -w / 2 - 2, 3.25, d * 0.1, g); }
-  };
-  f.o = o; return f;
-}
-export const HOUSES = [
-  { id: 'cabin', name: 'Log cabin', price: 1500, w: 7, d: 6, build: houseBuild({ w: 7, d: 6, wall: 0x9a6a3e, roof: 0x5a3b22, trim: 0xd9c19a, chimney: true }) },
-  { id: 'cottage', name: 'Cottage', price: 2500, w: 9, d: 7, build: houseBuild({ w: 9, d: 7, wall: 0xf3e3c3, roof: 0x3f6f9e, porch: true, chimney: true }) },
-  { id: 'modern', name: 'Modern house', price: 4000, w: 10, d: 8, dx: 3.2, build: houseBuild({ w: 10, d: 8, wall: 0xf2f2f0, roof: 0x30343b, flat: true, big: true, door: 0x30343b, dx: 3.2, win: [-2.4] }) },
-  { id: 'family', name: 'Family house', price: 5500, w: 10, d: 8, dx: 0.5, build: houseBuild({ w: 10, d: 8, wall: 0xe8c9a8, roof: 0xa1442f, floors: 2, garage: true, dx: 0.5 }) },
-  { id: 'villa', name: 'Villa with a pool', price: 8000, w: 10, d: 8, dx: -3, build: houseBuild({ w: 10, d: 8, wall: 0xfaf6ee, roof: 0xc96a3f, floors: 2, big: true, pool: true, dx: -3, win: [1, 3.6] }) }
-];
-// houses from the Kenney suburban kit; villas add a pool and palms
-const kitHouse = (id, name, price, kit, w, d, villa) => HOUSES.push({ id, name, price, w, d, kit, build(g, h) {
-  h.box(w + 0.6, 0.3, d + 0.6, 0xcfc8bb, 0, 0.15, 0, g);
-  kitPut(g, 'suburban', kit, 0, 0.3, 0, 0, { fit: [w, d] });
-  if (villa) {
-    h.box(5, 0.3, 3, 0xe8e8e8, w / 2 + 2.8, 0.15, d / 2 - 1.2, g); h.glow(4.5, 0.08, 2.5, 0x47b5e6, w / 2 + 2.8, 0.32, d / 2 - 1.2, 0, g);
-    for (const x of [-w / 2 - 1.5, w / 2 + 4.8]) kitPut(g, 'nature', 'tree_palmTall', x, 0, -d / 2 + 1, x, { h: 6 });
-  }
+// need: the narrowest plot it fits on. solids and seats are in the house's own coordinates; without solids the footprint is solid.
+export const HOUSES = [];
+// the kit houses: [depth for 10 m of width, door x on that width]
+export const KIT_DOOR = { a: [7.9, 0], b: [6.2, -3], c: [8, 0], d: [5.9, 0.9], e: [7.9, 0], f: [9.8, 0.3], g: [8.1, -3.3], h: [7, 0], i: [8, 0], j: [6.7, -0.2], k: [11, 2.2], l: [9.9, 1.4], m: [10, 0.4], n: [7.7, -0.9], o: [8.1, 3], q: [7.1, 3], t: [10.7, 0], u: [7.6, 0.4] };
+export const doorOf = (kit, w, d) => { const [dd, x] = KIT_DOOR[kit.slice(-1)] || [8, 0]; return Math.round(x * Math.min(w / 10, d / dd) * 100) / 100; };
+const kitHouse = (id, name, price, kit, w, d, look) => HOUSES.push({ id, name, price, w, d, kit, dx: doorOf(kit, w, d), need: w + 3, build(g, h) {
+  const dx = doorOf(kit, w, d);
+  h.box(w + 0.5, 0.3, d + 0.5, 0xcfc8bb, 0, 0.15, 0, g);
+  kitPut(g, 'suburban', kit, 0, 0.3, 0, 0, { fit: [w, d], look });
+  for (const [x, m] of [[-w * 0.36, 'plant-bush-large'], [w * 0.36, 'plant-bush-detailed']]) if (Math.abs(x - dx) > 1.6) kitPut(g, 'nature', m, x, 0.1, d / 2 + 0.75, x, { w: 1.3 });
+  h.box(1.5, 0.05, 1.6, 0xc9bda6, dx, 0.16, d / 2 + 0.9, g, false);
 } });
-[['k_a', 'Suburban house A', 3000, 'building-type-a'], ['k_b', 'Suburban house B', 3200, 'building-type-b'], ['k_c', 'Suburban house C', 3600, 'building-type-c'],
- ['k_e', 'Suburban house E', 4200, 'building-type-e'], ['k_g', 'Suburban house G', 4800, 'building-type-g'], ['k_l', 'Suburban house L', 5400, 'building-type-l'],
- ['k_m', 'Suburban house M', 6000, 'building-type-m']].forEach(([id, n, p, k]) => kitHouse(id, n, p, k, 9, 8));
-[['v_k', 'Hill villa', 16000, 'building-type-k'], ['v_p', 'Panorama villa', 18000, 'building-type-p'], ['v_q', 'Sky villa', 22000, 'building-type-q'],
- ['v_t', 'Summit villa', 26000, 'building-type-t'], ['v_u', 'Top of the mountain', 40000, 'building-type-u']].forEach(([id, n, p, k]) => kitHouse(id, n, p, k, 10, 8, true));
+kitHouse('cabin', 'Small cabin', 1500, 'building-type-i', 7, 6, 2);
+kitHouse('cottage', 'Cottage', 2500, 'building-type-h', 8, 7, 5);
+kitHouse('modern', 'Modern house', 4000, 'building-type-g', 9, 8, 7);
+kitHouse('family', 'Family house', 5500, 'building-type-n', 10, 8, 1);
+[['k_a', 'Suburban house A', 3000, 'building-type-a', 0], ['k_b', 'Suburban house B', 3200, 'building-type-b', 3], ['k_c', 'Suburban house C', 3600, 'building-type-c', 5],
+ ['k_e', 'Suburban house E', 4200, 'building-type-e', 4], ['k_g', 'Suburban house G', 4800, 'building-type-g', 6], ['k_l', 'Suburban house L', 5400, 'building-type-l', 2],
+ ['k_m', 'Suburban house M', 6000, 'building-type-m', 1]].forEach(([id, n, p, k, look]) => kitHouse(id, n, p, k, 9, 8, look));
+
+// villas: the house on the left, on the right a sun deck with a pool, loungers, a parasol, hedges and palms
+const VX = -5.2, PX = 5.4, PZ = 0;   // centre of the house and of the pool
+const villa = (id, name, price, kit, look) => HOUSES.push({ id, name, price, w: 10, d: 8, dx: VX + doorOf(kit, 10, 8), kit, need: 20,
+  solids: [[VX - 5, -4, VX + 5, 4], [PX - 3.1, PZ - 1.8, PX + 3.1, PZ + 1.8], [0.4, -4.6, 10, -3.9]],
+  loungers: [[PX - 1.9, 4.1, 0.78], [PX + 0.5, 4.1, 0.78]], build(g, h) {
+  h.box(10.5, 0.3, 8.5, 0xd6d0c4, VX, 0.15, 0, g);
+  kitPut(g, 'suburban', kit, VX, 0.3, 0, 0, { fit: [10, 8], look });
+  h.box(1.5, 0.05, 1.6, 0xc9bda6, VX + doorOf(kit, 10, 8), 0.16, 4.9, g, false);
+  // deck
+  h.box(9.6, 0.24, 10, 0xb98c5e, PX - 0.1, 0.12, 1.1, g, false);
+  for (let z = -3.4; z < 6; z += 0.8) h.box(9.6, 0.012, 0.05, 0x8f6843, PX - 0.1, 0.246, z, g, false);
+  // pool: stone rim, water, steps and a ladder
+  for (const [w, d, x, z] of [[6.8, 0.5, 0, -1.95], [6.8, 0.5, 0, 1.95], [0.5, 3.5, -3.15, 0], [0.5, 3.5, 3.15, 0]]) h.box(w, 0.42, d, 0xefeae0, PX + x, 0.23, PZ + z, g, false);
+  h.glow(5.9, 0.1, 3.5, 0x3fb4dc, PX, 0.3, PZ, 0, g); h.box(1, 0.06, 3.4, 0x8fdcf0, PX - 2.4, 0.33, PZ, g, false);
+  for (const z of [-0.35, 0.35]) { h.cyl(0.04, 0.04, 0.75, 0xd6dce0, PX + 2.95, 0.7, PZ + z, 6, g); h.box(0.5, 0.06, 0.06, 0xd6dce0, PX + 3.1, 1.06, PZ + z, g); }
+  // loungers with towels, a table and a parasol
+  for (const [x, z] of [[PX - 1.9, 4.1], [PX + 0.5, 4.1]]) {
+    h.box(0.85, 0.12, 1.9, 0xf4efe6, x, 0.6, z + 0.1, g); const b = h.box(0.85, 0.12, 0.85, 0xf4efe6, x, 0.82, z - 1.05, g); b.rotation.x = 0.55;
+    h.box(0.86, 0.02, 0.6, 0x4f86a8, x, 0.67, z + 0.55, g, false); for (const sx of [-0.35, 0.35]) for (const sz of [-0.7, 0.9]) h.box(0.08, 0.36, 0.08, 0x9b7a55, x + sx, 0.42, z + sz, g);
+  }
+  h.cyl(0.3, 0.3, 0.06, 0x9b7a55, PX - 0.7, 0.68, 3.9, 12, g); h.cyl(0.04, 0.05, 0.45, 0x9b7a55, PX - 0.7, 0.45, 3.9, 6, g);
+  h.cyl(0.05, 0.05, 2.9, 0xe9e4d8, PX + 2.4, 1.6, 4, 6, g); h.cone(1.7, 0.65, 0xd98a5b, PX + 2.4, 3.1, 4, g, 8); h.cyl(0.3, 0.35, 0.14, 0x8f8a80, PX + 2.4, 0.3, 4, 10, g);
+  // green: hedge at the back, palms, bushes, garden lights
+  for (let x = 1.2; x < 10; x += 1.75) kitPut(g, 'town', 'tt-hedge', x, 0.1, -4.25, 0, { w: 1.8 });
+  kitPut(g, 'nature', 'tree-palm-detailed-tall', 1, 0.2, -2.9, 0.4, { h: 6.2 }); kitPut(g, 'nature', 'tree-palm-tall', 9.6, 0.2, -2.9, 1.7, { h: 5.4 }); kitPut(g, 'nature', 'tree-palm-bend', 9.6, 0.2, 5.3, 3.2, { h: 4.8 });
+  for (const x of [VX - 3.8, VX + 3.8]) kitPut(g, 'nature', 'plant-bush-large', x, 0.1, 4.9, x, { w: 1.5 });
+  for (const [x, z] of [[0.9, 5.8], [9.7, 1.9], [0.9, -1.4]]) { h.cyl(0.05, 0.06, 0.8, 0x2e3138, x, 0.6, z, 6, g); h.glow(0.2, 0.2, 0.2, 0xfff0b0, x, 1.05, z, 0, g); }
+} });
+villa('villa', 'Villa with a pool', 9000, 'building-type-d', 5);
+villa('v_k', 'Hill villa', 16000, 'building-type-k', 1); villa('v_p', 'Panorama villa', 18000, 'building-type-f', 0); villa('v_q', 'Sky villa', 22000, 'building-type-q', 3);
+villa('v_t', 'Summit villa', 26000, 'building-type-t', 6); villa('v_u', 'Top of the mountain', 40000, 'building-type-u', 7);
 export const HOUSE = Object.fromEntries(HOUSES.map(x => [x.id, x]));
-// the house stands at the back of the plot, its door faces the avenue
-export const HOUSE_Z = -2.5;
+// the house stands at the back of the plot, its door faces +z
+export const HOUSE_Z = -2.4;
 // land with a ready house costs the land plus the house
-PLOTS.forEach(p => { if (p.land != null) p.price = p.land + (p.ready ? HOUSE[p.ready].price : 0); });
+PLOTS.forEach(p => { p.price = p.land + (p.ready ? HOUSE[p.ready].price : 0); });
 
 // ---------- building materials ----------
 const M = [];
@@ -148,12 +151,12 @@ M.push({ id: 'roof_blue', name: 'Blue roof tile', price: 30, tab: 'floors', roof
 M.push({ id: 'stairs', name: 'Porch steps', price: 20, tab: 'floors', w: 2, d: 1, build(g, h) { h.box(2, 0.15, 1, 0xcfc8bb, 0, 0.075, 0, g); h.box(2, 0.15, 0.5, 0xcfc8bb, 0, 0.22, -0.25, g); } });
 // garden
 M.push({ id: 'g_tree', name: 'Tree', price: 15, tab: 'garden', w: 1, d: 1, solid: [[-0.35, -0.35, 0.35, 0.35]], build(g, h) {
-  h.cyl(0.22, 0.3, 1.5, 0x7a5232, 0, 0.75, 0, 6, g); h.ico(1.3, 0x4fa04a, 0, 2.5, 0, g);
+  kitPut(g, 'nature', 'tree-oak', 0, 0, 0, 0.6, { h: 4.2 });
 } });
 M.push({ id: 'g_pine', name: 'Pine', price: 15, tab: 'garden', w: 1, d: 1, solid: [[-0.35, -0.35, 0.35, 0.35]], build(g, h) {
-  h.cyl(0.2, 0.28, 1.2, 0x7a5232, 0, 0.6, 0, 6, g); h.cone(1.2, 3, 0x3d8b4a, 0, 2.6, 0, g);
+  kitPut(g, 'nature', 'tree-pine-round-a', 0, 0, 0, 0, { h: 4.4 });
 } });
-M.push({ id: 'g_bush', name: 'Bush', price: 8, tab: 'garden', w: 1, d: 1, solid: [[-0.45, -0.45, 0.45, 0.45]], build(g, h) { h.ico(0.6, 0x4a9a45, 0, 0.45, 0, g); h.ico(0.4, 0x5cb050, 0.3, 0.4, 0.2, g); } });
+M.push({ id: 'g_bush', name: 'Bush', price: 8, tab: 'garden', w: 1, d: 1, solid: [[-0.45, -0.45, 0.45, 0.45]], build(g, h) { kitPut(g, 'nature', 'plant-bush-large', 0, 0, 0, 0, { w: 1.2 }); } });
 M.push({ id: 'g_flowers', name: 'Flower bed', price: 10, tab: 'garden', w: 2, d: 1, build(g, h) {
   h.box(2, 0.25, 1, 0x6d4c41, 0, 0.125, 0, g);
   [0xe57373, 0xffd54f, 0xba68c8, 0x64b5f6, 0xffffff].forEach((c, i) => h.box(0.22, 0.22, 0.22, c, -0.8 + i * 0.4, 0.36, (i % 2) * 0.3 - 0.15, g));
@@ -166,7 +169,7 @@ M.push({ id: 'g_bench', name: 'Bench', price: 25, tab: 'garden', w: 2, d: 0.8, s
   h.box(0.12, 0.5, 0.5, 0x444444, -0.8, 0.25, 0, g); h.box(0.12, 0.5, 0.5, 0x444444, 0.8, 0.25, 0, g);
 } });
 M.push({ id: 'g_pool', name: 'Swimming pool', price: 300, tab: 'garden', w: 4, d: 2.6, build(g, h) {
-  h.box(4, 0.3, 2.6, 0xe8e8e8, 0, 0.15, 0, g); h.glow(3.6, 0.08, 2.2, 0x47b5e6, 0, 0.32, 0, 0, g);
+  h.box(4, 0.3, 2.6, 0xefeae0, 0, 0.15, 0, g); h.glow(3.6, 0.08, 2.2, 0x3fb4dc, 0, 0.32, 0, 0, g);
 } });
 M.push({ id: 'g_mailbox', name: 'Mailbox', price: 12, tab: 'garden', w: 0.4, d: 0.4, solid: [[-0.15, -0.15, 0.15, 0.15]], build(g, h) {
   h.box(0.1, 1, 0.1, 0x5a3b22, 0, 0.5, 0, g); h.box(0.35, 0.3, 0.5, 0x2f6fd6, 0, 1.1, 0, g); h.box(0.04, 0.2, 0.1, 0xd63a3a, 0.2, 1.25, 0.1, g);
@@ -182,6 +185,20 @@ M.push({ id: 'garage', name: 'Garage', price: 1800, tab: 'garden', w: 5, d: 7, g
   h.box(5, 3, 0.3, 0xd9d4cc, 0, 1.5, -3.35, g); h.box(0.3, 3, 7, 0xd9d4cc, -2.35, 1.5, 0, g); h.box(0.3, 3, 7, 0xd9d4cc, 2.35, 1.5, 0, g);
   h.box(5.4, 0.25, 7.4, 0x5b6068, 0, 3.12, 0, g); h.box(4.4, 0.5, 0.12, 0xe3e3e3, 0, 2.75, 3.5, g);
   for (let k = 0; k < 3; k++) h.box(4.4, 0.04, 0.13, 0xbfbfbf, 0, 2.55 + k * 0.12, 3.52, g);
+} });
+const kitMat = (id, name, price, w, d, kit, model, size, solid, more) => M.push({ id, name, price, tab: 'garden', w, d, solid: solid ? [[-w / 2, -d / 2, w / 2, d / 2]] : undefined, build(g) { kitPut(g, kit, model, 0, 0, 0, 0, size); }, ...more });
+kitMat('g_palm', 'Palm tree', 40, 1, 1, 'nature', 'tree-palm-detailed-tall', { h: 5.6 }, true);
+kitMat('g_autumn', 'Autumn tree', 20, 1, 1, 'nature', 'tree-oak-fall', { h: 4.2 }, true);
+kitMat('g_hedge', 'Hedge', 14, 2, 0.8, 'town', 'tt-hedge', { w: 2 }, true);
+kitMat('g_picnic', 'Picnic table', 70, 2, 2, 'town', 'tt-picnic-table', { w: 2 }, true);
+kitMat('g_swing', 'Swing', 160, 3.2, 2.4, 'town', 'tt-swing', { w: 3.2 }, true);
+kitMat('g_slide', 'Slide', 180, 2, 4, 'town', 'tt-slide', { w: 4 }, true);
+kitMat('g_sandbox', 'Sandbox', 60, 2.6, 2.6, 'town', 'tt-sandbox', { w: 2.6 });
+kitMat('g_rock', 'Rock', 10, 1.6, 1.4, 'nature', 'stone-large-d', { w: 1.6 }, true);
+kitMat('g_statue', 'Column', 45, 0.8, 0.8, 'nature', 'statue-column', { h: 2.4 }, true);
+M.push({ id: 'g_lounger', name: 'Sun lounger', price: 45, tab: 'garden', w: 1, d: 2.2, solid: [[-0.45, -1.1, 0.45, 1]], build(g, h) {
+  h.box(0.85, 0.12, 1.5, 0xf4efe6, 0, 0.42, 0.25, g); const b = h.box(0.85, 0.12, 0.85, 0xf4efe6, 0, 0.62, -0.8, g); b.rotation.x = 0.5;
+  h.box(0.86, 0.02, 0.5, 0x4f86a8, 0, 0.49, 0.6, g, false); for (const x of [-0.35, 0.35]) for (const z of [-0.45, 0.9]) h.box(0.08, 0.38, 0.08, 0x9b7a55, x, 0.19, z, g);
 } });
 export const MATS = M;
 export const MAT = Object.fromEntries(M.map(x => [x.id, x]));

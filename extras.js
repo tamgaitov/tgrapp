@@ -2182,7 +2182,7 @@
       full: set.items.reduce((a, id) => a + R.item(id).price, 0) };
   }
   // your City character as a picture (rendered once with three.js, cached until the outfit or look changes)
-  const AV_KEY = 'tgr_avatar_v2'; let avBusy = null;
+  const AV_KEY = 'tgr_avatar_v3'; let avBusy = null;
   function heroAv(kind, hgt) {
     const c = rpg.city || {}, sig = JSON.stringify([c.outfit || null, c.look || null]);
     let cache = null; try { cache = JSON.parse(localStorage.getItem(AV_KEY) || 'null'); } catch (e) {}
@@ -2344,8 +2344,9 @@
     },
     // boards for the in-game whiteboard, and the real app opened from an in-game phone, computer or board
     boards: () => (window.__tgr && window.__tgr.boardList ? window.__tgr.boardList() : []),
-    // the folder the in-game whiteboard shows by default: the one you are in, else the one with the most open tasks
+    // the board the in-game whiteboard shows by default: the one you looked at last, else the folder you are in, else the one with the most open tasks
     mainFolder: () => {
+      const last = window.__tgr && window.__tgr.lastBoard && window.__tgr.lastBoard(); if (last) return last;
       if (currentPage === 'todo' && currentFolderId && allFolders.some(f => f.id === currentFolderId)) return currentFolderId;
       const open = id => allTasks.filter(t => !t.done && t.folderId === id).length;
       const f = allFolders.slice().sort((a, b) => open(b.id) - open(a.id))[0];
@@ -2364,7 +2365,7 @@
         else if (!(currentPage === 'todo' && currentFolderId) && typeof navigateTo === 'function') {
           // the ToDo root is empty until a folder is picked: open the folder with the most open tasks
           const f = window.TgrCity.mainFolder();
-          if (f) navigateTo(f); else navigateToPage('todo');
+          if (f && window.__tgr && window.__tgr.openBoard && window.TgrCity.boards().some(b => b.ctx === f)) window.__tgr.openBoard(f); else if (f) navigateTo(f); else navigateToPage('todo');
         } else if (currentPage !== 'todo' && typeof navigateToPage === 'function') navigateToPage('todo');
       } catch (e) { console.error(e); }
       const moved = ['sidebar', 'main'].map(id => document.getElementById(id)).filter(Boolean);
@@ -2378,6 +2379,7 @@
       const onKey = e => { if (e.key === 'Escape' && !document.querySelector('#sync-modal[style*="flex"]')) done(); };
       const done = () => {
         removeEventListener('keydown', onKey);
+        if (mode === 'board' && window.__tgr && window.__tgr.saveCam) window.__tgr.saveCam();   // the whiteboard shows what you just looked at
         moved.forEach((n, i) => marks[i].replaceWith(n));
         fr.remove(); shade.remove(); b.remove(); document.body.classList.remove('city-app');
         if (mode !== 'pc' && typeof setCollapsed === 'function') { window.autoCollapseOnMobile = autoWas; setCollapsed(wasCollapsed); }
@@ -2385,8 +2387,6 @@
       };
       b.onclick = done; shade.onclick = done; addEventListener('keydown', onKey);
       dispatchEvent(new Event('resize'));
-      // a board opens zoomed to fit everything, like the whiteboard looks in the game
-      if (mode === 'board') setTimeout(() => { const z = fr.querySelector('.bd-zoom'); if (z && z.offsetParent) z.click(); }, 250);
     }
   };
   let cityLoading = false;

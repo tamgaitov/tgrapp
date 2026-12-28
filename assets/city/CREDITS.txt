@@ -1,0 +1,5 @@
+3D models of the City game. All of them are CC0 (public domain), recompressed into kits/*.glb.
+
+Kenney (kenney.nl): City Kit Suburban, Commercial, Roads and Industrial, Car Kit, Nature Kit, Furniture Kit, Building Kit, Cube Pets
+KayKit by Kay Lousberg (kaylousberg.com): furniture and city pieces in home.glb and town.glb
+Tiny Treats by Isa Lousberg (tinytreats.itch.io): kitchen, bathroom, bedroom and garden pieces in home.glb and town.glb
