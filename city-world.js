@@ -19,7 +19,7 @@ export const BUILDINGS = [
 ];
 export const XMAX = 96;
 // where your cars stand by default: across the street from your house, then the car park
-export const GARAGE = [...[-38.5, -33, -27.5, -22, -16.5].map(x => ({ x, z: 8.6 })), ...[13, 18, 23, 28, 33].map(x => ({ x, z: 12.6 }))];
+export const GARAGE = [...[-38.85, -34.15, -29.45, -24.75, -20.05].map(x => ({ x, z: 8.9 })), ...[13, 18, 23, 28, 33].map(x => ({ x, z: 12.6 }))];
 
 export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids, circles, floors, flat, doors }) {
   const stat = new THREE.Group(); scene.add(stat);
@@ -182,20 +182,23 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     for (let k = 0; k < 3; k++) { box(2.6, 0.09, 0.2, 0x9b6b43, 0, 0.6, -0.22 + k * 0.23, g); if (k < 2) box(2.6, 0.2, 0.08, 0x9b6b43, 0, 0.92 + k * 0.26, -0.36, g); }
     for (const s of [-1.05, 1.05]) { box(0.1, 0.58, 0.6, 0x3c4046, s, 0.29, 0, g); box(0.1, 0.8, 0.08, 0x3c4046, s, 0.9, -0.42, g); box(0.1, 0.06, 0.55, 0x3c4046, s, 0.86, 0, g); } circles.push([x, z, 1.1]); };
   const bin = (x, z, y = 0.24) => { kit('town', 'tt-outdoor-bin', x, y, z, 0, { h: 1 }); circles.push([x, z, 0.4]); };
-  box(36, 0.2, 18, LAWN, -14, 0.1, 18, stat, false); flat(36, 18, -14, 18, 0.2);
-  box(36, 0.03, 2, 0xd8cdb4, -14, 0.205, 18, stat, false); box(2, 0.03, 18, 0xd8cdb4, -14, 0.206, 18, stat, false); cyl(5, 5, 0.03, 0xd8cdb4, -14, 0.207, 18, 24);
+  // the lawn starts behind your parking (z 12.4) and reaches the pavement next to it
+  for (const [x0, z0, x1, z1] of [[-32, 12.4, 4, 27], [-17.65, 6, 4, 12.4]]) { box(x1 - x0, 0.2, z1 - z0, LAWN, (x0 + x1) / 2, 0.1, (z0 + z1) / 2, stat, false); flat(x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2, 0.2); }
+  box(36, 0.03, 2, 0xd8cdb4, -14, 0.205, 18, stat, false); box(2, 0.03, 21, 0xd8cdb4, -14, 0.206, 16.5, stat, false); cyl(5, 5, 0.03, 0xd8cdb4, -14, 0.207, 18, 24);
   // fountain
   cyl(3.2, 3.4, 0.8, 0xc4baa8, -14, 0.4, 18, 20); cyl(2.8, 2.8, 0.05, 0x55b6dc, -14, 0.8, 18, 20); cyl(3.3, 3.3, 0.12, 0xd9d0bf, -14, 0.78, 18, 20); cyl(2.75, 2.75, 0.14, 0x55b6dc, -14, 0.79, 18, 20); cyl(0.4, 0.6, 1.5, 0xc4baa8, -14, 1.2, 18, 10); cyl(1.3, 0.5, 0.35, 0xd9d0bf, -14, 2, 18, 14); cyl(1.15, 1.15, 0.05, 0x8fd6ea, -14, 2.17, 18, 14); cyl(0.12, 0.2, 0.7, 0xc4baa8, -14, 2.5, 18, 8);
   circles.push([-14, 18, 3.6]);
-  bench(-24, 14.6, 0, 0.2); bench(-5, 14.6, 0, 0.2); bench(-24, 21.6, Math.PI, 0.2); bench(-5, 21.6, Math.PI, 0.2); bin(-20.8, 14.6, 0.2); bin(-8, 21.6, 0.2);
-  for (const [x, z] of [[-20, 23.5], [-8, 12.6], [-9.2, 23.4], [-19, 12.6]]) { cyl(1.3, 1.4, 0.4, 0x8a6a4c, x, 0.36, z, 10); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; kit('nature', ['flower-red-a', 'flower-yellow-a', 'flower-purple-a'][k % 3], x + Math.cos(a) * 0.8, 0.5, z + Math.sin(a) * 0.8, a, { h: 0.65 }); } circles.push([x, z, 1.4]); }
+  bench(-24, 14.6, 0, 0.2); bench(-5, 14.6, 0, 0.2); bench(-24, 21.6, Math.PI, 0.2); bench(-5, 21.6, Math.PI, 0.2); bin(-21.4, 14.6, 0.2); bin(-8, 21.6, 0.2);
+  for (const [x, z] of [[-20, 23.5], [-8, 12.6], [-9.2, 23.4], [-19.2, 14.3]]) { cyl(1.3, 1.4, 0.4, 0x8a6a4c, x, 0.36, z, 10); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; kit('nature', ['flower-red-a', 'flower-yellow-a', 'flower-purple-a'][k % 3], x + Math.cos(a) * 0.8, 0.5, z + Math.sin(a) * 0.8, a, { h: 0.65 }); } circles.push([x, z, 1.4]); }
   kit('town', 'tt-picnic-table', 0.6, 0.2, 24.4, 0, { w: 2.2 }); circles.push([0.6, 24.4, 1.2]);
   // your parking across the street and the car park
-  box(27.5, 0.12, 5, 0x66686d, -27.5, 0.07, 8.6, stat, false); flat(27.5, 5, -27.5, 8.6, 0.13); for (let i = 0; i <= 5; i++) box(0.14, 0.02, 4.6, LINE, -41.2 + i * 5.48, 0.14, 8.6, stat, false);
+  box(23.7, 0.12, 6.1, 0x66686d, -29.45, 0.07, 9.05, stat, false); flat(23.7, 6.1, -29.45, 9.05, 0.13); for (let i = 0; i <= 5; i++) box(0.14, 0.02, 5.4, LINE, -41.2 + i * 4.7, 0.14, 8.8, stat, false);
+  box(23.7, 0.26, 0.3, KERB, -29.45, 0.13, 12.25, stat, false); for (let i = 0; i < 5; i++) box(1.9, 0.14, 0.24, 0xd9d4c8, -38.85 + i * 4.7, 0.2, 11.6, stat, false);
+  for (let i = 0; i < 13; i++) kit('town', 'tt-hedge', -40.3 + i * 1.81, 0.1, 12.8, 0, { w: 1.85 });
   box(28, 0.12, 17, 0x66686d, 23, 0.07, 18, stat, false); flat(28, 17, 23, 18, 0.13); for (let i = 0; i <= 5; i++) { box(0.14, 0.02, 5, LINE, 10.5 + i * 5, 0.14, 12.6, stat, false); box(0.14, 0.02, 5, LINE, 10.5 + i * 5, 0.14, 23.6, stat, false); }
   for (const [n, x] of [['sedan', 13], ['delivery', 23], ['suv', 33]]) { kit('cars', n, x, 0.13, 23.6, Math.PI, { w: 4.4 }); solids.push([x - 1.2, 21.4, x + 1.2, 25.8]); }
-  for (const [x, z] of [[-42.2, 6.8], [9.4, 9.6]]) { cyl(0.06, 0.06, 2.6, 0x5a5d62, x, 1.3, z, 6); sign('P', '#2f6fd6', '#fff', 0.9, 0.9, x, 2.7, z + 0.05); }
-  for (let x = 10; x < 37; x += 1.8) kit('town', 'tt-hedge', x, 0, 27.1, 0, { w: 1.85 }); solids.push([9, 26.7, 37, 27.5]); noTree.push([8, 8, 38, 28], [-42, 5, -13, 12]);
+  for (const [x, z] of [[-17, 6.7], [9.4, 9.6]]) { cyl(0.06, 0.06, 2.6, 0x5a5d62, x, 1.3, z, 6); for (const s of [1, -1]) sign('P', '#2f6fd6', '#fff', 0.9, 0.9, x, 2.7, z + s * 0.07).rotation.y = s > 0 ? 0 : Math.PI; circles.push([x, z, 0.2]); }
+  for (let x = 10; x < 37; x += 1.8) kit('town', 'tt-hedge', x, 0, 27.1, 0, { w: 1.85 }); solids.push([9, 26.7, 37, 27.5]); noTree.push([8, 8, 38, 28], [-42, 5, -12.6, 13.1]);
   // east park: pond, paths, playground
   { const px = 82, pz = 20; box(24, 0.2, 24, LAWN, px, 0.1, pz, stat, false); flat(24, 24, px, pz, 0.2); box(2, 0.04, 24, 0xd8cdb4, px - 4, 0.21, pz, stat, false); box(24, 0.04, 2, 0xd8cdb4, px, 0.212, pz - 6, stat, false);
     cyl(4.2, 4.4, 0.3, 0xb7ad9a, px + 4, 0.2, pz + 5, 18); cyl(3.8, 3.8, 0.32, 0x4fa7cf, px + 4, 0.22, pz + 5, 18); circles.push([px + 4, pz + 5, 4.4]);
@@ -219,7 +222,7 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     const p = new THREE.Mesh(poolGeo, poolMat); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.29, z); p.renderOrder = 1; pools.add(p);
   }
   for (const [x, z, r] of [[-43, -6.3, Math.PI], [3.5 + 20, 6.3, 0], [44 - 1, -6.3, Math.PI], [70, 6.3, 0], [-70, -40, 0], [36, -40, 0], [-34, -52, Math.PI], [66, 56, 0]]) bench(x, z, z < 0 && z > -10 || z === -52 ? 0 : Math.PI, 0.1);
-  for (const [x, z] of [[-40.6, -6.4], [26.2, 6.4], [-67.6, -40], [38.6, -40], [69, 56.2], [-19.5, 6.5]]) bin(x, z, 0.1);
+  for (const [x, z] of [[-40.6, -6.4], [26.2, 6.4], [-67.6, -40], [38.6, -40], [69, 56.2], [-11.8, 6.6]]) bin(x, z, 0.1);
   for (const [x, z] of [[-71, 5.7], [40.8, -5.7], [-12, -41.4], [-55, 57.3]]) { kit('town', 'firehydrant', x, 0.24, z, 0, { h: 0.95 }); circles.push([x, z, 0.35]); }
   for (const [x, z, r] of [[5.6, -5.6, 0], [-5.6, -40.4, Math.PI], [-42.6, 5.6, 0], [42.4, 5.6, Math.PI], [-53.4, 56.4, 0], [53.4, 56.4, Math.PI]]) { kit('town', 'trafficlight-b', x, 0.24, z, r, { h: 4.6 }); circles.push([x, z, 0.35]); }
 
@@ -230,8 +233,9 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     if (noTree.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || circles.some(([a, b, r]) => (a - x) ** 2 + (b - z) ** 2 < (r + 2.3) ** 2)) return;
     kit('nature', KIND[k], x, 0, z, x * 1.7, { h: (4 + rnd() * 1.6) * s * (k === 5 || k === 6 ? 1.2 : 1) }); circles.push([x, z, 0.55 * s]);
   }
-  for (const [x, z, k] of [[-28, 12.5, 0], [-28, 23.5, 1], [-1, 12, 2], [-1, 21, 0], [-30.5, 18, 8], [73, 29.5, 1], [91.5, 11, 0], [73, 10.5, 5], [92, 30, 2], [80, 30.6, 0], [92, 21, 9]]) tree(x, z, 1.1, k);
+  for (const [x, z, k] of [[-28, 15.4, 0], [-28, 23.5, 1], [-1, 12, 2], [-1, 21, 0], [-30.5, 18, 8], [73, 29.5, 1], [91.5, 11, 0], [73, 10.5, 5], [92, 30, 2], [80, 30.6, 0], [92, 21, 9]]) tree(x, z, 1.1, k);
   for (let i = 0; i < 520; i++) tree(-94 + rnd() * 188, -74 + rnd() * 128, 0.9 + rnd() * 0.35);
+  solids.push([-41.2, 12.3, -17.7, 13.1]);   // the hedge behind your parking; added after the trees, so they may stand close to it
   for (let i = 0; i < 60; i++) { const x = -100 + i * 3.4 + rnd() * 2, z = 73 + rnd() * 10; kit('nature', i % 4 ? 'plant-bush-large' : 'tree-fat', x, 0, z, i, i % 4 ? { w: 1.6 + rnd() } : { h: 3.4 }); }   // green edge behind Sunset Row
   for (let i = 0; i < 150; i++) { const x = -94 + rnd() * 188, z = -72 + rnd() * 124; if (noTree.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || solids.some(([a, b, c, d]) => x > a - 0.6 && x < c + 0.6 && z > b - 0.6 && z < d + 0.6)) continue; const q = i % 5; kit('nature', ['grass-large', 'grass-leafs', 'flower-yellow-c', 'grass-large', 'plant-bush-large'][q], x, 0, z, i, { w: [0.9, 0.6, 0.35, 0.8, 1.2][q] }); }
 
@@ -279,9 +283,9 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     c.fillStyle = '#a9c98a'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     for (let i = 0; i < 7; i++) { c.fillStyle = ['#97b877', '#8fb06f', '#89a969', '#83a263', '#7f9b60', '#8f9a70', '#a3a282'][i]; c.beginPath(); c.arc(X(MOUNT.x), Z(MOUNT.z), MOUNT.R * (1 - i * 0.11) * k, 0, 7); c.fill(); }
     c.strokeStyle = '#6a6c70'; c.lineWidth = 4.6 * k; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 260; i++) { const t = i / 260, th = t * MOUNT.turns * Math.PI * 2, r = MOUNT.R * (1 - t * MOUNT.top / MOUNT.H); c.lineTo(X(MOUNT.x + Math.sin(th) * r), Z(MOUNT.z + Math.cos(th) * r)); } c.stroke();
-    rect(-2.5, -76, 2.5, -52, '#c4b79c'); rect(-32, 9, 4, 27, '#8dbb6b', 1.5); rect(70, 8, 94, 32, '#8dbb6b', 1.5);
+    rect(-2.5, -76, 2.5, -52, '#c4b79c'); rect(-32, 12.4, 4, 27, '#8dbb6b', 1.5); rect(-17.6, 6, 4, 14, '#8dbb6b', 1.5); rect(70, 8, 94, 32, '#8dbb6b', 1.5);
     for (const [x0, z0, x1, z1] of [[-XMAX, -4, XMAX, 4], [-XMAX, -50, XMAX, -42], [-XMAX, 58, XMAX, 66], [-4, -46, 4, 0], [-52, 0, -44, 62], [44, 0, 52, 62]]) rect(x0, z0, x1, z1, '#6a6c70');
-    rect(9, 9.5, 37, 26.5, '#8a8d93', 1); rect(-41.3, 6.1, -13.7, 11.1, '#8a8d93', 1); rect(-75.2, 41, -72.8, 57, '#c4b79c'); rect(-24.2, 43, -21.8, 57, '#c4b79c');
+    rect(9, 9.5, 37, 26.5, '#8a8d93', 1); rect(-41.3, 6, -17.6, 12.1, '#8a8d93', 1); rect(-75.2, 41, -72.8, 57, '#c4b79c'); rect(-24.2, 43, -21.8, 57, '#c4b79c');
     c.fillStyle = '#5ab4e6'; for (const [x, z, r] of [[86, 25, 3.8], [-14, 18, 3.2]]) { c.beginPath(); c.arc(X(x), Z(z), r * k, 0, 7); c.fill(); }
     for (const [x, z, , , , w, d] of NB) { rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2, '#dccdb2', 0.8); }
   }

@@ -1553,8 +1553,8 @@ export function open(api) {
       c.fillStyle = '#fff'; c.fillText(b.name.replace('Car dealership', 'Cars'), X(b.x), Z(b.z));
       const d = doors.find(o => o.b === b); if (d) mapSpots.push({ x: X(b.x), z: Z(b.z), r: b.w * k / 2, go: [d.x, d.z + (b.face || 1)] });
     }
-    c.fillStyle = '#fff'; c.font = '600 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('Parking', X(-27.5), Z(8.6)); c.fillText('Car park', X(23), Z(18));
-    mapSpots.push({ x: X(-27.5), z: Z(8.6), r: 40, go: [-27.5, 5.6] }, { x: X(23), z: Z(18), r: 50, go: [23, 18] });
+    c.fillStyle = '#fff'; c.font = '600 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('Parking', X(-29.45), Z(9)); c.fillText('Car park', X(23), Z(18));
+    mapSpots.push({ x: X(-29.45), z: Z(9), r: 40, go: [-29.45, 5.4] }, { x: X(23), z: Z(18), r: 50, go: [23, 18] });
     for (const pl of PLOTS) {
       const own = state.plots[pl.id]; rect(pl.x - pl.w / 2 + 0.4, pl.z - pl.d / 2 + 0.4, pl.x + pl.w / 2 - 0.4, pl.z + pl.d / 2 - 0.4, own ? '#7a4a2e' : pl.elite ? '#f0deb0' : '#e6e3c4');
       c.fillStyle = own ? '#fff' : '#6b5a2a'; c.font = '700 13px -apple-system,Segoe UI,Roboto,sans-serif';
