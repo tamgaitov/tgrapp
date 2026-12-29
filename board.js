@@ -109,8 +109,9 @@
     align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent) 8%, transparent); color: var(--accent); font-weight: 700; pointer-events: none; }
   .bd-toast { position: absolute; left: 50%; top: 54px; transform: translateX(-50%); z-index: 12; background: var(--popover-bg); color: #fff; font-size: 12.5px;
     padding: 7px 12px; border-radius: 9px; pointer-events: none; opacity: 0; transition: opacity .2s; white-space: nowrap; }
-  @media (max-width: 640px) { .bd-bar button { min-width: 31px; height: 31px; } .bd-bar .sw { min-width: 24px; width: 24px; } .bd-bar .sw i { width: 14px; height: 14px; }
-    .bd-tools { flex-wrap: wrap; justify-content: center; width: max-content; overflow: visible; } .bd-tools .sep { display: none; } }
+  @media (max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 500px) and (max-width: 960px) { .bd-bar button { min-width: 31px; height: 31px; } .bd-bar .sw { min-width: 24px; width: 24px; } .bd-bar .sw i { width: 14px; height: 14px; }
+    .bd-tools .sep { display: none; } .bd-tools.mini { left: auto; right: 10px; transform: none; } .bd-tools.mini button { min-width: 38px; height: 38px; } 
+    #bd-board:has(.bd-ctx:not(:empty)) .bd-zoom { display: none; } }
   .fb-list { max-width: 560px; margin: 0 auto; }
   .bd-daily { position: absolute; border-radius: 16px; border: 1.5px solid color-mix(in srgb, var(--accent) 45%, transparent);
     background: color-mix(in srgb, var(--accent) 6%, transparent); color: var(--accent); box-sizing: border-box; padding: 0 10px 10px; }
@@ -1109,26 +1110,40 @@
     bar.appendChild(b); return b;
   }
   const sepTo = bar => { const s = document.createElement('div'); s.className = 'sep'; bar.appendChild(s); };
+  // Phones: while you only look at the board there is a small pill in the corner. The pencil opens a one-line toolbar, the hand closes it.
+  const phoneMq = window.matchMedia('(max-width: 640px), (hover: none) and (pointer: coarse) and (max-height: 500px) and (max-width: 960px)');
+  phoneMq.addEventListener('change', () => { renderTools(); renderCtx(); });
+  const canColor = i => i.s && ['pen', 'arrow', 'rect', 'ellipse', 'diamond', 'text'].includes(i.s.type);
+  const colorBtns = bar => COLORS.forEach(c => mkBtn(bar, '<i style="background:' + colorOf(c) + '"></i>', 'Color', c === color, () => { pickColor(c); if (bar === ctxBar) renderCtx(); }, 'sw'));
+  function doneTool() {
+    if (isFolderCtx()) { doneBtn = mkBtn(toolsEl, IC.done + '<span class="bd-dcount"></span>', 'Completed tasks', !!donePanel, toggleDonePanel); updateDoneBtn(); }
+    else doneBtn = null;
+  }
   function renderTools() {
-    toolsEl.innerHTML = '';
+    const phone = phoneMq.matches, mini = phone && tool === 'hand', at = toolsEl.scrollLeft;
+    toolsEl.innerHTML = ''; toolsEl.classList.toggle('mini', mini);
+    if (mini) {
+      mkBtn(toolsEl, IC.pen, 'Edit', false, () => setTool('pen')); doneTool(); mkBtn(toolsEl, IC.fit, 'Fit everything', false, () => fit());
+      renderOpts(); return;
+    }
+    if (phone) { mkBtn(toolsEl, IC.hand, 'Close the tools (H)', false, () => setTool('hand')); mkBtn(toolsEl, IC.undo, 'Undo (Ctrl+Z)', false, undo).disabled = !undoStack.length; }
     [['select', 'Select (V)'], ['hand', 'Hand (H)'], ['pen', 'Pen (P)'], ['marker', 'Marker (M)'], ['eraser', 'Eraser (E)'], ['shape', 'Shapes (R)'], ['arrow', 'Arrow (A)'], ['text', 'Text (T)'], ['sticky', 'Sticky note (N)'], ['emoji', 'Emoji']]
-      .forEach(([t, title]) => mkBtn(toolsEl, IC[t], title, tool === t, () => setTool(tool === t && t === 'emoji' ? 'select' : t)));
+      .filter(([t]) => !(phone && t === 'hand')).forEach(([t, title]) => mkBtn(toolsEl, IC[t], title, tool === t, () => setTool(tool === t && t === 'emoji' ? 'select' : t)));
     mkBtn(toolsEl, IC.image, 'Add photo', false, () => fileIn.click());
     sepTo(toolsEl);
-    COLORS.forEach(c => mkBtn(toolsEl, '<i style="background:' + colorOf(c) + '"></i>', 'Color', c === color, () => pickColor(c), 'sw'));
-    sepTo(toolsEl);
-    mkBtn(toolsEl, IC.undo, 'Undo (Ctrl+Z)', false, undo).disabled = !undoStack.length;
+    if (!phone) { colorBtns(toolsEl); sepTo(toolsEl); mkBtn(toolsEl, IC.undo, 'Undo (Ctrl+Z)', false, undo).disabled = !undoStack.length; }
     mkBtn(toolsEl, IC.redo, 'Redo (Ctrl+Shift+Z)', false, redo).disabled = !redoStack.length;
     if (readClip()) mkBtn(toolsEl, IC.paste, 'Paste (Ctrl+V)', false, () => pasteClip(readClip(), true));
     if (isFolderCtx() && CTX) mkBtn(toolsEl, IC.cal, cardPos[dailyKey()] ? 'Remove Daily area' : 'Add Daily area (Mon-Sun)', !!cardPos[dailyKey()], toggleDaily);
-    if (isFolderCtx()) { doneBtn = mkBtn(toolsEl, IC.done + '<span class="bd-dcount"></span>', 'Completed tasks', !!donePanel, toggleDonePanel); updateDoneBtn(); }
-    else doneBtn = null;
+    doneTool();
     mkBtn(toolsEl, IC.fit, 'Fit everything', false, () => fit());
+    toolsEl.scrollLeft = at;
     renderOpts();
     requestAnimationFrame(() => { if (toolsEl.offsetHeight) optBar.style.bottom = 'calc(' + (toolsEl.offsetHeight + 20) + 'px + env(safe-area-inset-bottom, 0px))'; });
   }
   function renderOpts() {
     optBar.innerHTML = '';
+    if (phoneMq.matches && ['pen', 'marker', 'shape', 'arrow', 'text'].includes(tool)) { colorBtns(optBar); if (tool !== 'text') sepTo(optBar); }
     const lw = (w, cur, set) => mkBtn(optBar, `<i style="height:${Math.min(14, Math.max(2, w * (tool === 'marker' ? 0.6 : 1)))}px"></i>`, w + 'px', cur === w, () => { set(w); saveOpt(); renderOpts(); }, 'lw');
     if (tool === 'pen') [2, 3, 5, 8, 14].forEach(w => lw(w, opt.penW, v => opt.penW = v));
     else if (tool === 'marker') [10, 16, 26].forEach(w => lw(w, opt.markW, v => opt.markW = v));
@@ -1152,6 +1167,7 @@
     }
     const items = selItems(), objs = items.filter(i => i.s);
     if (!objs.length) { if (items.length) mkBtn(ctxBar, IC.trash, 'Delete (Del)', false, deleteSel); return; }
+    if (phoneMq.matches && objs.some(canColor)) { colorBtns(ctxBar); sepTo(ctxBar); }
     if (objs.length === 1 && objs[0].s.type === 'image') {
       const s = objs[0].s;
       mkBtn(ctxBar, IC.crop, 'Crop', false, () => startCrop(s));
