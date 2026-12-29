@@ -284,14 +284,15 @@ export function open(api) {
   // kits (buildings, cars, trees, the mannequin hero) load in the background; then the hero and the shop pictures are redrawn
   loadKits(); onKits(() => setTimeout(() => { if (closed) return; dress(state.outfit); thumbs.clear(); if (shopOn) renderShop(); }, 0));
   upgrade();
-  // older saves: the first house grew and comes furnished, and some plots moved
+  // older saves: the first house grew (your own furniture gets a place in it), and some plots moved
   function upgrade() {
-    if ((state.v | 0) >= 2) return;
+    if ((state.v | 0) === 2) { unfurnish(); return; }
+    if ((state.v | 0) > 2) return;
     const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
     const oldBoard = state.home.find(e => e.id === 'board'), pool = state.home.filter(e => e.id !== 'board').map(e => e.id).concat(state.inv);
     state.home = [{ u: 'b0', id: 'board', ...(oldBoard || {}), x: 1.35, z: -5.7, r: 0, s: 3 }];
     for (const e of state.home.slice(1)) pool.push(e.id);
-    for (const [it, x, z, r] of HOME_SET) { const i = pool.indexOf(it); if (i >= 0) pool.splice(i, 1); state.home.push({ u: id(), id: it, x, z, r }); }
+    for (const [it, x, z, r] of HOME_SET) { const i = pool.indexOf(it); if (i < 0) continue; pool.splice(i, 1); state.home.push({ u: id(), id: it, x, z, r }); }
     state.inv = pool;
     for (const h of Object.values(state.homes || {})) for (const e of h.home || []) { if (Math.abs(e.x) > 4.5) e.x += Math.sign(e.x) * 2; if (Math.abs(e.z) > 3) e.z += Math.sign(e.z); }
     const known = new Set(PLOTS.map(p => p.id)), pls = state.plots && typeof state.plots === 'object' ? state.plots : {};
@@ -299,7 +300,18 @@ export function open(api) {
       const to = PLOTS.find(p => !pls[p.id] && !p.ready && p.w >= need) || PLOTS.find(p => !pls[p.id] && p.w >= need); if (!to) continue;
       pls[to.id] = d; if (state.homes && state.homes[k]) { state.homes[to.id] = state.homes[k]; delete state.homes[k]; }
       for (const e of d.build || []) { e.x = Math.max(-to.w / 2 + 1, Math.min(to.w / 2 - 1, e.x)); e.z = Math.max(-to.d / 2 + 1, Math.min(to.d / 2 - 1, e.z)); } }
-    state.pos = null; state.v = 2;
+    state.pos = null; state.v = 3;
+  }
+  // version 2 filled the house with free furniture: take that away again, keep what was bought before it and since
+  function unfurnish() {
+    const had = ['bed1', 'desk', 'officechair', 'lamp', 'kitchen', 'wardrobe', 'rug', 'plant'];
+    for (const [it, x, z] of HOME_SET) {
+      const h = had.indexOf(it); if (h >= 0) { had.splice(h, 1); continue; }
+      let i = state.home.findIndex(e => e.id === it && Math.abs(e.x - x) < 0.6 && Math.abs(e.z - z) < 0.6);   // still where it was put
+      if (i < 0) { const k = state.inv.indexOf(it); if (k >= 0) { state.inv.splice(k, 1); continue; } i = state.home.findIndex(e => e.id === it); }
+      if (i >= 0) state.home.splice(i, 1);
+    }
+    state.pos = null; state.v = 3;
   }
   let saveT = 0, dirty = false;
   const flush = () => { clearTimeout(saveT); if (dirty && api.save) api.save(JSON.parse(JSON.stringify(state))); dirty = false; };
