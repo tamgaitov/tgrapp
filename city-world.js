@@ -37,7 +37,9 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     for (let i = 0; i < 1500; i++) { const g = rnd(); c.fillStyle = g < 0.5 ? 'rgba(116,152,76,.35)' : g < 0.85 ? 'rgba(166,196,116,.35)' : 'rgba(178,170,110,.25)'; const s = 1 + rnd() * 5; c.fillRect(rnd() * 256, rnd() * 256, s, s * (0.5 + rnd())); } }
   const gtex = new THREE.CanvasTexture(gt); gtex.wrapS = gtex.wrapT = THREE.RepeatWrapping; gtex.repeat.set(44, 44); gtex.colorSpace = THREE.SRGBColorSpace; gtex.anisotropy = 4;
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(520, 520), new THREE.MeshStandardMaterial({ map: gtex, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
-  const LAWN = 0x86ab5a, ROAD = 0x55575c, WALK = 0xd6cfc1, KERB = 0xbdb5a5, LINE = 0xf0ede4;
+  // grass for a raised plot: the very same texture, lined up with the ground around it, so no seam shows
+  const grass = (m, x, z) => { const P = m.geometry.attributes.position, U = m.geometry.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, (x + P.getX(i) + 260) / 520, (260 - z - P.getZ(i)) / 520); U.needsUpdate = true; m.material = ground.material; };
+  const ROAD = 0x55575c, WALK = 0xd6cfc1, KERB = 0xbdb5a5, LINE = 0xf0ede4;
 
   // ---------- roads ----------
   const roadX = (z, x0, x1, y = 0.1) => { box(x1 - x0, 0.1, 8, ROAD, (x0 + x1) / 2, y - 0.05, z, stat, false); flat(x1 - x0, 8, (x0 + x1) / 2, z, y); };
@@ -155,17 +157,17 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     [-12.8, -14, 1, 'i', 6, 8.4, 7], [-64, -60, 1, 'u', 4, 9, 7.6, 'van'], [-24.5, -60, 1, 't', 3, 8, 8.4], [33, -60, 1, 'k', 5, 7.4, 8.4, 'hatchback-sports'], [72, -60, 1, 'm', 2, 8.6, 8.6],
     [-88, 50, 1, 'h', 2, 9, 7], [-60, 50, 1, 'e', 3, 9, 7.4, 'suv-luxury'], [-35.5, 50, 1, 'n', 7, 10, 8], [17, 50, 1, 'c', 6, 9, 7.4, 'sedan'], [64, 50, 1, 'o', 1, 9, 7.6]];
   NB.forEach(([x, z, fc, m, look, w, d, carName], ni) => {
-    const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = fc < 0 ? Math.PI : 0; stat.add(g);
+    const g = new THREE.Group(); g.position.set(x, -0.13, z); g.rotation.y = fc < 0 ? Math.PI : 0; stat.add(g);   // the yard is the town's own grass: things made for a 0.14 base stand right on it
     const dx = doorOf('building-type-' + m, w, d), Y = d + 5, front = 0.8 + Y / 2, HW = w / 2 + 2;
-    box(w + 4, 0.14, Y, LAWN, 0, 0.07, 0.8, g, false);
     kit('suburban', 'building-type-' + m, 0, 0.14, 0, 0, { fit: [w, d], look }, g);
     box(1.3, 0.03, front - d / 2, 0xc9bda6, dx, 0.15, d / 2 + (front - d / 2) / 2, g, false);
     if (ni % 3) { for (const sx of [-1, 1]) for (let q = -Y / 2 + 1; q < Y / 2; q += 1.76) kit('town', 'tt-hedge', sx * HW, 0, 0.8 + q, Math.PI / 2, { w: 1.8 }, g); }
     else for (const sx of [-1, 1]) { for (let q = -Y / 2 + 0.3; q < Y / 2; q += 0.75) box(0.1, 0.9, 0.14, 0xf0ece2, sx * HW, 0.45, 0.8 + q, g); for (const y of [0.35, 0.7]) box(0.06, 0.08, Y, 0xf0ece2, sx * HW, y, 0.8, g); }
-    kit('town', 'tt-mailbox', dx + 1.2, 0.14, front - 0.4, 0, { h: 1.25 }, g);
+    kit('town', 'tt-mailbox', dx + 2.1, 0.13, front - 1.25, 0, { h: 1.25 }, g);
     for (const [ox, n, s] of [[-w * 0.3, 'plant-bush-large', 1.3], [w * 0.32, 'plant-bush-detailed', 1.2]]) if (Math.abs(ox - dx) > 1.5) kit('nature', n, ox, 0.14, d / 2 + 0.7, ox, { w: s }, g);
     for (let k = 0; k < 4; k++) { const ox = dx + (k < 2 ? -1 : 1) * (1.1 + (k % 2) * 0.5); kit('nature', ['flower-red-a', 'flower-yellow-a', 'flower-purple-a'][(k + ni) % 3], ox, 0.14, front - 1.4 - (k % 2) * 0.5, k, { h: 0.55 }, g); }
-    if (carName) { const ox = dx > 0 ? -w / 2 + 0.6 : w / 2 - 0.6; box(2.5, 0.04, front - d / 2, 0xaaa396, ox, 0.15, d / 2 + (front - d / 2) / 2, g, false); kit('cars', carName, ox, 0.16, front + 0.1, 0, { w: 4 }, g); const cx = x + ox * fc, cz = z + fc * (front + 0.1); solids.push([cx - 1.05, cz - 2, cx + 1.05, cz + 2]); }
+    if (carName) { const ox = dx > 0 ? -w / 2 + 0.6 : w / 2 - 0.6; const len = front - d / 2 + (fc < 0 ? 3.2 : 1); box(2.5, 0.235, len, 0xaaa396, ox, 0.2475, d / 2 + len / 2, g, false);   // the driveway runs level into the pavement
+      kit('cars', carName, ox, 0.37, front + 0.1, 0, { w: 4 }, g); const cx = x + ox * fc, cz = z + fc * (front + 0.1); solids.push([cx - 1.05, cz - 2, cx + 1.05, cz + 2]); }
     if (ni % 4 === 1) { kit('town', ['tt-swing', 'tt-slide'][ni % 8 > 4 ? 1 : 0], -w * 0.2, 0.14, -d / 2 - 3.2, 0, { w: 3 }, g); }
     block(x, z, w + 0.3, d + 0.3, d * 0.9);
     const z0 = z + fc * 0.8 - Y / 2, z1 = z + fc * 0.8 + Y / 2; solids.push([x - HW - 0.35, z0, x - HW + 0.35, z1], [x + HW - 0.35, z0, x + HW + 0.35, z1]);
@@ -182,15 +184,19 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     for (let k = 0; k < 3; k++) { box(2.6, 0.09, 0.2, 0x9b6b43, 0, 0.6, -0.22 + k * 0.23, g); if (k < 2) box(2.6, 0.2, 0.08, 0x9b6b43, 0, 0.92 + k * 0.26, -0.36, g); }
     for (const s of [-1.05, 1.05]) { box(0.1, 0.58, 0.6, 0x3c4046, s, 0.29, 0, g); box(0.1, 0.8, 0.08, 0x3c4046, s, 0.9, -0.42, g); box(0.1, 0.06, 0.55, 0x3c4046, s, 0.86, 0, g); } circles.push([x, z, 1.1]); };
   const bin = (x, z, y = 0.24) => { kit('town', 'tt-outdoor-bin', x, y, z, 0, { h: 1 }); circles.push([x, z, 0.4]); };
-  // the lawn starts behind your parking (z 12.4) and reaches the pavement next to it
-  for (const [x0, z0, x1, z1] of [[-32, 12.4, 4, 27], [-17.65, 6, 4, 12.4]]) { box(x1 - x0, 0.2, z1 - z0, LAWN, (x0 + x1) / 2, 0.1, (z0 + z1) / 2, stat, false); flat(x1 - x0, z1 - z0, (x0 + x1) / 2, (z0 + z1) / 2, 0.2); }
-  box(36, 0.03, 2, 0xd8cdb4, -14, 0.205, 18, stat, false); box(2, 0.03, 21, 0xd8cdb4, -14, 0.206, 16.5, stat, false); cyl(5, 5, 0.03, 0xd8cdb4, -14, 0.207, 18, 24);
+  // no lawn slabs: parks lie on the town's own grass. Their things were made for a 0.2 base, so the group PK brings them down
+  const PK = new THREE.Group(); PK.position.y = -0.2; stat.add(PK);
+  const box1 = box, cyl1 = cyl, kit1 = kit, paths = [[-32, 17, 4, 19], [-15, 6, -13, 27], [-19.4, 12.6, -8.6, 23.4], [77, 8, 79, 32], [70, 13, 94, 15], [81, 20, 91, 30]];
+  const inPark = { box: (w, h, d, c, x, y, z, p = PK, cast = true) => box1(w, h, d, c, x, y, z, p, cast), cyl: (a, b, h, c, x, y, z, seg = 8, p = PK) => cyl1(a, b, h, c, x, y, z, seg, p), kit: (k, n, x, y, z, ry, size, p = PK) => kit1(k, n, x, y, z, ry, size, p) };
+  { const { box, cyl, kit } = inPark;
+  box(36, 0.03, 2, 0xd8cdb4, -14, 0.205, 18, PK, false); box(2, 0.03, 21, 0xd8cdb4, -14, 0.206, 16.5, PK, false); cyl(5, 5, 0.03, 0xd8cdb4, -14, 0.207, 18, 24);
   // fountain
   cyl(3.2, 3.4, 0.8, 0xc4baa8, -14, 0.4, 18, 20); cyl(2.8, 2.8, 0.05, 0x55b6dc, -14, 0.8, 18, 20); cyl(3.3, 3.3, 0.12, 0xd9d0bf, -14, 0.78, 18, 20); cyl(2.75, 2.75, 0.14, 0x55b6dc, -14, 0.79, 18, 20); cyl(0.4, 0.6, 1.5, 0xc4baa8, -14, 1.2, 18, 10); cyl(1.3, 0.5, 0.35, 0xd9d0bf, -14, 2, 18, 14); cyl(1.15, 1.15, 0.05, 0x8fd6ea, -14, 2.17, 18, 14); cyl(0.12, 0.2, 0.7, 0xc4baa8, -14, 2.5, 18, 8);
   circles.push([-14, 18, 3.6]);
-  bench(-24, 14.6, 0, 0.2); bench(-5, 14.6, 0, 0.2); bench(-24, 21.6, Math.PI, 0.2); bench(-5, 21.6, Math.PI, 0.2); bin(-21.4, 14.6, 0.2); bin(-8, 21.6, 0.2);
+  bench(-24, 14.6, 0, 0); bench(-5, 14.6, 0, 0); bench(-24, 21.6, Math.PI, 0); bench(-5, 21.6, Math.PI, 0); bin(-21.4, 14.6, 0); bin(-8, 21.6, 0);
   for (const [x, z] of [[-20, 23.5], [-8, 12.6], [-9.2, 23.4], [-19.2, 14.3]]) { cyl(1.3, 1.4, 0.4, 0x8a6a4c, x, 0.36, z, 10); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; kit('nature', ['flower-red-a', 'flower-yellow-a', 'flower-purple-a'][k % 3], x + Math.cos(a) * 0.8, 0.5, z + Math.sin(a) * 0.8, a, { h: 0.65 }); } circles.push([x, z, 1.4]); }
   kit('town', 'tt-picnic-table', 0.6, 0.2, 24.4, 0, { w: 2.2 }); circles.push([0.6, 24.4, 1.2]);
+  }
   // your parking across the street and the car park
   box(23.7, 0.12, 6.1, 0x66686d, -29.45, 0.07, 9.05, stat, false); flat(23.7, 6.1, -29.45, 9.05, 0.13); for (let i = 0; i <= 5; i++) box(0.14, 0.02, 5.4, LINE, -41.2 + i * 4.7, 0.14, 8.8, stat, false);
   box(23.7, 0.26, 0.3, KERB, -29.45, 0.13, 12.25, stat, false); for (let i = 0; i < 5; i++) box(1.9, 0.14, 0.24, 0xd9d4c8, -38.85 + i * 4.7, 0.2, 11.6, stat, false);
@@ -200,10 +206,10 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   for (const [x, z] of [[-17, 6.7], [9.4, 9.6]]) { cyl(0.06, 0.06, 2.6, 0x5a5d62, x, 1.3, z, 6); for (const s of [1, -1]) sign('P', '#2f6fd6', '#fff', 0.9, 0.9, x, 2.7, z + s * 0.07).rotation.y = s > 0 ? 0 : Math.PI; circles.push([x, z, 0.2]); }
   for (let x = 10; x < 37; x += 1.8) kit('town', 'tt-hedge', x, 0, 27.1, 0, { w: 1.85 }); solids.push([9, 26.7, 37, 27.5]); noTree.push([8, 8, 38, 28], [-42, 5, -12.6, 13.1]);
   // east park: pond, paths, playground
-  { const px = 82, pz = 20; box(24, 0.2, 24, LAWN, px, 0.1, pz, stat, false); flat(24, 24, px, pz, 0.2); box(2, 0.04, 24, 0xd8cdb4, px - 4, 0.21, pz, stat, false); box(24, 0.04, 2, 0xd8cdb4, px, 0.212, pz - 6, stat, false);
+  { const px = 82, pz = 20, { box, cyl, kit } = inPark; box(2, 0.04, 24, 0xd8cdb4, px - 4, 0.21, pz, PK, false); box(24, 0.04, 2, 0xd8cdb4, px, 0.212, pz - 6, PK, false);
     cyl(4.2, 4.4, 0.3, 0xb7ad9a, px + 4, 0.2, pz + 5, 18); cyl(3.8, 3.8, 0.32, 0x4fa7cf, px + 4, 0.22, pz + 5, 18); circles.push([px + 4, pz + 5, 4.4]);
     for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28 + 0.3; kit('nature', k % 2 ? 'stone-large-b' : 'grass-large', px + 4 + Math.cos(a) * 4.5, 0.15, pz + 5 + Math.sin(a) * 4.5, a, { w: k % 2 ? 1.3 : 0.9 }); }
-    bench(px - 6.5, pz - 3, Math.PI / 2, 0.2); bench(px - 6.5, pz + 4, Math.PI / 2, 0.2); bench(px + 3, pz - 8.5, 0, 0.2);
+    bench(px - 6.5, pz - 3, Math.PI / 2, 0); bench(px - 6.5, pz + 4, Math.PI / 2, 0); bench(px + 3, pz - 8.5, 0, 0);
     kit('town', 'tt-swing', px + 7, 0.2, pz - 2.2, 0, { w: 3.4 }); solids.push([px + 5.3, pz - 3.2, px + 8.7, pz - 1.2]); kit('town', 'tt-sandbox', px + 1, 0.2, pz - 2.2, 0, { w: 2.8 }); kit('town', 'tt-slide', px - 9.4, 0.2, pz + 0.5, 0, { w: 4 }); solids.push([px - 10.3, pz - 1.5, px - 8.5, pz + 2.5]); }
 
   // ---------- street things ----------
@@ -237,7 +243,7 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   for (let i = 0; i < 520; i++) tree(-94 + rnd() * 188, -74 + rnd() * 128, 0.9 + rnd() * 0.35);
   solids.push([-41.2, 12.3, -17.7, 13.1]);   // the hedge behind your parking; added after the trees, so they may stand close to it
   for (let i = 0; i < 60; i++) { const x = -100 + i * 3.4 + rnd() * 2, z = 73 + rnd() * 10; kit('nature', i % 4 ? 'plant-bush-large' : 'tree-fat', x, 0, z, i, i % 4 ? { w: 1.6 + rnd() } : { h: 3.4 }); }   // green edge behind Sunset Row
-  for (let i = 0; i < 150; i++) { const x = -94 + rnd() * 188, z = -72 + rnd() * 124; if (noTree.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || solids.some(([a, b, c, d]) => x > a - 0.6 && x < c + 0.6 && z > b - 0.6 && z < d + 0.6)) continue; const q = i % 5; kit('nature', ['grass-large', 'grass-leafs', 'flower-yellow-c', 'grass-large', 'plant-bush-large'][q], x, 0, z, i, { w: [0.9, 0.6, 0.35, 0.8, 1.2][q] }); }
+  for (let i = 0; i < 150; i++) { const x = -94 + rnd() * 188, z = -72 + rnd() * 124; if (paths.some(([a, b, c, d]) => x > a - 0.4 && x < c + 0.4 && z > b - 0.4 && z < d + 0.4) || noTree.some(([a, b, c, d]) => x > a && x < c && z > b && z < d) || solids.some(([a, b, c, d]) => x > a - 0.6 && x < c + 0.6 && z > b - 0.6 && z < d + 0.6)) continue; const q = i % 5; kit('nature', ['grass-large', 'grass-leafs', 'flower-yellow-c', 'grass-large', 'plant-bush-large'][q], x, 0, z, i, { w: [0.9, 0.6, 0.35, 0.8, 1.2][q] }); }
 
   // ---------- clouds ----------
   const clouds = [], cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, flatShading: true, fog: false });
@@ -289,5 +295,5 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     c.fillStyle = '#5ab4e6'; for (const [x, z, r] of [[86, 25, 3.8], [-14, 18, 3.2]]) { c.beginPath(); c.arc(X(x), Z(z), r * k, 0, 7); c.fill(); }
     for (const [x, z, , , , w, d] of NB) { rect(x - w / 2, z - d / 2, x + w / 2, z + d / 2, '#dccdb2', 0.8); }
   }
-  return { traffic, trafficStep, hitTraffic, benchSeats, clouds, cloudMat, poolMat, pools, lampHead, tall, mapBase, stat };
+  return { traffic, trafficStep, hitTraffic, benchSeats, clouds, cloudMat, poolMat, pools, lampHead, tall, mapBase, stat, grass };
 }

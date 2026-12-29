@@ -1207,7 +1207,6 @@ export function open(api) {
     const v = plotView[pl.id], own = !!state.plots[pl.id];
     if (v.signM) { v.g.remove(v.signM); v.signM.material.map.dispose(); v.signM.material.dispose(); v.signM.geometry.dispose(); }
     v.signM = sign(own ? 'MY PLOT ' + pl.n : 'FOR SALE ' + pl.price, own ? '#7a4a2e' : '#b8433a', '#fff', 2.6, 0.7, Math.min(4.2, pl.w / 2 - 1.6), 1.55, pl.d / 2 + 0.16, v.g);
-    v.lawn.material = M(own ? 0x86ad5c : 0xa3b276);
   }
   PLOTS.forEach(pl => {
     const g = new THREE.Group(); g.position.set(pl.x, pl.y, pl.z); scene.add(g);
@@ -1215,7 +1214,7 @@ export function open(api) {
     const v = plotView[pl.id] = { g, pieces: new THREE.Group(), roofs: new THREE.Group(), house: null, door: null };
     g.add(v.pieces, v.roofs);
     if (pl.y) box(PLOT_W + 0.6, 1.6, PLOT_D + 0.6, 0x9a917f, 0, -0.8, 0, g, false);
-    v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa3b276, 0, 0.07, 0, g, false); flat(PLOT_W - 0.4, PLOT_D - 0.4, pl.x, pl.z, pl.y + 0.14);
+    v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa3b276, 0, 0.07, 0, g, false); world.grass(v.lawn, pl.x, pl.z); box(3.2, 0.17, 0.3, 0xc9bda6, 0, 0.085, PLOT_D / 2 - 0.05, g, false); flat(PLOT_W - 0.4, PLOT_D - 0.4, pl.x, pl.z, pl.y + 0.14);
     for (const [w, d, x, z] of [[PLOT_W, 0.25, 0, -PLOT_D / 2], [0.25, PLOT_D, -PLOT_W / 2, 0], [0.25, PLOT_D, PLOT_W / 2, 0], [PLOT_W / 2 - 1.6, 0.25, -PLOT_W / 4 - 0.8, PLOT_D / 2], [PLOT_W / 2 - 1.6, 0.25, PLOT_W / 4 + 0.8, PLOT_D / 2]])
       box(w, 0.22, d, 0xcfc8bb, x, 0.11, z, g, false);
     cyl(0.06, 0.06, 1.6, 0x666666, Math.min(4.2, PLOT_W / 2 - 1.6), 0.8, PLOT_D / 2 + 0.1, 6, g);
