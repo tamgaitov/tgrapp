@@ -4,10 +4,10 @@
 import { kitPut } from './city-kits.js';
 
 // the Mountain up north: a road winds twice round it to the top, villas with a view on its terraces
-export const MOUNT = { x: 0, z: -150, R: 75, H: 32, turns: 2, top: 22.4, W: 4.8 };
+export const MOUNT = { x: 0, z: -155, R: 80, H: 32, turns: 2, top: 22.4, W: 4.8 };
 function mtLot(k, th, w, d) {   // a terrace just inside the road: k = which turn, th = angle (0 = south)
   const t = (k + th / (2 * Math.PI)) / MOUNT.turns, y = t * MOUNT.top, reach = w / 2 * Math.abs(Math.sin(th)) + d / 2 * Math.abs(Math.cos(th));
-  const r = MOUNT.R * (1 - y / MOUNT.H) - MOUNT.W / 2 - 1.6 - reach;
+  const r = MOUNT.R * (1 - y / MOUNT.H) - MOUNT.W / 2 - 1.2 - reach;
   return { x: Math.round((MOUNT.x + Math.sin(th) * r) * 10) / 10, z: Math.round((MOUNT.z + Math.cos(th) * r) * 10) / 10, y: Math.round(y * 100) / 100, w, d };
 }
 const H = Math.PI / 2;
@@ -26,23 +26,55 @@ export const PLOTS = [
   { id: 'p17', x: MOUNT.x, z: MOUNT.z - 2, y: MOUNT.top, w: 26, d: 16, land: 20000, area: 'Mountain top', elite: true, ready: 'v_u' }
 ].map((p, i) => ({ ...p, n: i + 1 }));
 
-// height of the mountain at a point (the road and the terraces are flat across); MOUNT_ROAD.on: true when on the road
-export const MOUNT_ROAD = { on: false };
-const TERR = PLOTS.filter(p => p.y > 0);
+// The mountain road is one line: up from Plot Avenue, two turns round, then in to the gate of the villa on top.
+// a0, a1: the angles where it joins and leaves the spiral. ROAD_LINE: its centre points { x, z, y }.
+const A0 = 0.13, A1 = MOUNT.turns * 2 * Math.PI - 0.78, TURN = 2 * Math.PI;
+const spiral = a => { const y = a / (MOUNT.turns * TURN) * MOUNT.top, r = MOUNT.R * (1 - y / MOUNT.H); return { x: MOUNT.x + Math.sin(a) * r, z: MOUNT.z + Math.cos(a) * r, y }; };
+const bend = (a, b, c, d, n) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n, u = 1 - t, k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; const f = q => k[0] * a[q] + k[1] * b[q] + k[2] * c[q] + k[3] * d[q]; return { x: f('x'), z: f('z'), y: a.y + (d.y - a.y) * t }; });
+export const TURNAROUND = { x: MOUNT.x, z: MOUNT.z + 10.6, r: 4.4 };   // where you can turn a car round at the top
+const ahead = (a, d) => { const p = spiral(a), q = spiral(a + 0.001), l = Math.hypot(q.x - p.x, q.z - p.z); return { x: p.x + (q.x - p.x) / l * d, z: p.z + (q.z - p.z) / l * d }; };   // d metres on along the spiral's tangent
+const p0 = spiral(A0), p1 = spiral(A1), TOPY = MOUNT.top;
+const line = (z0, z1, y) => Array.from({ length: Math.ceil(Math.abs(z1 - z0)) }, (_, i, n = Math.ceil(Math.abs(z1 - z0))) => ({ x: 0, z: z0 + (z1 - z0) * i / n, y }));
+const LOWER = [...line(-50.1, -66, 0), ...bend({ x: 0, z: -66, y: 0 }, { x: 0, z: -71.5 }, ahead(A0, -5), p0, 14)];
+const UPPER = [...bend(p1, ahead(A1, 9), { x: 0, z: MOUNT.z + 21.5 }, { x: 0, z: MOUNT.z + 12.5, y: TOPY }, 24), ...line(MOUNT.z + 11.5, MOUNT.z + 6.3, TOPY), { x: 0, z: MOUNT.z + 6.3, y: TOPY }];
+export const ROAD_LINE = [...LOWER, ...Array.from({ length: 599 }, (_, i) => spiral(A0 + (A1 - A0) * (i + 1) / 600)), ...UPPER];
+const alongLine = (L, x, z, best) => { for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], ex = b.x - a.x, ez = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez))), d = Math.hypot(a.x + ex * t - x, a.z + ez * t - z); if (d < best[0]) { best[0] = d; best[1] = a.y + (b.y - a.y) * t; } } };
+// distance to the middle of the road and the road's height there
+export function mountRoad(x, z) {
+  const { x: cx, z: cz, R, H, turns, top } = MOUNT, dx = x - cx, dz = z - cz, r = Math.hypot(dx, dz), u = ((Math.atan2(dx, dz) / TURN) % 1 + 1) % 1, best = [1e9, 0];
+  for (let k = 0; k < turns; k++) { const a = (u + k) * TURN; if (a < A0 || a > A1) continue; const y = (u + k) / turns * top, d = Math.abs(r - R * (1 - y / H)); if (d < best[0]) { best[0] = d; best[1] = y; } }
+  if (Math.abs(x) < 20 && z > -84) alongLine(LOWER, x, z, best);
+  if (Math.abs(x) < 20 && z < cz + 32 && z > cz - 2) { alongLine(UPPER, x, z, best); }
+  return best;
+}
+// height of the mountain at a point (the road and the terraces are flat across)
+// apron: open ground in front of a terrace's gate, so you can walk in from the road; own: the turn of the road the terrace belongs to
+const TERR = PLOTS.filter(p => p.y > 0).map(p => { const h = HILLS.find(q => q[0] === p.id); return { ...p, own: h ? h[1] : null, apron: h && Math.abs(Math.sin(h[2])) > 0.9 ? 5 : 0 }; });
+// footpaths from the gates of the terraces to the road: { x, z } points
+export const PATHS = TERR.filter(p => p.own !== null).map(p => {
+  const zf = p.z + p.d / 2, sx = Math.sign(p.x), out = [], stop = (x, z) => mountRoad(x, z)[0] < MOUNT.W / 2 - 0.1;
+  if (p.apron) for (let x = p.x - sx * 1.6; Math.abs(x) < 80; x += sx * 0.5) { out.push({ x, z: zf + 1.5 }); if (stop(x, zf + 1.5)) break; }
+  else for (let z = zf; z < zf + 14; z += 0.5) { out.push({ x: p.x, z }); if (stop(p.x, z)) break; }
+  return out;
+});
+export const inApron = (x, z, w = 1.2) => PATHS.some(L => Math.abs(x - L[0].x) < 40 && z > L[0].z - 1 && z < L[0].z + 16 && L.some(q => Math.abs(q.x - x) < w && Math.abs(q.z - z) < w));
 export function mountH(x, z) {
   const { x: cx, z: cz, R, H, turns, top, W } = MOUNT, dx = x - cx, dz = z - cz, r = Math.hypot(dx, dz);
-  MOUNT_ROAD.on = false;
   if (r > R + 4) return 0;
+  const u = ((Math.atan2(dx, dz) / TURN) % 1 + 1) % 1;
   let h = Math.min(top, Math.max(0, H * (1 - r / R)));
   for (const pl of TERR) {
-    const e = Math.max(Math.abs(x - pl.x) - pl.w / 2, Math.abs(z - pl.z) - pl.d / 2);
-    if (e <= 0) h = pl.y; else if (e < 3) h = pl.y + (h - pl.y) * e / 3;
+    const e = Math.max(Math.abs(x - pl.x) - pl.w / 2, pl.z - pl.d / 2 - z, z - pl.z - pl.d / 2 - pl.apron);
+    if (e <= 1.1) h = pl.y; else if (e < 4) h = pl.y + (h - pl.y) * (e - 1.1) / 2.9;
+    if (e > 0 && e < 10 && pl.own !== null) { // between a terrace and its road the ground runs straight from one to the other, no bank in the way
+      const by = (u + pl.own) / turns * top, g = R * (1 - by / H) - r - W / 2;
+      if (g >= 0 && g < 9) { const k = Math.min(1, (9 - g) / 4) * Math.min(1, (10 - e) / 4); h += (pl.y + (by - pl.y) * e / (e + g + 0.01) - h) * k; }
+    }
   }
-  const u = ((Math.atan2(dx, dz) / (2 * Math.PI)) % 1 + 1) % 1;
-  let by = 0, bd = 1e9;
-  for (let k = 0; k < turns; k++) { const y = (u + k) / turns * top, d = Math.abs(r - R * (1 - y / H)); if (d < bd) { bd = d; by = y; } }
-  if (bd < W / 2) { MOUNT_ROAD.on = true; return by; }
-  if (bd < W / 2 + 2.5) return by + (h - by) * (bd - W / 2) / 2.5;
+  const [bd, by] = mountRoad(x, z);
+  if (bd < W / 2 + 0.3) return by;
+  for (const pl of TERR) if (Math.abs(x - pl.x) < pl.w / 2 + 1.1 && Math.abs(z - pl.z) < pl.d / 2 + 1.1) return pl.y;   // no bank, from the road or a neighbour, spills onto a terrace
+  if (bd < W / 2 + 2.8) return by + (h - by) * (bd - W / 2 - 0.3) / 2.5;
   return h;
 }
 

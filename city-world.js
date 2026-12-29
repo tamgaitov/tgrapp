@@ -2,7 +2,7 @@
 // Everything that never moves goes into one group and is merged into a few big meshes when the kits have loaded.
 import * as THREE from './vendor/three.module.min.js';
 import { kitPut, kitShell, onKits, bake, kitCar, bakeCar } from './city-kits.js';
-import { PLOTS, MOUNT, mountH, MOUNT_ROAD, doorOf } from './city-build.js';
+import { PLOTS, MOUNT, mountH, mountRoad, ROAD_LINE, TURNAROUND, PATHS, inApron, doorOf } from './city-build.js';
 
 export const BUILDINGS = [
   { id: 'furniture', name: 'Furniture',  x: -56, z: -14, w: 12, d: 8,  h: 6,   wall: 0xead8b8, accent: 0x8d5a2b },
@@ -44,7 +44,7 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   // ---------- roads ----------
   const roadX = (z, x0, x1, y = 0.1) => { box(x1 - x0, 0.1, 8, ROAD, (x0 + x1) / 2, y - 0.05, z, stat, false); flat(x1 - x0, 8, (x0 + x1) / 2, z, y); };
   const roadZ = (x, z0, z1) => { box(8, 0.1, z1 - z0, ROAD, x, 0.05, (z0 + z1) / 2, stat, false); flat(8, z1 - z0, x, (z0 + z1) / 2, 0.1); };
-  const X1 = XMAX + 24;   // the streets run on past the edge of the map
+  const X1 = XMAX + 64;   // the streets run on past the edge of the map
   roadX(0, -X1, X1); roadX(-46, -X1, X1); roadX(62, -X1, X1); roadZ(0, -42, -4); roadZ(-48, 4, 58); roadZ(48, 4, 58);
   const cross = { 0: [-48, 0, 48], '-46': [0], 62: [-48, 48] };
   for (const z of [0, -46, 62]) for (let i = -X1 + 2; i < X1; i += 5) if (!cross[z].some(c => Math.abs(i - c) < 7.4) && !(z === 0 && Math.abs(i + 14) < 4)) box(2.2, 0.02, 0.22, LINE, i, 0.105, z, stat, false);
@@ -57,42 +57,54 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   const walkZ = (x, z0, z1) => { box(2, 0.24, z1 - z0, WALK, x, 0.12, (z0 + z1) / 2, stat, false); flat(2, z1 - z0, x, (z0 + z1) / 2, 0.24); };
   walkX(-5, [0]); walkX(5, [-48, 48]); walkX(-41, [0]); walkX(-51, [0]); walkX(57, [-48, 48]); walkX(67, []);
   for (const x of [-5, 5]) walkZ(x, -40, -6); for (const x of [-53, -43, 43, 53]) walkZ(x, 6, 56);
-  noTree.push([-54.5, 0, -41.5, 60], [41.5, 0, 54.5, 60], [-96, 55, 96, 69], [-96, -53, 96, -39], [-96, -7, 96, 7], [-7, -42, 7, -4], [-3.5, -80, 3.5, -50]);
+  noTree.push([-54.5, 0, -41.5, 60], [41.5, 0, 54.5, 60], [-96, 55, 96, 69], [-96, -53, 96, -39], [-96, -7, 96, 7], [-7, -42, 7, -4], [-4.2, -82, 13, -50]);
   const post = (t, bg, x, z, w = 3.6) => { sign(t, bg, '#fff', w, 0.7, x, 2.6, z); const b = sign(t, bg, '#fff', w, 0.7, x, 2.6, z - 0.02); b.rotation.y = Math.PI; cyl(0.06, 0.06, 2.6, 0x5a5d62, x - w / 2 + 0.2, 1.3, z - 0.1, 6); cyl(0.06, 0.06, 2.6, 0x5a5d62, x + w / 2 - 0.2, 1.3, z - 0.1, 6); };
   post('SUNSET ROW', '#b8613a', -39.6, 55.4); post('MOUNTAIN', '#7a5c1e', 6, -52.6, 3.2); post('PLOT AVENUE', '#5b7046', 8.6, -39.4); post('MAIN STREET', '#4a5a78', -8.4, -6.6);
-  box(5, 0.1, 25, 0xb7ab95, 0, 0.05, -64, stat, false); flat(5, 25, 0, -64, 0.1);
+  flat(4.8, 16, 0, -58, 0.1);
 
   // ---------- skyline: far behind Sunset Row and beyond both ends of the streets, out of reach ----------
   { const SK = ['building-skyscraper-a', 'building-skyscraper-b', 'building-skyscraper-c', 'building-skyscraper-d', 'building-skyscraper-e'], LOW = ['building-j', 'building-k', 'building-l', 'building-m', 'building-i', 'building-n'];
     for (let i = 0; i < 12; i++) { kit('commercial', LOW[(i * 5) % LOW.length], -110 + i * 20, 0, 108, Math.PI, { w: 15, look: [2, 4, 0, 5, 7, 6][i % 6] }); kit('commercial', SK[(i * 3) % SK.length], -100 + i * 20, 0, 132 + (i % 3) * 8, Math.PI, { w: 14, look: [1, 3, 6][i % 3] }); }
-    for (let i = 0; i < 7; i++) for (const sx of [-1, 1]) { const z = -70 + i * 24; if (Math.abs(z) < 9 || Math.abs(z + 46) < 9 || Math.abs(z - 62) < 9) continue; kit('commercial', LOW[(i * 2 + (sx > 0 ? 3 : 0)) % LOW.length], sx * 134, 0, z, -sx * Math.PI / 2, { w: 16, look: [5, 2, 7, 0, 4][(i + (sx > 0 ? 2 : 0)) % 5] }); } }
+    for (let i = 0; i < 7; i++) for (const sx of [-1, 1]) { const z = [-70, -46, -22, 2, 26, 45, 78][i]; if (Math.abs(z) < 9 || Math.abs(z + 46) < 9 || Math.abs(z - 62) < 9) continue; kit('commercial', LOW[(i * 2 + (sx > 0 ? 3 : 0)) % LOW.length], sx * 134, 0, z, -sx * Math.PI / 2, { w: 16, look: [5, 2, 7, 0, 4][(i + (sx > 0 ? 2 : 0)) % 5] }); } }
 
   // ---------- the Mountain ----------
   { const { x: cx, z: cz, R, H, turns, top, W } = MOUNT, S = R + 5, N = 160, st = 2 * S / N, pos = [], col = [], idx = [];
     const g1 = mul(0x86ab5a), g2 = mul(0x6f8f4c), rock = mul(0x9a917f), dirt = mul(0xa39573), c = new THREE.Color();
-    const roadAt = (x, z) => { const r = Math.hypot(x - cx, z - cz), u = ((Math.atan2(x - cx, z - cz) / (2 * Math.PI)) % 1 + 1) % 1; let by = 0, bd = 1e9; for (let k = 0; k < turns; k++) { const y = (u + k) / turns * top, d = Math.abs(r - R * (1 - y / H)); if (d < bd) { bd = d; by = y; } } return [bd, by]; };
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-      const x = cx - S + i * st, z = cz - S + j * st; let y = mountH(x, z); const [bd, by] = roadAt(x, z);
+      const x = cx - S + i * st, z = cz - S + j * st; let y = mountH(x, z); const [bd] = mountRoad(x, z);
       const steep = Math.abs(mountH(x + 1, z) - y) + Math.abs(mountH(x, z + 1) - y);
-      if (bd < W / 2 + 1.1 && y > 0) y = Math.min(y, by - 0.22);
+      if (y > 0) y -= 0.35 * Math.max(0, Math.min(1, W / 2 + 3.4 - bd));   // the road and its shoulders cover this strip
+      if (y > 0 && inApron(x, z)) y -= 0.3;
       c.copy(g1).lerp(g2, Math.min(1, y / top) * 0.7 + rnd() * 0.25); if (bd < W / 2 + 1.4) c.lerp(dirt, 0.6); if (steep > 1) c.lerp(rock, Math.min(0.9, (steep - 1) * 1.1));
       pos.push(x, y - (y <= 0 ? 0.05 : -0.02), z); col.push(c.r, c.g, c.b);
     }
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, e = a + N + 1, d = e + 1; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[e * 3 + 1], pos[d * 3 + 1]) > 0) idx.push(a, e, b, b, e, d); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const mt = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true })); mt.receiveShadow = true; scene.add(mt);
-    // the road as a smooth ribbon with edge lines
-    const ribbon = (w, off, dy, color, dash) => { const P = [], I = [], n = 720; for (let k = 0; k <= n; k++) { const t = k / n, th = t * turns * Math.PI * 2, y = t * top, r = R * (1 - y / H) + off; for (const s of [-1, 1]) P.push(cx + Math.sin(th) * (r + s * w / 2), y + dy, cz + Math.cos(th) * (r + s * w / 2)); if (k < n && !(dash && k % 8 > 3)) { const a = k * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide })); m.receiveShadow = true; stat.add(m); };
-    ribbon(W + 0.5, 0, 0.03, KERB); ribbon(W, 0, 0.06, ROAD); ribbon(0.14, 0, 0.075, LINE, true);
-    { const y = top, r0 = R * (1 - top / H); box(5, 0.08, r0 - 8 + 1.5, 0xb7ab95, cx, y + 0.02, cz + 7.5 + (r0 - 8) / 2, stat, false); }
+    // the road as one smooth ribbon, with kerbs, a dashed line and shoulders that follow the slope
+    const RL = ROAD_LINE, nl = RL.length, side = RL.map((p, i) => { const a = RL[Math.max(0, i - 1)], b = RL[Math.min(nl - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z); return [-(b.z - a.z) / l, (b.x - a.x) / l]; });   // to the right
+    const run = [0]; for (let i = 1; i < nl; i++) run.push(run[i - 1] + Math.hypot(RL[i].x - RL[i - 1].x, RL[i].z - RL[i - 1].z));
+    const strip = (offs, hgt, color, { dash = false, i0 = 0, i1 = nl - 1, tint = null } = {}) => { const P = [], C = [], I = [], m = offs.length;
+      for (let i = i0; i <= i1; i++) { offs.forEach((o, q) => { const x = RL[i].x + side[i][0] * o, z = RL[i].z + side[i][1] * o; P.push(x, hgt(x, z, RL[i].y, q), z); if (tint) { const t = tint(q, x, z); C.push(t.r, t.g, t.b); } });
+        if (i < i1 && !(dash && run[i] % 5 > 2.4)) for (let q = 0; q < m - 1; q++) { const a = (i - i0) * m + q; I.push(a, a + m, a + 1, a + 1, a + m, a + m + 1); } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (tint) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeVertexNormals();
+      const mm = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.92, side: THREE.DoubleSide, vertexColors: !!tint })); mm.receiveShadow = true; stat.add(mm); };
+    const up = d => (x, z, y) => y + d, HW = W / 2;
+    strip([-HW - 0.25, HW + 0.25], up(0.065), KERB, { i0: 1 }); strip([-HW, HW], up(0.1), ROAD); strip([-0.07, 0.07], up(0.115), LINE, { dash: true, i1: nl - 14 });
+    const i0 = RL.findIndex((p, i) => i > 8 && p.y > 0.12), i1 = RL.findIndex(p => p.y > top - 0.12), sc = [dirt, dirt.clone().lerp(g1, 0.4), g2.clone().lerp(g1, 0.6), g2.clone().lerp(g1, 0.6)];
+    for (const s of [-1, 1]) { const o = [0.2, 0.9, 1.8, 3.3].map(q => s * (HW + q)); strip(s < 0 ? o.reverse() : o, (x, z, y, q) => { const e = s < 0 ? 3 - q : q; return mountH(x, z) + [0.05, 0.05, 0.05, 0.03][e] - (inApron(x, z, 1) ? 0.3 : 0); }, 0xffffff, { i0, i1, tint: q => sc[s < 0 ? 3 - q : q] }); }
+    for (const L of PATHS) { const P = [], I = [];   // footpaths laid over the slope
+      L.forEach((q, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1, nx = -(b.z - a.z) / l, nz = (b.x - a.x) / l;
+        for (const o of [-1.3, -0.45, 0.45, 1.3]) { const x = q.x + nx * o, z = q.z + nz * o; P.push(x, mountH(x, z) + 0.2, z); } if (i < L.length - 1) for (let k = 0; k < 3; k++) { const e = i * 4 + k; I.push(e, e + 4, e + 1, e + 1, e + 4, e + 5); } });
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xc9bda6, roughness: 0.95, side: THREE.DoubleSide })); m.receiveShadow = true; stat.add(m); }
+    { const T = TURNAROUND; cyl(T.r + 0.25, T.r + 0.25, 0.1, KERB, T.x, top + 0.01, T.z, 32); cyl(T.r, T.r, 0.1, ROAD, T.x, top + 0.045, T.z, 32); }
     for (let k = 1; k < 26; k++) {
-      const t = k / 26, th = t * turns * Math.PI * 2, y = t * top, r = R * (1 - y / H) + W / 2 + 0.6, x = cx + Math.sin(th) * r, z = cz + Math.cos(th) * r;
+      const t = k / 26, th = t * turns * Math.PI * 2; if (th > turns * Math.PI * 2 - 0.8) continue; const y = t * top, r = R * (1 - y / H) + W / 2 + 0.6, x = cx + Math.sin(th) * r, z = cz + Math.cos(th) * r;
       kit('town', 'streetlight', x, y, z, th + Math.PI / 2, { h: 4.4 }); circles.push([x, z, 0.35]);
     }
     for (let k = 0; k < 420; k++) {
-      const a = rnd() * Math.PI * 2, r = 6 + rnd() * (R - 4), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = mountH(x, z), [bd] = roadAt(x, z);
-      if (bd < W / 2 + 1.6 || y < 0.5 || y > top - 0.5 || PLOTS.some(p => Math.abs(x - p.x) < p.w / 2 + 2.5 && Math.abs(z - p.z) < p.d / 2 + 2.5 || Math.abs(x - p.x) < p.w / 2 + 2 && z > p.z && z - p.z < p.d / 2 + 9)) continue;
+      const a = rnd() * Math.PI * 2, r = 6 + rnd() * (R - 4), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = mountH(x, z), [bd] = mountRoad(x, z);
+      if (bd < W / 2 + 1.9 || inApron(x, z, 2.6) || y < 0.5 || y > top - 0.5 || PLOTS.some(p => Math.abs(x - p.x) < p.w / 2 + 2.5 && Math.abs(z - p.z) < p.d / 2 + 2.5 || Math.abs(x - p.x) < p.w / 2 + 2 && z > p.z && z - p.z < p.d / 2 + 9)) continue;
       const q = k % 7; if (q === 5) { kit('nature', 'stone-large-' + (k % 2 ? 'd' : 'b'), x, y - 0.15, z, a, { w: 1.4 + rnd() * 1.6 }); circles.push([x, z, 0.8]); continue; }
       if (q === 6) { kit('nature', 'plant-bush-large', x, y - 0.05, z, a, { w: 1.2 + rnd() }); continue; }
       kit('nature', ['tree-pine-tall-a', 'tree-pine-round-a', 'tree-pine-round-c', 'tree-pine-round-a', 'tree-default'][q], x, y - 0.15, z, a, { h: 4 + rnd() * 3.2 }); circles.push([x, z, 0.5]);
@@ -106,7 +118,8 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   const hex = c => '#' + c.toString(16).padStart(6, '0');
   BUILDINGS.forEach(b => {
     const F = b.d / 2, fc = b.face || 1, g = new THREE.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = fc < 0 ? Math.PI : 0; stat.add(g);
-    box(b.w + 2, 0.3, b.d + 3, 0xd6cfc1, 0, 0.15, 0.8, g, false);
+    const pad = b.w + (b.id === 'cars' ? 7 : 2);
+    box(pad, 0.3, b.d + 3, 0xd6cfc1, 0, 0.15, 0.8, g, false);
     if (b.id === 'house') {
       kit('suburban', 'building-type-n', 0, 0.3, 0, 0, { fit: [b.w, b.d], look: 0 }, g);
       box(1.7, 0.04, 2.6, 0xc9b18a, b.dx, 0.32, F + 1.1, g, false); box(1.3, 0.05, 0.7, 0x8d6e63, b.dx, 0.34, F + 0.5, g, false);
@@ -129,13 +142,13 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     } else {
       const W = b.w / 2;
       box(b.w - 0.5, b.h - 0.1, b.d - 0.5, 0x3b3530, 0, b.h / 2 + 0.3, 0, g);
-      { const sh = new THREE.Group(); sh.position.y = 0.3; g.add(sh); kitShell(sh, { w: b.w, d: b.d, h: b.h, door: b.w * 0.36, wall: b.wall, win: b.w > 13 ? 'wall-window-wide-square-detailed' : 'wall-window-square-detailed' }); }
+      { const sh = new THREE.Group(); sh.position.y = 0.3; g.add(sh); kitShell(sh, { w: b.w, d: b.d, h: b.h, door: b.w * 0.36, wall: b.wall, win: 'wall-window-square-detailed' }); }
       // striped awning over the windows
       { const n = Math.round(b.w * 0.6 / 0.6), aw = b.w * 0.6; for (let i = 0; i < n; i++) { const s = box(aw / n, 0.08, 1.5, i % 2 ? 0xf6f1e6 : b.accent, -W * 0.28 - aw / 2 + (i + 0.5) * aw / n, 3.25, F + 0.75, g); s.rotation.x = 0.32; } }
-      const dark = b.id === 'casino';
-      box(b.w * 0.8, 1.3, 0.2, dark ? 0x2a1840 : b.accent, 0, b.h - 0.6, F + 0.05, g); sign(b.name.toUpperCase(), dark ? '#2a1840' : hex(b.accent), dark ? '#ffd54a' : '#fff', b.w * 0.76, 1.2, 0, b.h - 0.6, F + 0.17, g);
+      const dark = b.id === 'casino', sy = b.h < 5.2 ? b.h + 0.75 : b.h - 0.6;   // on the low shops the sign stands on the roof edge, clear of the door
+      box(b.w * 0.8, 1.3, 0.2, dark ? 0x2a1840 : b.accent, 0, sy, F + 0.22, g); sign(b.name.toUpperCase(), dark ? '#2a1840' : hex(b.accent), dark ? '#ffd54a' : '#fff', b.w * 0.76, 1.2, 0, sy, F + 0.34, g);
       if (b.id === 'barber') { for (let k = 0; k < 9; k++) cyl(0.17, 0.17, 0.24, [0x2f6fd6, 0xffffff, 0xd63a3a][k % 3], b.w * 0.36 + 1.3 - 2.6, 0.9 + k * 0.24, F + 0.3, 12, g); }
-      if (dark) { for (const x of [-W + 0.6, W - 0.6]) cyl(0.35, 0.35, b.h, 0xc9a227, x, b.h / 2 + 0.3, F + 0.4, 10, g); for (let i = -W + 1; i < W; i += 1.2) glow(0.3, 0.3, 0.1, i % 2.4 < 1.2 ? 0xffd54a : 0xff4fa3, i, b.h + 0.05, F + 0.32, g); for (const x of [-4, 0.6]) kit('nature', 'tree-palm-tall', x, 0.3, F + 1.8, x, { h: 4.4 }, g); }
+      if (dark) { for (const x of [-W + 0.6, W - 0.6]) cyl(0.35, 0.35, b.h, 0xc9a227, x, b.h / 2 + 0.3, F + 0.4, 10, g); for (let i = -W + 1; i < W; i += 1.2) glow(0.3, 0.3, 0.1, i % 2.4 < 1.2 ? 0xffd54a : 0xff4fa3, i, b.h + 0.2, F + 0.36, g); for (const x of [-4, 0.6]) kit('nature', 'tree-palm-tall', x, 0.3, F + 1.8, x, { h: 4.4 }, g); }
       if (b.id === 'tuning') { box(4.4, 3.2, 0.12, 0x9aa0a8, -W + 3, 1.9, F + 0.08, g); for (let k = 0; k < 5; k++) box(4.4, 0.05, 0.14, 0x6c7178, -W + 3, 0.6 + k * 0.6, F + 0.1, g); for (let k = 0; k < 4; k++) cyl(0.5, 0.5, 0.32, 0x1c1c1c, W - 0.2, 0.62 + k * 0.33, F + 1.6, 14, g); }
       if (b.id === 'build') { kit('nature', 'log-stack', -W + 1.6, 0.3, F + 1.6, Math.PI / 2, { w: 2.2 }, g); for (let k = 0; k < 6; k++) box(0.9, 0.28, 0.45, k % 2 ? 0xb5573f : 0xa84e38, -W + 4 + (k % 2) * 0.95, 0.46 + Math.floor(k / 2) * 0.29, F + 1.6, g); }
       if (b.id === 'furniture') { kit('home', 'tt-sofa', -W + 2.2, 0.3, F + 1.6, 0, { w: 2.4 }, g); kit('home', 'tt-floor-lamp', -W + 4.1, 0.3, F + 1.5, 0, { h: 2.1 }, g); }
@@ -145,7 +158,7 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
       for (const x of [-W * 0.45, W * 0.25]) { box(1.4, 0.8, 1, 0xc9cdd2, x, b.h + 1.2, -F * 0.4, g); cyl(0.3, 0.3, 0.06, 0x50555c, x, b.h + 1.62, -F * 0.4, 14, g); }
       kit('town', 'dumpster', -W * 0.4, 0.1, -F - 1.5, Math.PI, { w: 1.9 }, g); solids.push([b.x - W * 0.4 * fc - 1, b.z - fc * (F + 1.5) - 0.7, b.x - W * 0.4 * fc + 1, b.z - fc * (F + 1.5) + 0.7]);
     }
-    flat(b.w + 2, b.d + 3, b.x, b.z + 0.8 * fc, 0.3); block(b.x, b.z, b.w, b.d, b.h + 1.5);
+    flat(pad, b.d + 3, b.x, b.z + 0.8 * fc, 0.3); block(b.x, b.z, b.w, b.d, b.h + 1.5);
     const dx = b.id === 'house' ? b.x + b.dx : b.id === 'cars' ? b.x : b.x + b.w * 0.36 * fc, dz = b.z + (F + 1.4) * fc;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(dx, 0.36, dz); scene.add(ring); doors.push({ b, x: dx, z: dz, ring });
@@ -166,7 +179,7 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     kit('town', 'tt-mailbox', dx + 2.1, 0.13, front - 1.25, 0, { h: 1.25 }, g);
     for (const [ox, n, s] of [[-w * 0.3, 'plant-bush-large', 1.3], [w * 0.32, 'plant-bush-detailed', 1.2]]) if (Math.abs(ox - dx) > 1.5) kit('nature', n, ox, 0.14, d / 2 + 0.7, ox, { w: s }, g);
     for (let k = 0; k < 4; k++) { const ox = dx + (k < 2 ? -1 : 1) * (1.1 + (k % 2) * 0.5); kit('nature', ['flower-red-a', 'flower-yellow-a', 'flower-purple-a'][(k + ni) % 3], ox, 0.14, front - 1.4 - (k % 2) * 0.5, k, { h: 0.55 }, g); }
-    if (carName) { const ox = dx > 0 ? -w / 2 + 0.6 : w / 2 - 0.6; const len = front - d / 2 + (fc < 0 ? 3.2 : 1); box(2.5, 0.235, len, 0xaaa396, ox, 0.2475, d / 2 + len / 2, g, false);   // the driveway runs level into the pavement
+    if (carName) { const ox = dx > 0 ? -w / 2 + 0.6 : w / 2 - 0.6; const len = Math.abs((z === 50 ? 56 : z === -60 ? -52 : -40) - z) - d / 2; box(2.5, 0.235, len, 0xaaa396, ox, 0.2475, d / 2 + len / 2, g, false);   // the driveway runs level into the pavement
       kit('cars', carName, ox, 0.37, front + 0.1, 0, { w: 4 }, g); const cx = x + ox * fc, cz = z + fc * (front + 0.1); solids.push([cx - 1.05, cz - 2, cx + 1.05, cz + 2]); }
     if (ni % 4 === 1) { kit('town', ['tt-swing', 'tt-slide'][ni % 8 > 4 ? 1 : 0], -w * 0.2, 0.14, -d / 2 - 3.2, 0, { w: 3 }, g); }
     block(x, z, w + 0.3, d + 0.3, d * 0.9);
@@ -288,8 +301,8 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     const rect = (x0, z0, x1, z1, col, r = 0) => { c.fillStyle = col; c.beginPath(); c.roundRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k, r * k); c.fill(); };
     c.fillStyle = '#a9c98a'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
     for (let i = 0; i < 7; i++) { c.fillStyle = ['#97b877', '#8fb06f', '#89a969', '#83a263', '#7f9b60', '#8f9a70', '#a3a282'][i]; c.beginPath(); c.arc(X(MOUNT.x), Z(MOUNT.z), MOUNT.R * (1 - i * 0.11) * k, 0, 7); c.fill(); }
-    c.strokeStyle = '#6a6c70'; c.lineWidth = 4.6 * k; c.lineCap = 'round'; c.beginPath(); for (let i = 0; i <= 260; i++) { const t = i / 260, th = t * MOUNT.turns * Math.PI * 2, r = MOUNT.R * (1 - t * MOUNT.top / MOUNT.H); c.lineTo(X(MOUNT.x + Math.sin(th) * r), Z(MOUNT.z + Math.cos(th) * r)); } c.stroke();
-    rect(-2.5, -76, 2.5, -52, '#c4b79c'); rect(-32, 12.4, 4, 27, '#8dbb6b', 1.5); rect(-17.6, 6, 4, 14, '#8dbb6b', 1.5); rect(70, 8, 94, 32, '#8dbb6b', 1.5);
+    c.strokeStyle = '#6a6c70'; c.lineWidth = 4.6 * k; c.lineCap = 'round'; c.beginPath(); for (const p of ROAD_LINE) c.lineTo(X(p.x), Z(p.z)); c.stroke();
+    rect(-32, 12.4, 4, 27, '#8dbb6b', 1.5); rect(-17.6, 6, 4, 14, '#8dbb6b', 1.5); rect(70, 8, 94, 32, '#8dbb6b', 1.5);
     for (const [x0, z0, x1, z1] of [[-XMAX, -4, XMAX, 4], [-XMAX, -50, XMAX, -42], [-XMAX, 58, XMAX, 66], [-4, -46, 4, 0], [-52, 0, -44, 62], [44, 0, 52, 62]]) rect(x0, z0, x1, z1, '#6a6c70');
     rect(9, 9.5, 37, 26.5, '#8a8d93', 1); rect(-41.3, 6, -17.6, 12.1, '#8a8d93', 1); rect(-75.2, 41, -72.8, 57, '#c4b79c'); rect(-24.2, 43, -21.8, 57, '#c4b79c');
     c.fillStyle = '#5ab4e6'; for (const [x, z, r] of [[86, 25, 3.8], [-14, 18, 3.2]]) { c.beginPath(); c.arc(X(x), Z(z), r * k, 0, 7); c.fill(); }

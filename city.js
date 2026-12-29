@@ -250,7 +250,7 @@ export function open(api) {
   const { traffic, benchSeats, clouds, cloudMat, poolMat } = world;
   const hb = BUILDINGS.find(b => b.id === 'house'), hbX = hb.x + hb.dx, hbZ = hb.z + hb.d / 2 + 3.3;
 
-  const cityW = { scene, solids, circles, doors, out: (x, z) => Math.abs(x) > XMAX - 1 || z > 68.5 || z < -228 };
+  const cityW = { scene, solids, circles, doors, out: (x, z) => Math.abs(x) > XMAX - 1 || z > 68.5 || z < -238 };
 
   // ---------- player ----------
   const player = new THREE.Group(); scene.add(player);
@@ -1213,7 +1213,7 @@ export function open(api) {
     const PLOT_W = pl.w, PLOT_D = pl.d;
     const v = plotView[pl.id] = { g, pieces: new THREE.Group(), roofs: new THREE.Group(), house: null, door: null };
     g.add(v.pieces, v.roofs);
-    if (pl.y) box(PLOT_W + 0.6, 1.6, PLOT_D + 0.6, 0x9a917f, 0, -0.8, 0, g, false);
+    if (pl.y) box(PLOT_W + 0.6, 1.6, PLOT_D + 0.6, 0x9a917f, 0, -0.87, 0, g, false);
     v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa3b276, 0, 0.07, 0, g, false); world.grass(v.lawn, pl.x, pl.z); box(3.2, 0.17, 0.3, 0xc9bda6, 0, 0.085, PLOT_D / 2 - 0.05, g, false); flat(PLOT_W - 0.4, PLOT_D - 0.4, pl.x, pl.z, pl.y + 0.14);
     for (const [w, d, x, z] of [[PLOT_W, 0.25, 0, -PLOT_D / 2], [0.25, PLOT_D, -PLOT_W / 2, 0], [0.25, PLOT_D, PLOT_W / 2, 0], [PLOT_W / 2 - 1.6, 0.25, -PLOT_W / 4 - 0.8, PLOT_D / 2], [PLOT_W / 2 - 1.6, 0.25, PLOT_W / 4 + 0.8, PLOT_D / 2]])
       box(w, 0.22, d, 0xcfc8bb, x, 0.11, z, g, false);
@@ -1537,7 +1537,7 @@ export function open(api) {
   }
 
   // ---------- map with quick travel ----------
-  const MX0 = -XMAX, MX1 = XMAX, MZ0 = -228, MZ1 = 68;
+  const MX0 = -XMAX, MX1 = XMAX, MZ0 = -238, MZ1 = 68;
   let mapSpots = [];
   function drawMap() {
     const cvm = $('.c-mapc canvas'), Wd = 960, Ht = Math.round(Wd * (MZ1 - MZ0) / (MX1 - MX0));
@@ -1561,7 +1561,7 @@ export function open(api) {
       if (!own) { c.font = '600 11px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText(pl.price, X(pl.x), Z(pl.z) + 15); }
       mapSpots.push({ x: X(pl.x), z: Z(pl.z), r: Math.min(pl.w, 18) * k / 2, go: [pl.x, pl.z + pl.d / 2 + 1.6] });
     }
-    c.fillStyle = '#fff'; c.font = '700 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('PLOT AVENUE', X(-50), Z(-46)); c.fillText('MAIN STREET', X(-75), Z(0)); c.fillText('Park', X(-24), Z(24)); c.fillText('East park', X(80), Z(29)); c.fillText('SUNSET ROW', X(0), Z(62)); c.fillStyle = '#6b5a2a'; c.fillText('MOUNTAIN', X(0), Z(-222));
+    c.fillStyle = '#fff'; c.font = '700 12px -apple-system,Segoe UI,Roboto,sans-serif'; c.fillText('PLOT AVENUE', X(-50), Z(-46)); c.fillText('MAIN STREET', X(-75), Z(0)); c.fillText('Park', X(-24), Z(24)); c.fillText('East park', X(80), Z(29)); c.fillText('SUNSET ROW', X(0), Z(62)); c.fillStyle = '#6b5a2a'; c.fillText('MOUNTAIN', X(0), Z(-232));
     const p = drive ? { x: drive.x, z: drive.z } : player.position;
     c.fillStyle = '#e53935'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(X(p.x), Z(p.z), 8, 0, 7); c.fill(); c.stroke();
   }
