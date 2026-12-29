@@ -35,7 +35,7 @@ export const TURNAROUND = { x: MOUNT.x, z: MOUNT.z + 10.6, r: 4.4 };   // where 
 const ahead = (a, d) => { const p = spiral(a), q = spiral(a + 0.001), l = Math.hypot(q.x - p.x, q.z - p.z); return { x: p.x + (q.x - p.x) / l * d, z: p.z + (q.z - p.z) / l * d }; };   // d metres on along the spiral's tangent
 const p0 = spiral(A0), p1 = spiral(A1), TOPY = MOUNT.top;
 const line = (z0, z1, y) => Array.from({ length: Math.ceil(Math.abs(z1 - z0)) }, (_, i, n = Math.ceil(Math.abs(z1 - z0))) => ({ x: 0, z: z0 + (z1 - z0) * i / n, y }));
-const LOWER = [...line(-50.1, -66, 0), ...bend({ x: 0, z: -66, y: 0 }, { x: 0, z: -71.5 }, ahead(A0, -5), p0, 14)];
+const LOWER = [...line(-49.95, -66, 0), ...bend({ x: 0, z: -66, y: 0 }, { x: 0, z: -71.5 }, ahead(A0, -5), p0, 14)];
 const UPPER = [...bend(p1, ahead(A1, 9), { x: 0, z: MOUNT.z + 21.5 }, { x: 0, z: MOUNT.z + 12.5, y: TOPY }, 24), ...line(MOUNT.z + 11.5, MOUNT.z + 6.3, TOPY), { x: 0, z: MOUNT.z + 6.3, y: TOPY }];
 export const ROAD_LINE = [...LOWER, ...Array.from({ length: 599 }, (_, i) => spiral(A0 + (A1 - A0) * (i + 1) / 600)), ...UPPER];
 const alongLine = (L, x, z, best) => { for (let i = 0; i < L.length - 1; i++) { const a = L[i], b = L[i + 1], ex = b.x - a.x, ez = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / (ex * ex + ez * ez))), d = Math.hypot(a.x + ex * t - x, a.z + ez * t - z); if (d < best[0]) { best[0] = d; best[1] = a.y + (b.y - a.y) * t; } } };

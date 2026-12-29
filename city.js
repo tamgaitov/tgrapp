@@ -105,8 +105,9 @@ const CSS = `
 #city .c-toast{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(20,20,30,.85);color:#fff;padding:9px 16px;
   border-radius:12px;font-size:14px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;text-align:center}
 #city .c-toast.on{opacity:1}
-#city .c-jump{position:absolute;right:136px;bottom:calc(44px + env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;border:none;background:rgba(255,255,255,.85);font-family:inherit;font-weight:700;font-size:13px;color:#1c1c24;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;display:none}
+#city .c-jump{position:absolute;right:36px;bottom:calc(140px + env(safe-area-inset-bottom));width:72px;height:72px;border-radius:50%;border:none;background:rgba(255,255,255,.85);font-family:inherit;font-weight:700;font-size:13px;color:#1c1c24;box-shadow:0 6px 18px rgba(0,0,0,.2);cursor:pointer;display:none}
 #city.touch .c-jump{display:block}
+#city .c-act2.on~.c-jump{bottom:calc(208px + env(safe-area-inset-bottom))}
 #city.driving .c-jump,#city.editing .c-jump,#city.seated .c-jump{display:none!important}
 #city .c-act small{display:block;font-size:11px;opacity:.75;font-weight:600}
 #city .c-act2{position:absolute;right:24px;bottom:calc(140px + env(safe-area-inset-bottom));min-width:96px;height:56px;padding:0 18px;border-radius:28px;border:none;background:#3d3a8c;color:#fff;font-family:inherit;font-weight:700;font-size:15px;box-shadow:0 6px 18px rgba(0,0,0,.25);display:none;cursor:pointer}
@@ -135,22 +136,25 @@ const CSS = `
 #city .c-phone.on{display:flex}
 #city .c-pill{white-space:nowrap}
 #city .c-hint{max-width:92%;white-space:normal;text-align:center}
+#city.touch .c-hint{max-width:min(92%,calc(100% - 330px))}
 @media (max-width:620px){
   #city .c-top{gap:5px;left:8px;right:8px}
   #city .c-pill{padding:6px 9px;font-size:13.5px;gap:5px}
   #city .c-clock .ph,#city .c-view .vw,#city .c-phone .vw,#city .c-mapb .vw{display:none}
   #city .c-snd,#city .c-close{width:34px;height:34px;padding:0;flex:none}
   #city .c-top{flex-wrap:wrap;row-gap:6px} #city .c-sp{flex:0 0 100%;height:0} #city .c-close{position:absolute;right:0;top:0}
-  #city .c-hint{bottom:calc(200px + env(safe-area-inset-bottom))}
+  #city .c-hint,#city.touch .c-hint{bottom:calc(230px + env(safe-area-inset-bottom));max-width:70%}
   #city .c-tasks{top:calc(98px + env(safe-area-inset-top))}
   #city .c-coins svg{width:16px;height:16px}
 }
 #city .c-mapw{position:absolute;inset:0;background:rgba(10,12,20,.45);display:none;align-items:center;justify-content:center;padding:14px}
 #city .c-mapw.on{display:flex}
-#city .c-mapc{background:#fff;border-radius:18px;width:100%;max-width:900px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+#city .c-mapc{background:#fff;border-radius:18px;width:100%;max-width:900px;max-height:100%;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 #city .c-mapc small{color:#888;flex:1}
 #city .c-mapc button{border:none;border-radius:10px;padding:8px 12px;background:#eef1f5;font-family:inherit;font-weight:700;font-size:14px;cursor:pointer}
-#city .c-mapc canvas{display:block;width:100%;touch-action:none;cursor:pointer}
+#city .c-mapc .c-shop-h{flex:none}
+#city .c-maps{overflow-y:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#city .c-mapc canvas{display:block;width:100%;touch-action:pan-y;cursor:pointer}
 #city .c-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2b5a7a}
 `;
 
@@ -174,7 +178,7 @@ export function open(api) {
     <div class="c-build"><div class="c-bsel"><b></b><button data-b="rot">Rotate</button><button data-b="del">Remove</button><button data-b="ok" class="c-pri">OK</button></div>
       <div class="c-row"><div class="c-tabs c-btabs" style="flex:1"></div><button class="c-pri c-bdone">Done</button></div><div class="c-inv c-pal"></div></div>
     <div class="c-shop"><div class="c-shop-card"><div class="c-shop-h"><b></b><span></span><button class="c-shop-x">Close</button></div><div class="c-grid"></div></div></div>
-    <div class="c-mapw"><div class="c-mapc"><div class="c-shop-h"><b>Map</b><small>Tap a place to go there</small><button class="c-mapx">Close</button></div><canvas></canvas></div></div>
+    <div class="c-mapw"><div class="c-mapc"><div class="c-shop-h"><b>Map</b><small>Tap a place to go there</small><button class="c-mapx">Close</button></div><div class="c-maps"><canvas></canvas></div></div></div>
     <div class="c-toast"></div><div class="c-fade"></div>`;
   document.body.appendChild(root);
   const $ = s => root.querySelector(s);
@@ -1217,6 +1221,7 @@ export function open(api) {
     v.lawn = box(PLOT_W - 0.4, 0.14, PLOT_D - 0.4, 0xa3b276, 0, 0.07, 0, g, false); world.grass(v.lawn, pl.x, pl.z); box(3.2, 0.17, 0.3, 0xc9bda6, 0, 0.085, PLOT_D / 2 - 0.05, g, false); flat(PLOT_W - 0.4, PLOT_D - 0.4, pl.x, pl.z, pl.y + 0.14);
     for (const [w, d, x, z] of [[PLOT_W, 0.25, 0, -PLOT_D / 2], [0.25, PLOT_D, -PLOT_W / 2, 0], [0.25, PLOT_D, PLOT_W / 2, 0], [PLOT_W / 2 - 1.6, 0.25, -PLOT_W / 4 - 0.8, PLOT_D / 2], [PLOT_W / 2 - 1.6, 0.25, PLOT_W / 4 + 0.8, PLOT_D / 2]])
       box(w, 0.22, d, 0xcfc8bb, x, 0.11, z, g, false);
+    if (!pl.y) for (const e of [-52, -6, 56]) { const gap = e - pl.z - PLOT_D / 2; if (gap > 0.05 && gap < 2.5) box(3.2, 0.12, gap, 0xc9bda6, 0, 0.06, PLOT_D / 2 + gap / 2, g, false); }   // from the gate to the pavement
     cyl(0.06, 0.06, 1.6, 0x666666, Math.min(4.2, PLOT_W / 2 - 1.6), 0.8, PLOT_D / 2 + 0.1, 6, g);
     plotSign(pl);
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
@@ -1229,7 +1234,9 @@ export function open(api) {
     if (v.house) { v.g.remove(v.house); v.house.traverse(o => { if (o.geometry) o.geometry.dispose(); }); v.house = null; }
     if (v.door) { scene.remove(v.door.ring); v.door.ring.geometry.dispose(); doors.splice(doors.indexOf(v.door), 1); v.door = null; }
     if (!hs) return;
-    const hg = new THREE.Group(); hg.position.set(0, 0, HOUSE_Z); hs.build(hg, H); v.g.add(hg); v.house = hg; onKits(() => { if (v.house === hg) bake(hg); });
+    const hg = new THREE.Group(); hg.position.set(0, 0, HOUSE_Z); hs.build(hg, H); v.g.add(hg); v.house = hg;
+    { const x0 = hs.dx || 0, a = hs.d / 2, e = pl.d / 2 - HOUSE_Z - 0.2, t = Math.abs(x0) < 0.9 ? e : Math.max(a + 0.7, e - 2.2);   // the path from the gate to the front door
+      box(1.4, 0.03, t - a, 0xc9bda6, x0, 0.15, (a + t) / 2, hg, false); if (t < e) { box(Math.abs(x0) + 1.4, 0.03, 1.4, 0xc9bda6, x0 / 2, 0.151, t, hg, false); box(1.4, 0.03, e - t, 0xc9bda6, 0, 0.15, (t + e) / 2, hg, false); } } onKits(() => { if (v.house === hg) bake(hg); });
     if (!d) return; // for sale with the house: no way in yet
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
     const dx = pl.x + (hs.dx || 0), dz = pl.z + HOUSE_Z + hs.d / 2 + 1.5;
@@ -1565,7 +1572,11 @@ export function open(api) {
     const p = drive ? { x: drive.x, z: drive.z } : player.position;
     c.fillStyle = '#e53935'; c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.arc(X(p.x), Z(p.z), 8, 0, 7); c.fill(); c.stroke();
   }
-  function openMap() { if (building || editing) return; modalOn = true; stopInput(); drawMap(); $('.c-mapw').classList.add('on'); }
+  function openMap() { if (building || editing) return; modalOn = true; stopInput(); drawMap(); $('.c-mapw').classList.add('on');
+    // the whole map if the window is tall enough for it, else it scrolls and opens where you are
+    const box = $('.c-maps'), cvm = $('.c-mapc canvas'), room = $('.c-mapw').clientHeight - 28 - $('.c-mapc .c-shop-h').offsetHeight;
+    $('.c-mapc').style.maxWidth = Math.max(480, Math.min(900, Math.floor(room * cvm.width / cvm.height))) + 'px';
+    box.scrollTop = ((drive ? drive.z : player.position.z) - MZ0) / (MZ1 - MZ0) * cvm.offsetHeight - box.clientHeight / 2; }
   const closeMap = () => { modalOn = false; $('.c-mapw').classList.remove('on'); };
   $('.c-mapb').addEventListener('click', e => { e.stopPropagation(); openMap(); });
   $('.c-mapx').addEventListener('click', closeMap);

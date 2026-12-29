@@ -53,14 +53,15 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   const zebraZ = (x, z) => { for (let i = -3; i <= 3; i += 1.2) box(3.2, 0.02, 0.6, LINE, x, 0.106, z + i, stat, false); };
   void zebraZ; zebraX(-14, 0); for (const x of [-48, 0, 48]) for (let i = -3; i <= 3; i += 1.2) box(0.6, 0.02, 2.6, LINE, x + i, 0.106, x ? 7.4 : -7.4, stat, false);
   // pavements with a kerb; they stop at the crossings
-  const walkX = (z, gaps, x0 = -X1, x1 = X1) => { let a = x0; for (const g of [...gaps, null]) { const b = g === null ? x1 : g - 4; if (b > a) { box(b - a, 0.24, 2, WALK, (a + b) / 2, 0.12, z, stat, false); flat(b - a, 2, (a + b) / 2, z, 0.24); box(b - a, 0.25, 0.18, KERB, (a + b) / 2, 0.125, z + (Math.abs(z % 46) === 5 || z === 57 || z === -41 ? 1 : -1) * 0, stat, false); } if (g !== null) a = g + 4; } };
+  const walkX = (z, gaps, x0 = -X1, x1 = X1, hw = 4) => { let a = x0; for (const g of [...gaps, null]) { const b = g === null ? x1 : g - hw; if (b > a) { box(b - a, 0.24, 2, WALK, (a + b) / 2, 0.12, z, stat, false); flat(b - a, 2, (a + b) / 2, z, 0.24); box(b - a, 0.25, 0.18, KERB, (a + b) / 2, 0.125, z + (Math.abs(z % 46) === 5 || z === 57 || z === -41 ? 1 : -1) * 0, stat, false); } if (g !== null) a = g + hw; } };
   const walkZ = (x, z0, z1) => { box(2, 0.24, z1 - z0, WALK, x, 0.12, (z0 + z1) / 2, stat, false); flat(2, z1 - z0, x, (z0 + z1) / 2, 0.24); };
-  walkX(-5, [0]); walkX(5, [-48, 48]); walkX(-41, [0]); walkX(-51, [0]); walkX(57, [-48, 48]); walkX(67, []);
+  walkX(-5, [0]); walkX(5, [-48, 48]); walkX(-41, [0]); walkX(-51, [0], -X1, X1, 2.65);   // the mountain road is narrower
+  walkX(57, [-48, 48]); walkX(67, []);
   for (const x of [-5, 5]) walkZ(x, -40, -6); for (const x of [-53, -43, 43, 53]) walkZ(x, 6, 56);
   noTree.push([-54.5, 0, -41.5, 60], [41.5, 0, 54.5, 60], [-96, 55, 96, 69], [-96, -53, 96, -39], [-96, -7, 96, 7], [-7, -42, 7, -4], [-4.2, -82, 13, -50]);
   const post = (t, bg, x, z, w = 3.6) => { sign(t, bg, '#fff', w, 0.7, x, 2.6, z); const b = sign(t, bg, '#fff', w, 0.7, x, 2.6, z - 0.02); b.rotation.y = Math.PI; cyl(0.06, 0.06, 2.6, 0x5a5d62, x - w / 2 + 0.2, 1.3, z - 0.1, 6); cyl(0.06, 0.06, 2.6, 0x5a5d62, x + w / 2 - 0.2, 1.3, z - 0.1, 6); };
   post('SUNSET ROW', '#b8613a', -39.6, 55.4); post('MOUNTAIN', '#7a5c1e', 6, -52.6, 3.2); post('PLOT AVENUE', '#5b7046', 8.6, -39.4); post('MAIN STREET', '#4a5a78', -8.4, -6.6);
-  flat(4.8, 16, 0, -58, 0.1);
+  box(5.3, 0.06, 2.4, KERB, 0, 0.03, -51.2, stat, false); flat(4.8, 16, 0, -58, 0.1);
 
   // ---------- skyline: far behind Sunset Row and beyond both ends of the streets, out of reach ----------
   { const SK = ['building-skyscraper-a', 'building-skyscraper-b', 'building-skyscraper-c', 'building-skyscraper-d', 'building-skyscraper-e'], LOW = ['building-j', 'building-k', 'building-l', 'building-m', 'building-i', 'building-n'];
@@ -68,6 +69,7 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     for (let i = 0; i < 7; i++) for (const sx of [-1, 1]) { const z = [-70, -46, -22, 2, 26, 45, 78][i]; if (Math.abs(z) < 9 || Math.abs(z + 46) < 9 || Math.abs(z - 62) < 9) continue; kit('commercial', LOW[(i * 2 + (sx > 0 ? 3 : 0)) % LOW.length], sx * 134, 0, z, -sx * Math.PI / 2, { w: 16, look: [5, 2, 7, 0, 4][(i + (sx > 0 ? 2 : 0)) % 5] }); } }
 
   // ---------- the Mountain ----------
+  const hillLamps = [];
   { const { x: cx, z: cz, R, H, turns, top, W } = MOUNT, S = R + 5, N = 160, st = 2 * S / N, pos = [], col = [], idx = [];
     const g1 = mul(0x86ab5a), g2 = mul(0x6f8f4c), rock = mul(0x9a917f), dirt = mul(0xa39573), c = new THREE.Color();
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
@@ -98,9 +100,9 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
         for (const o of [-1.3, -0.45, 0.45, 1.3]) { const x = q.x + nx * o, z = q.z + nz * o; P.push(x, mountH(x, z) + 0.2, z); } if (i < L.length - 1) for (let k = 0; k < 3; k++) { const e = i * 4 + k; I.push(e, e + 4, e + 1, e + 1, e + 4, e + 5); } });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xc9bda6, roughness: 0.95, side: THREE.DoubleSide })); m.receiveShadow = true; stat.add(m); }
     { const T = TURNAROUND; cyl(T.r + 0.25, T.r + 0.25, 0.1, KERB, T.x, top + 0.01, T.z, 32); cyl(T.r, T.r, 0.1, ROAD, T.x, top + 0.045, T.z, 32); }
-    for (let k = 1; k < 26; k++) {
+    for (let k = 1; k < 26; k++) {   // lamps
       const t = k / 26, th = t * turns * Math.PI * 2; if (th > turns * Math.PI * 2 - 0.8) continue; const y = t * top, r = R * (1 - y / H) + W / 2 + 0.6, x = cx + Math.sin(th) * r, z = cz + Math.cos(th) * r;
-      kit('town', 'streetlight', x, y, z, th + Math.PI / 2, { h: 4.4 }); circles.push([x, z, 0.35]);
+      hillLamps.push([kit('town', 'streetlight', x, y, z, th - Math.PI / 2, { h: 4.4 }), x, y, z]); circles.push([x, z, 0.35]);
     }
     for (let k = 0; k < 420; k++) {
       const a = rnd() * Math.PI * 2, r = 6 + rnd() * (R - 4), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = mountH(x, z), [bd] = mountRoad(x, z);
@@ -118,8 +120,8 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   const hex = c => '#' + c.toString(16).padStart(6, '0');
   BUILDINGS.forEach(b => {
     const F = b.d / 2, fc = b.face || 1, g = new THREE.Group(); g.position.set(b.x, 0, b.z); g.rotation.y = fc < 0 ? Math.PI : 0; stat.add(g);
-    const pad = b.w + (b.id === 'cars' ? 7 : 2);
-    box(pad, 0.3, b.d + 3, 0xd6cfc1, 0, 0.15, 0.8, g, false);
+    const ext = Math.abs(b.z) < 20 ? 1.7 : 0.7, pad = b.w + (b.id === 'cars' ? 7 : 2);
+    box(pad, 0.3, b.d + 3 + ext, 0xd6cfc1, 0, 0.15, 0.8 + ext / 2, g, false);   // reaches the pavement
     if (b.id === 'house') {
       kit('suburban', 'building-type-n', 0, 0.3, 0, 0, { fit: [b.w, b.d], look: 0 }, g);
       box(1.7, 0.04, 2.6, 0xc9b18a, b.dx, 0.32, F + 1.1, g, false); box(1.3, 0.05, 0.7, 0x8d6e63, b.dx, 0.34, F + 0.5, g, false);
@@ -158,7 +160,7 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
       for (const x of [-W * 0.45, W * 0.25]) { box(1.4, 0.8, 1, 0xc9cdd2, x, b.h + 1.2, -F * 0.4, g); cyl(0.3, 0.3, 0.06, 0x50555c, x, b.h + 1.62, -F * 0.4, 14, g); }
       kit('town', 'dumpster', -W * 0.4, 0.1, -F - 1.5, Math.PI, { w: 1.9 }, g); solids.push([b.x - W * 0.4 * fc - 1, b.z - fc * (F + 1.5) - 0.7, b.x - W * 0.4 * fc + 1, b.z - fc * (F + 1.5) + 0.7]);
     }
-    flat(pad, b.d + 3, b.x, b.z + 0.8 * fc, 0.3); block(b.x, b.z, b.w, b.d, b.h + 1.5);
+    { const ext = Math.abs(b.z) < 20 ? 1.7 : 0.7; flat(pad, b.d + 3 + ext, b.x, b.z + (0.8 + ext / 2) * fc, 0.3); } block(b.x, b.z, b.w, b.d, b.h + 1.5);
     const dx = b.id === 'house' ? b.x + b.dx : b.id === 'cars' ? b.x : b.x + b.w * 0.36 * fc, dz = b.z + (F + 1.4) * fc;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.7, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.85 }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(dx, 0.36, dz); scene.add(ring); doors.push({ b, x: dx, z: dz, ring });
@@ -168,19 +170,20 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   // [x, z, facing, model, look, width, depth, car]
   const NB = [[-84, -30, -1, 'd', 5, 10, 7, 'sedan'], [-66, -30, -1, 'a', 2, 9, 7.5], [-48, -30, -1, 'j', 7, 10, 7, 'suv'], [-22, -30, -1, 'f', 0, 8.6, 8.4], [40, -30, -1, 'o', 4, 9, 7.6, 'truck'], [88, -30, -1, 'c', 1, 9, 7.4],
     [-12.8, -14, 1, 'i', 6, 8.4, 7], [-64, -60, 1, 'u', 4, 9, 7.6, 'van'], [-24.5, -60, 1, 't', 3, 8, 8.4], [33, -60, 1, 'k', 5, 7.4, 8.4, 'hatchback-sports'], [72, -60, 1, 'm', 2, 8.6, 8.6],
-    [-88, 50, 1, 'h', 2, 9, 7], [-60, 50, 1, 'e', 3, 9, 7.4, 'suv-luxury'], [-35.5, 50, 1, 'n', 7, 10, 8], [17, 50, 1, 'c', 6, 9, 7.4, 'sedan'], [64, 50, 1, 'o', 1, 9, 7.6]];
+    [-88, 47.9, 1, 'h', 2, 9, 7], [-60, 47.9, 1, 'e', 3, 9, 7.4, 'suv-luxury'], [-35.5, 48.8, 1, 'n', 7, 10, 8], [17, 47.9, 1, 'c', 6, 9, 7.4, 'sedan'], [64, 47.9, 1, 'o', 1, 9, 7.6]];
   NB.forEach(([x, z, fc, m, look, w, d, carName], ni) => {
     const g = new THREE.Group(); g.position.set(x, -0.13, z); g.rotation.y = fc < 0 ? Math.PI : 0; stat.add(g);   // the yard is the town's own grass: things made for a 0.14 base stand right on it
     const dx = doorOf('building-type-' + m, w, d), Y = d + 5, front = 0.8 + Y / 2, HW = w / 2 + 2;
     kit('suburban', 'building-type-' + m, 0, 0.14, 0, 0, { fit: [w, d], look }, g);
-    box(1.3, 0.03, front - d / 2, 0xc9bda6, dx, 0.15, d / 2 + (front - d / 2) / 2, g, false);
+    const P = Math.abs((z > 40 ? 56 : z === -60 ? -52 : z === -14 ? -6 : -40) - z);   // from the middle of the house to its pavement
+    box(1.3, 0.03, P - d / 2, 0xc9bda6, dx, 0.15, d / 2 + (P - d / 2) / 2, g, false);
     if (ni % 3) { for (const sx of [-1, 1]) for (let q = -Y / 2 + 1; q < Y / 2; q += 1.76) kit('town', 'tt-hedge', sx * HW, 0, 0.8 + q, Math.PI / 2, { w: 1.8 }, g); }
     else for (const sx of [-1, 1]) { for (let q = -Y / 2 + 0.3; q < Y / 2; q += 0.75) box(0.1, 0.9, 0.14, 0xf0ece2, sx * HW, 0.45, 0.8 + q, g); for (const y of [0.35, 0.7]) box(0.06, 0.08, Y, 0xf0ece2, sx * HW, y, 0.8, g); }
     kit('town', 'tt-mailbox', dx + 2.1, 0.13, front - 1.25, 0, { h: 1.25 }, g);
     for (const [ox, n, s] of [[-w * 0.3, 'plant-bush-large', 1.3], [w * 0.32, 'plant-bush-detailed', 1.2]]) if (Math.abs(ox - dx) > 1.5) kit('nature', n, ox, 0.14, d / 2 + 0.7, ox, { w: s }, g);
     for (let k = 0; k < 4; k++) { const ox = dx + (k < 2 ? -1 : 1) * (1.1 + (k % 2) * 0.5); kit('nature', ['flower-red-a', 'flower-yellow-a', 'flower-purple-a'][(k + ni) % 3], ox, 0.14, front - 1.4 - (k % 2) * 0.5, k, { h: 0.55 }, g); }
-    if (carName) { const ox = dx > 0 ? -w / 2 + 0.6 : w / 2 - 0.6; const len = Math.abs((z === 50 ? 56 : z === -60 ? -52 : -40) - z) - d / 2; box(2.5, 0.235, len, 0xaaa396, ox, 0.2475, d / 2 + len / 2, g, false);   // the driveway runs level into the pavement
-      kit('cars', carName, ox, 0.37, front + 0.1, 0, { w: 4 }, g); const cx = x + ox * fc, cz = z + fc * (front + 0.1); solids.push([cx - 1.05, cz - 2, cx + 1.05, cz + 2]); }
+    if (carName) { const ox = dx > 0 ? -w / 2 + 0.6 : w / 2 - 0.6; const len = P - d / 2, cz0 = Math.min(front + 0.1, P - 2.3); box(2.5, 0.235, len, 0xaaa396, ox, 0.2475, d / 2 + len / 2, g, false);   // the driveway runs level into the pavement
+      kit('cars', carName, ox, 0.37, cz0, 0, { w: 4 }, g); const cx = x + ox * fc, cz = z + fc * cz0; solids.push([cx - 1.05, cz - 2, cx + 1.05, cz + 2]); }
     if (ni % 4 === 1) { kit('town', ['tt-swing', 'tt-slide'][ni % 8 > 4 ? 1 : 0], -w * 0.2, 0.14, -d / 2 - 3.2, 0, { w: 3 }, g); }
     block(x, z, w + 0.3, d + 0.3, d * 0.9);
     const z0 = z + fc * 0.8 - Y / 2, z1 = z + fc * 0.8 + Y / 2; solids.push([x - HW - 0.35, z0, x - HW + 0.35, z1], [x + HW - 0.35, z0, x + HW + 0.35, z1]);
@@ -240,8 +243,15 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
     const hd = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.4), lampHead); hd.position.set(x, 4.38, z); stat.add(hd); circles.push([x, z, 0.28]);
     const p = new THREE.Mesh(poolGeo, poolMat); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.29, z); p.renderOrder = 1; pools.add(p);
   }
-  for (const [x, z, r] of [[-43, -6.3, Math.PI], [3.5 + 20, 6.3, 0], [44 - 1, -6.3, Math.PI], [70, 6.3, 0], [-70, -40, 0], [36, -40, 0], [-34, -52, Math.PI], [66, 56, 0]]) bench(x, z, z < 0 && z > -10 || z === -52 ? 0 : Math.PI, 0.1);
-  for (const [x, z] of [[-40.6, -6.4], [26.2, 6.4], [-67.6, -40], [38.6, -40], [69, 56.2], [-11.8, 6.6]]) bin(x, z, 0.1);
+  // the mountain lamps: a glowing head at the tip of the arm and a pool of light that lies along the slope
+  {
+    for (const [g, x, y, z] of hillLamps) {
+      const hd = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.07, 0.16), lampHead); hd.rotation.y = g.rotation.y; hd.position.set(-0.43, 4.09, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y).add(new THREE.Vector3(x, y, z)); stat.add(hd);   // right under the lamp's hood
+      const px = hd.position.x, pz = hd.position.z, e = 0.8, n = new THREE.Vector3((mountRoad(px - e, pz)[1] - mountRoad(px + e, pz)[1]) / (2 * e), 1, (mountRoad(px, pz - e)[1] - mountRoad(px, pz + e)[1]) / (2 * e)).normalize();
+      const p = new THREE.Mesh(poolGeo, poolMat); p.scale.setScalar(0.8); p.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n); p.position.set(px, mountRoad(px, pz)[1] + 0.2, pz); p.renderOrder = 1; pools.add(p);
+    } }
+  for (const [x, z, r] of [[-43, -6.3, Math.PI], [3.5 + 20, 6.3, 0], [44 - 1, -6.3, Math.PI], [70, 6.3, 0], [-70, -40, 0], [36, -40, 0], [-34, -52, Math.PI], [70.4, 56, 0]]) bench(x, z, z < 0 && z > -10 || z === -52 ? 0 : Math.PI, 0.1);
+  for (const [x, z] of [[-40.6, -6.4], [26.2, 6.4], [-67.6, -40], [38.6, -40], [72.6, 56.2], [-11.8, 6.6]]) bin(x, z, 0.1);
   for (const [x, z] of [[-71, 5.7], [40.8, -5.7], [-12, -41.4], [-55, 57.3]]) { kit('town', 'firehydrant', x, 0.24, z, 0, { h: 0.95 }); circles.push([x, z, 0.35]); }
   for (const [x, z, r] of [[5.6, -5.6, 0], [-5.6, -40.4, Math.PI], [-42.6, 5.6, 0], [42.4, 5.6, Math.PI], [-53.4, 56.4, 0], [53.4, 56.4, Math.PI]]) { kit('town', 'trafficlight-b', x, 0.24, z, r, { h: 4.6 }); circles.push([x, z, 0.35]); }
 
