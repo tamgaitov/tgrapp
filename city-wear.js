@@ -1,5 +1,6 @@
 import { bodyPart, fabric } from './city-body.js';
-// Clothes for your character (tops, bottoms, shoes, hats, accessories) sold in the Clothes shop,
+import { hairGeo, eyesGeo, HAIR_MAT } from './city-hair.js';
+// and the free look picked at the Barber: skin tone, eyes, hairstyle, hair colour and beard (their shapes are in city-hair.js).
 // and the free look picked at the Barber: skin tone, eyes, hairstyle, hair colour and beard.
 // buildChar(g, h, outfit, look) builds the character and returns its moving parts.
 // The body is the blocky R15 rig from BlockyCharacter.fbx (city-body.js), coloured by the outfit, with a classic smiley face.
@@ -185,6 +186,8 @@ export const WEAR = W.map(w => ({ ...w, free: FREE.has(w.id), optional: OPTIONAL
 export const WEAR_BY = Object.fromEntries(WEAR.map(w => [w.id, w]));
 
 // The body: legs and arms bend at the hip/shoulder and at the knee/elbow; torso and head are groups of their own, so everything can be animated.
+// how hats press the hair (hairGeo's hat); null: the hair stays as it is
+const HAT_FIT = { phones: null, ears: null, bunny: null, halo: null, crown: null, band: { y: 2.33, r: 0.315, band: true } };
 const KNEE = 0.55, ELBOW = 1.43;
 export function buildChar(g, h, outfit, look) {
   const o = { ...DEFAULT_OUTFIT, ...(outfit || {}) }, L = lookFrom(look, outfit), SKIN = L.skin;
@@ -261,66 +264,14 @@ export function buildChar(g, h, outfit, look) {
   }
   // ---------- head and face ----------
   part('Head', SKIN, head);
-  const ec = L.eyec, brow = L.hair === 'bald' ? 0x3a2a1e : L.hairc, blk = 0x16161a;
-  for (const sx of [-1, 1]) {
-    const x = sx * 0.13;
-    if (L.eyes === 'round') { F(0.13, 0.12, 0.02, 0xffffff, x, 2.16, 0.285); F(0.07, 0.08, 0.03, ec, x, 2.155, 0.29); }
-    else if (L.eyes === 'big') { F(0.15, 0.15, 0.02, 0xffffff, x, 2.17, 0.285); F(0.09, 0.1, 0.03, ec, x, 2.16, 0.29); F(0.03, 0.03, 0.035, 0xffffff, x + 0.025, 2.19, 0.292); }
-    else if (L.eyes === 'calm') { F(0.12, 0.05, 0.03, ec, x, 2.15, 0.29); F(0.13, 0.025, 0.032, SKIN, x, 2.18, 0.29); }
-    else if (L.eyes === 'lash') { F(0.12, 0.11, 0.02, 0xffffff, x, 2.16, 0.285); F(0.07, 0.08, 0.03, ec, x, 2.155, 0.29); F(0.15, 0.025, 0.035, blk, x + sx * 0.01, 2.22, 0.29); F(0.03, 0.04, 0.035, blk, x + sx * 0.08, 2.235, 0.29); }
-    else if (L.eyes === 'sharp') { F(0.13, 0.07, 0.02, 0xffffff, x, 2.16, 0.285); F(0.06, 0.07, 0.03, ec, x - sx * 0.01, 2.16, 0.29); F(0.15, 0.03, 0.035, brow, x, 2.205, 0.29).rotation.z = sx * 0.25; }
-    else F(0.085, 0.15, 0.03, blk, x * 0.85, 2.18, 0.29);  // classic smiley: two tall black eyes, no brows
-    if (['round', 'big', 'calm'].includes(L.eyes)) F(0.14, 0.03, 0.03, brow, x, 2.26, 0.288);
-  }
-  for (let i = -4; i <= 4; i++) { const a = i * 0.27; F(0.06, 0.032, 0.03, blk, Math.sin(a) * 0.16, 2.1 - Math.cos(a) * 0.1, 0.29).rotation.z = a; }  // smile
-  // beard
-  const bc = L.hair === 'bald' && L.hairc === DEFAULT_LOOK.hairc ? 0x2a1f15 : L.hairc, sb = mix(SKIN, bc, 0.45);
-  if (L.beard === 'stubble') { F(0.6, 0.18, 0.03, sb, 0, 1.92, 0.27); for (const s of [-1, 1]) F(0.04, 0.24, 0.4, sb, s * 0.285, 2, 0.04); }
-  else if (L.beard === 'mous') F(0.24, 0.05, 0.04, bc, 0, 2.05, 0.3);
-  else if (L.beard === 'handle') { F(0.26, 0.05, 0.04, bc, 0, 2.05, 0.3); for (const s of [-1, 1]) F(0.05, 0.12, 0.04, bc, s * 0.14, 2, 0.3); }
-  else if (L.beard === 'goatee') { F(0.22, 0.05, 0.04, bc, 0, 2.05, 0.3); F(0.16, 0.12, 0.05, bc, 0, 1.89, 0.29); }
-  else if (L.beard === 'chin') { F(0.6, 0.07, 0.05, bc, 0, 1.87, 0.275); for (const s of [-1, 1]) F(0.04, 0.4, 0.14, bc, s * 0.29, 2.05, 0.1); }
-  else if (L.beard === 'full' || L.beard === 'short' || L.beard === 'long') { const t = L.beard === 'short' ? 0.05 : 0.09;
-    F(0.6, 0.12, t, bc, 0, 1.88, 0.27 + t / 2); for (const s of [-1, 1]) { F(0.06, 0.34, 0.5, bc, s * 0.29, 2.02, 0.03); F(0.16, 0.2, t, bc, s * 0.22, 1.98, 0.27 + t / 2); } F(0.26, 0.05, t, bc, 0, 2.06, 0.275 + t / 2);
-    if (L.beard === 'long') { F(0.44, 0.2, 0.12, bc, 0, 1.76, 0.3); F(0.28, 0.14, 0.1, bc, 0, 1.62, 0.3); } }
+  // one ready-made mesh on the head (vertex colours, see city-hair.js)
+  const mould = geo => { if (!geo) return; const m = h.box(0.01, 0.01, 0.01, 0xffffff, 0, 0, 0, head.inn); m.geometry.dispose(); m.geometry = geo; m.material = HAIR_MAT; };
+  mould(eyesGeo(L.eyes, L.eyec, L.hair === 'bald' ? 0x3a2a1e : L.hairc));
+  mould(hairGeo('beard_' + L.beard, L.hair === 'bald' && L.hairc === DEFAULT_LOOK.hairc ? 0x2a1f15 : L.hairc, SKIN));
 
-  // ---------- hair (under a hat only the back and the sides show) ----------
-  const hs = L.hair, hc = L.hairc, hd = dark(hc, 0.82), hl = mix(hc, 0xffffff, 0.12), open = !hat || ['phones', 'band', 'ears', 'bunny', 'halo', 'crown'].includes(hat.style);
+  // ---------- hair (squeezed under a hat, see city-hair.js) ----------
   const ico = (r, c, x, y, z) => h.ico(r, c, x, y, z, head.inn), cyl = (a, b, hh, c, x, y, z, s) => h.cyl(a, b, hh, c, x, y, z, s, head.inn);
-  const capH = (t = 0.12, c = hc) => { if (open) F(0.63, t, 0.63, c, 0, 2.39 + t / 2, -0.015); };                         // over the top
-  const back = (y, t = 0.1, w = 0.63, c = hc) => F(w, 2.42 - y, t, c, 0, (2.42 + y) / 2, -0.27 - t / 2 + 0.02);             // down the back to y
-  const sides = (y, z0 = -0.3, z1 = 0.1, t = 0.07, c = hc) => { for (const s of [-1, 1]) F(t, 2.42 - y, z1 - z0, c, s * (0.28 + t / 2), (2.42 + y) / 2, (z0 + z1) / 2); };
-  const locks = (list, c) => { if (open) for (const [w, hh, d, x, y, z, rz = 0, rx = 0] of list) { const b = F(w, hh, d, c || (Math.round(x * 50) % 2 ? hl : hc), x, y, z); b.rotation.z = rz; b.rotation.x = rx; } };
-  const strand = (x, z, y0, y1, w, wave = 0) => { const n = Math.max(2, Math.round((y0 - y1) / 0.14)); for (let k = 0; k < n; k++) { const y = y0 - (y0 - y1) * (k + 0.5) / n; F(w * (1 - k / n * 0.25), (y0 - y1) / n + 0.01, w * (1 - k / n * 0.25), k % 2 ? hd : hc, x + Math.sin(k * 1.6) * wave, y, z); } };
-  if (hs === 'short') { capH(0.12); back(2.08); sides(2.2, -0.3, 0.08); locks([[0.2, 0.1, 0.12, -0.2, 2.42, 0.29], [0.18, 0.13, 0.12, 0, 2.41, 0.3], [0.2, 0.1, 0.12, 0.2, 2.42, 0.29]]); }
-  else if (hs === 'buzz') { capH(0.045); back(2.12, 0.05); sides(2.22, -0.28, 0.12, 0.035); }
-  else if (hs === 'long') { capH(0.13); back(1.55, 0.14, 0.66); sides(1.68, -0.3, 0.16, 0.09); locks([[0.3, 0.12, 0.1, -0.16, 2.42, 0.29], [0.3, 0.12, 0.1, 0.16, 2.42, 0.29]]); }
-  else if (hs === 'mohawk') { back(2.12, 0.05, 0.63, hd); sides(2.24, -0.28, 0.12, 0.03, hd); locks([[0.15, 0.24, 0.16, 0, 2.52, 0.2], [0.16, 0.3, 0.16, 0, 2.55, 0.05], [0.16, 0.3, 0.16, 0, 2.55, -0.1], [0.15, 0.26, 0.16, 0, 2.5, -0.24]]); F(0.16, 0.34, 0.1, hc, 0, 2.25, -0.33); }
-  else if (hs === 'side') { capH(0.12); back(2.08); sides(2.18, -0.3, 0.1); locks([[0.42, 0.12, 0.6, 0.1, 2.54, 0], [0.44, 0.13, 0.12, 0.1, 2.45, 0.3, -0.12], [0.12, 0.1, 0.1, -0.24, 2.42, 0.29]]); }
-  else if (hs === 'spiky') { capH(0.1); back(2.1); sides(2.22); if (open) for (const [x, z] of [[-0.2, -0.18], [0.02, -0.2], [0.22, -0.16], [-0.22, 0.04], [0, 0.02], [0.2, 0.06], [-0.2, 0.24], [0.02, 0.26], [0.22, 0.24]]) cyl(0, 0.1, 0.26, (x + z) * 50 % 2 > 0 ? hl : hc, x, 2.58, z, 4).rotation.x = z > 0.2 ? 0.45 : 0; }
-  else if (hs === 'afro') { if (open) { ico(0.5, hc, 0, 2.5, -0.06); for (const s of [-1, 1]) ico(0.26, hc, s * 0.36, 2.32, -0.08); ico(0.3, hc, 0, 2.62, 0.05); } F(0.74, 0.44, 0.24, hc, 0, 2.24, -0.32); }
-  else if (hs === 'pony' || hs === 'highpony') { capH(0.12); back(2.1); sides(2.14, -0.3, 0.12); locks([[0.3, 0.1, 0.1, -0.16, 2.42, 0.29], [0.3, 0.1, 0.1, 0.16, 2.42, 0.29]]);
-    if (hs === 'pony') { F(0.2, 0.09, 0.12, 0xd63a3a, 0, 2.3, -0.4); strand(0, -0.46, 2.3, 1.55, 0.2); } else if (open) { F(0.18, 0.14, 0.18, 0xf4f4f2, 0, 2.57, -0.2); F(0.24, 0.2, 0.3, hc, 0, 2.72, -0.32); strand(0, -0.5, 2.72, 1.7, 0.24, 0.02); } }
-  else if (hs === 'bun' || hs === 'topknot') { if (hs === 'bun') { capH(0.12); back(2.08); sides(2.14, -0.3, 0.12); F(0.3, 0.26, 0.2, hc, 0, 2.36, -0.42); F(0.22, 0.32, 0.18, hd, 0, 2.36, -0.42); } else { back(2.14, 0.05, 0.63, hd); sides(2.26, -0.28, 0.12, 0.03, hd); capH(0.1); if (open) { F(0.12, 0.08, 0.12, 0x2a2b30, 0, 2.52, -0.12); F(0.26, 0.2, 0.26, hc, 0, 2.64, -0.12); F(0.2, 0.26, 0.2, hl, 0, 2.64, -0.12); } } }
-  else if (hs === 'curly' || hs === 'fade') { const f = hs === 'fade'; if (open) for (const [x, z, r] of [[-0.21, -0.2, 0.17], [0.02, -0.22, 0.18], [0.22, -0.18, 0.17], [-0.23, 0.02, 0.17], [0, 0, 0.2], [0.23, 0.03, 0.17], [-0.2, 0.23, 0.15], [0.01, 0.25, 0.16], [0.21, 0.22, 0.15]]) ico(r, r > 0.165 ? hc : hl, x, f ? 2.5 : 2.46, z); if (f) { back(2.14, 0.05, 0.63, hd); sides(2.24, -0.28, 0.12, 0.03, hd); } else { back(2.06, 0.13); sides(2.14, -0.3, 0.06, 0.09); for (const s of [-1, 1]) ico(0.13, hc, s * 0.32, 2.24, -0.1); } }
-  else if (hs === 'fringe') { capH(0.13); back(2.04, 0.12); sides(2.1, -0.3, 0.14, 0.08); locks([[0.16, 0.2, 0.1, -0.23, 2.37, 0.3], [0.16, 0.17, 0.11, -0.08, 2.38, 0.3], [0.16, 0.19, 0.1, 0.08, 2.37, 0.3], [0.16, 0.16, 0.11, 0.23, 2.39, 0.3]]); }
-  else if (hs === 'undercut') { back(2.16, 0.045, 0.63, hd); sides(2.24, -0.28, 0.14, 0.03, hd); locks([[0.56, 0.14, 0.6, 0.02, 2.5, 0.01], [0.5, 0.1, 0.5, 0.04, 2.6, 0.02], [0.52, 0.12, 0.12, 0.04, 2.48, 0.32, -0.1]]); }
-  else if (hs === 'quiff') { capH(0.1); back(2.1, 0.08); sides(2.2, -0.3, 0.08, 0.05); locks([[0.6, 0.16, 0.3, 0, 2.55, 0.16, 0, -0.25], [0.5, 0.14, 0.2, 0, 2.68, 0.24, 0, -0.3], [0.56, 0.1, 0.3, 0, 2.52, -0.14]]); }
-  else if (hs === 'pomp') { capH(0.12); back(2.06); sides(2.12, -0.3, 0.1, 0.06); locks([[0.6, 0.24, 0.34, 0, 2.58, 0.16], [0.52, 0.12, 0.3, 0, 2.74, 0.12], [0.54, 0.18, 0.14, 0, 2.58, 0.36], [0.56, 0.14, 0.32, 0, 2.55, -0.14]]); }
-  else if (hs === 'slick') { capH(0.09); back(1.98, 0.12); sides(2.16, -0.32, 0.06, 0.05); if (open) for (const x of [-0.2, -0.07, 0.07, 0.2]) F(0.1, 0.03, 0.62, hl, x, 2.49, -0.02); }
-  else if (hs === 'messy') { capH(0.13); back(2.04, 0.13); sides(2.12, -0.32, 0.12, 0.08); locks([[0.2, 0.2, 0.2, -0.22, 2.53, 0.16, 0.5], [0.22, 0.18, 0.22, 0.06, 2.56, 0.18, -0.35], [0.2, 0.2, 0.2, 0.24, 2.52, 0.02, -0.6], [0.24, 0.18, 0.22, -0.08, 2.56, -0.12, 0.3], [0.2, 0.16, 0.12, -0.18, 2.39, 0.31, 0.25], [0.2, 0.2, 0.12, 0.04, 2.38, 0.31, -0.2], [0.18, 0.15, 0.12, 0.22, 2.4, 0.3, 0.3], [0.2, 0.2, 0.2, 0.16, 2.54, -0.22, 0.4]]); }
-  else if (hs === 'bowl') { capH(0.15); back(2.12, 0.12, 0.68); sides(2.18, -0.3, 0.3, 0.07); if (open) F(0.7, 0.2, 0.08, hc, 0, 2.37, 0.31); }
-  else if (hs === 'emo') { capH(0.13); back(1.92, 0.13); sides(2, -0.3, 0.06, 0.08); locks([[0.46, 0.2, 0.09, -0.12, 2.36, 0.31, 0.3], [0.2, 0.34, 0.09, -0.25, 2.26, 0.31, 0.12], [0.24, 0.12, 0.09, 0.19, 2.42, 0.3]]); }
-  else if (hs === 'mullet') { capH(0.13); back(1.62, 0.12, 0.56); sides(2.18, -0.3, 0.06, 0.07); locks([[0.2, 0.14, 0.1, -0.2, 2.41, 0.29], [0.2, 0.12, 0.1, 0, 2.42, 0.3], [0.2, 0.14, 0.1, 0.2, 2.41, 0.29]]); }
-  else if (hs === 'mid') { capH(0.13); back(1.98, 0.12); sides(2.02, -0.3, 0.2, 0.08); locks([[0.2, 0.26, 0.1, -0.22, 2.36, 0.3, -0.35], [0.2, 0.26, 0.1, 0.22, 2.36, 0.3, 0.35]]); }
-  else if (hs === 'wavy') { capH(0.14); back(1.6, 0.14, 0.66); for (const s of [-1, 1]) { strand(s * 0.34, 0.12, 2.44, 1.55, 0.15, 0.025); strand(s * 0.35, -0.06, 2.44, 1.5, 0.17, 0.025); strand(s * 0.3, -0.24, 2.44, 1.45, 0.2, 0.025); } locks([[0.3, 0.14, 0.1, -0.17, 2.42, 0.3, -0.12], [0.3, 0.14, 0.1, 0.17, 2.42, 0.3, 0.12]]); }
-  else if (hs === 'bob' || hs === 'bobfringe') { capH(0.14); back(1.88, 0.14, 0.7); sides(1.9, -0.32, 0.22, 0.1); if (hs === 'bob') locks([[0.34, 0.14, 0.1, 0.14, 2.42, 0.3, -0.12], [0.24, 0.12, 0.1, -0.18, 2.43, 0.3]]); else if (open) F(0.66, 0.17, 0.09, hc, 0, 2.37, 0.31); }
-  else if (hs === 'twin') { capH(0.12); back(2.1); sides(2.2, -0.3, 0.12); locks([[0.3, 0.12, 0.1, -0.17, 2.42, 0.29, -0.1], [0.3, 0.12, 0.1, 0.17, 2.42, 0.29, 0.1]]); for (const s of [-1, 1]) { F(0.1, 0.14, 0.14, 0xe85d9c, s * 0.36, 2.36, -0.12); strand(s * 0.48, -0.12, 2.44, 1.62, 0.21, 0.02); } }
-  else if (hs === 'braids') { capH(0.12); back(2.04); sides(2.06, -0.3, 0.12, 0.08); locks([[0.3, 0.12, 0.1, -0.17, 2.42, 0.29, -0.15], [0.3, 0.12, 0.1, 0.17, 2.42, 0.29, 0.15]]); for (const s of [-1, 1]) { strand(s * 0.33, 0.16, 2.1, 1.4, 0.14, 0.02); F(0.12, 0.05, 0.12, 0x2f6fd6, s * 0.33, 1.42, 0.16); } }
-  else if (hs === 'braid') { capH(0.12); back(2.02); sides(2.1, -0.3, 0.12, 0.08); locks([[0.42, 0.13, 0.1, 0.1, 2.43, 0.3, -0.12], [0.18, 0.1, 0.1, -0.22, 2.43, 0.29]]); strand(0, -0.4, 2.24, 1.1, 0.2, 0.03); F(0.15, 0.06, 0.15, 0xf2c94c, 0, 1.13, -0.4); }
-  else if (hs === 'space') { capH(0.12); back(2.08); sides(2.12, -0.3, 0.12); locks([[0.3, 0.12, 0.1, -0.17, 2.42, 0.29, -0.1], [0.3, 0.12, 0.1, 0.17, 2.42, 0.29, 0.1]]); if (open) for (const s of [-1, 1]) { F(0.26, 0.2, 0.26, hc, s * 0.25, 2.6, -0.06); F(0.2, 0.26, 0.2, hl, s * 0.25, 2.6, -0.06); } }
-  else if (hs === 'dreads') { capH(0.14); for (const s of [-1, 1]) for (const z of [-0.2, -0.05, 0.1]) strand(s * 0.34, z, 2.44, 1.72, 0.1, 0.015); for (const x of [-0.26, -0.13, 0, 0.13, 0.26]) strand(x, -0.34, 2.44, 1.58, 0.11, 0.015); locks([[0.11, 0.2, 0.1, -0.24, 2.4, 0.3, 0.15], [0.11, 0.16, 0.1, -0.1, 2.42, 0.31], [0.11, 0.18, 0.1, 0.22, 2.41, 0.3, -0.15]]); }
-  else if (hs === 'corn') { back(2.16, 0.03, 0.62, mix(SKIN, hc, 0.7)); if (open) { F(0.6, 0.03, 0.6, mix(SKIN, hc, 0.7), 0, 2.43, -0.01); for (let k = -2; k <= 2; k++) F(0.07, 0.05, 0.62, hc, k * 0.125, 2.46, -0.02); } for (let k = -2; k <= 2; k++) strand(k * 0.125, -0.32, 2.46, 1.75, 0.08, 0.006); sides(2.26, -0.28, 0.1, 0.02, mix(SKIN, hc, 0.7)); }
+  mould(hairGeo(L.hair, L.hairc, SKIN, hat ? HAT_FIT[hat.style] === undefined ? { y: 2.36, r: 0.3, top: 2.45 } : HAT_FIT[hat.style] : null));
 
   // ---------- hats ----------
   if (hat) {
@@ -331,13 +282,13 @@ export function buildChar(g, h, outfit, look) {
     else if (st2 === 'cowboy') { F(1.12, 0.05, 0.94, c, 0, 2.42, 0); for (const s of [-1, 1]) F(0.05, 0.12, 0.8, c, s * 0.56, 2.47, 0); F(0.62, 0.26, 0.58, c, 0, 2.56, 0); F(0.24, 0.1, 0.54, c, -0.17, 2.73, 0); F(0.24, 0.1, 0.54, c, 0.17, 2.73, 0); F(0.64, 0.07, 0.6, dark(c, 0.4), 0, 2.48, 0); }
     else if (st2 === 'tophat') { cyl(0.5, 0.5, 0.045, c, 0, 2.43, 0, 16); cyl(0.33, 0.31, 0.58, c, 0, 2.73, 0, 16); cyl(0.32, 0.32, 0.09, 0xc8102e, 0, 2.51, 0, 16); }
     else if (st2 === 'crown') { for (const [w, d, x, z] of [[0.66, 0.05, 0, 0.31], [0.66, 0.05, 0, -0.31], [0.05, 0.62, 0.31, 0], [0.05, 0.62, -0.31, 0]]) F(w, 0.16, d, c, x, 2.5, z); for (const [x, z] of [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31], [0, 0.31], [0, -0.31], [0.31, 0], [-0.31, 0]]) { F(0.1, 0.18, 0.06, c, x, 2.63, z); F(0.05, 0.05, 0.05, 0xd63a3a, x * 1.03, 2.5, z * 1.06); } }
-    else if (st2 === 'phones') { F(0.72, 0.06, 0.14, c, 0, 2.55, 0); for (const s of [-1, 1]) { F(0.06, 0.36, 0.1, c, s * 0.36, 2.38, 0); F(0.1, 0.27, 0.27, hat.c2, s * 0.36, 2.15, 0); F(0.05, 0.19, 0.19, c, s * 0.42, 2.15, 0); } }
+    else if (st2 === 'phones') { F(0.8, 0.06, 0.14, c, 0, 2.55, 0); for (const s of [-1, 1]) { F(0.06, 0.36, 0.1, c, s * 0.4, 2.38, 0); F(0.1, 0.27, 0.27, hat.c2, s * 0.4, 2.15, 0); F(0.05, 0.19, 0.19, c, s * 0.46, 2.15, 0); } }
     else if (st2 === 'bucket') { F(0.66, 0.22, 0.65, c, 0, 2.5, 0); F(0.8, 0.07, 0.8, dark(c, 0.92), 0, 2.38, 0); F(0.9, 0.06, 0.9, c, 0, 2.33, 0).scale.set(1, 1, 1); }
     else if (st2 === 'beret') { cyl(0.42, 0.36, 0.13, c, 0.05, 2.49, -0.02, 14); cyl(0.3, 0.42, 0.06, c, 0.06, 2.58, -0.02, 14); F(0.04, 0.07, 0.04, dark(c), 0.06, 2.64, -0.02); }
     else if (st2 === 'fedora') { cyl(0.5, 0.5, 0.045, c, 0, 2.42, 0, 16); cyl(0.29, 0.34, 0.26, c, 0, 2.56, 0, 14); cyl(0.345, 0.345, 0.07, 0x1e1712, 0, 2.48, 0, 14); }
     else if (st2 === 'chef') { cyl(0.34, 0.34, 0.24, c, 0, 2.52, 0, 14); cyl(0.46, 0.38, 0.2, c, 0, 2.74, 0, 10); cyl(0.36, 0.46, 0.1, c, 0, 2.88, 0, 10); }
     else if (st2 === 'helmet') { F(0.7, 0.24, 0.7, c, 0, 2.5, -0.01); F(0.6, 0.1, 0.6, c, 0, 2.66, -0.01); F(0.7, 0.36, 0.2, c, 0, 2.2, -0.27); for (const s of [-1, 1]) F(0.08, 0.36, 0.46, c, s * 0.33, 2.2, -0.08); for (const x of [-0.18, 0, 0.18]) F(0.07, 0.03, 0.44, hat.c2, x, 2.72, 0); F(0.62, 0.07, 0.12, hat.c2, 0, 2.42, 0.36); }
-    else if (st2 === 'band') F(0.64, 0.09, 0.62, c, 0, 2.33, -0.005);
+    else if (st2 === 'band') cyl(0.335, 0.335, 0.085, c, 0, 2.33, 0, 24);
     else if (st2 === 'santa') { F(0.7, 0.13, 0.69, 0xf7f7f4, 0, 2.4, 0); F(0.6, 0.2, 0.58, c, 0, 2.55, 0); F(0.42, 0.18, 0.4, c, 0.06, 2.72, -0.02); F(0.24, 0.16, 0.24, c, 0.18, 2.85, -0.04); F(0.26, 0.14, 0.18, c, 0.32, 2.82, -0.05); ico(0.11, 0xf7f7f4, 0.46, 2.76, -0.05); }
     else if (st2 === 'party') { cyl(0, 0.24, 0.5, c, 0, 2.68, 0, 10); cyl(0.13, 0.18, 0.08, hat.c2, 0, 2.6, 0, 10); ico(0.08, hat.c2, 0, 2.94, 0); }
     else if (st2 === 'ears') { F(0.66, 0.05, 0.07, c, 0, 2.52, 0); for (const s of [-1, 1]) { cyl(0, 0.16, 0.26, c, s * 0.21, 2.64, 0, 4); cyl(0, 0.09, 0.16, hat.c2, s * 0.21, 2.61, 0.06, 4); } }
