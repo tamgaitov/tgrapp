@@ -1,4 +1,4 @@
-import { bodyPart, fabric } from './city-body.js';
+import { bodyPart, limbPart, fabric } from './city-body.js';
 import { hairGeo, eyesGeo, HAIR_MAT } from './city-hair.js';
 // Clothes for your character (tops, bottoms, shoes, hats, accessories) sold in the Clothes shop,
 // and the free look picked at the Barber: skin tone, eyes, hairstyle, hair colour and beard (their shapes are in city-hair.js).
@@ -202,7 +202,7 @@ export function buildChar(g, h, outfit, look) {
   const armL = joint(-0.705, 1.8, 0, body.inn), armR = joint(0.705, 1.8, 0, body.inn), foreL = joint(-0.705, ELBOW, 0, armL.inn), foreR = joint(0.705, ELBOW, 0, armR.inn);
   const on = p => (w, hh, d, c, x, y, z) => h.box(w, hh, d, c, x, y, z, p.inn);
   const T = on(body), F = on(head);
-  const part = (name, c, p, tex = null) => { const m = h.box(0.01, 0.01, 0.01, tex ? 0xffffff : c, 0, 0, 0, p.inn); m.geometry.dispose(); m.geometry = bodyPart(name, 0, 0, 0); if (tex) m.material = fabric(tex); return m; };
+  const part = (name, c, p, tex = null, bend = null) => { const m = h.box(0.01, 0.01, 0.01, tex ? 0xffffff : c, 0, 0, 0, p.inn); m.geometry.dispose(); m.geometry = bend ? limbPart(name, bend) : bodyPart(name, 0, 0, 0); if (tex) m.material = fabric(tex); return m; };
   const dark = (c, k = 0.75) => [16, 8, 0].reduce((v, s) => v | Math.round(((c >> s) & 255) * k) << s, 0);
   const mix = (a, c, t) => [16, 8, 0].reduce((v, s) => v | Math.round(((a >> s) & 255) * (1 - t) + ((c >> s) & 255) * t) << s, 0);
 
@@ -210,10 +210,13 @@ export function buildChar(g, h, outfit, look) {
   const skirt = bot.style === 'skirt' || top.style === 'dress', shorts = bot.style === 'shorts';
   for (const [U, K, S, x] of [[legL, shinL, 'Right', -0.235], [legR, shinR, 'Left', 0.235]]) {
     const up = on(U), lo = on(K);
-    part(S + 'UpperLeg', skirt ? SKIN : bot.c, U, skirt ? null : bot.tex); part(S + 'LowerLeg', shorts || skirt ? SKIN : bot.c, K, shorts || skirt ? null : bot.tex);
+    const cloth = top.style === 'dress' ? top : bot;   // under a skirt the thigh has the skirt's cloth, so a step pushes the skirt forward
+    part(S + 'UpperLeg', cloth.c, U, cloth.tex, { cx: x, y: KNEE, up: false, min: skirt ? 0.6 : null });
+    if (top.style === 'coat') { up(0.5, 0.36, 0.53, top.c, x * 1.06, 0.89, -0.005); up(0.02, 0.36, 0.02, dark(top.c, 0.6), x * 0.07, 0.89, 0.265); }   // coat tails move with the legs
+    part(S + 'LowerLeg', shorts || skirt ? SKIN : bot.c, K, shorts || skirt ? null : bot.tex, { cx: x, y: KNEE, up: true, k: shorts || skirt ? 0.95 : 0.985, min: 0.12 });
     if (bot.side && !skirt) { up(0.02, 0.42, 0.1, bot.side, x * 2.02, 0.74, 0); if (!shorts) lo(0.02, 0.38, 0.1, bot.side, x * 2.02, 0.36, 0); }
-    if (bot.c2 && !skirt) (shorts ? up : lo)(0.478, 0.05, 0.476, bot.c2, x, shorts ? 0.5 : 0.17, 0);
-    if (shorts) up(0.49, 0.12, 0.49, bot.tex ? dark(bot.c, 0.9) : bot.c, x, 0.52, 0);
+    if (bot.c2 && !skirt) (shorts ? up : lo)(0.478, 0.05, 0.476, bot.c2, x, shorts ? 0.55 : 0.17, 0);
+    if (shorts) up(0.49, 0.1, 0.49, bot.tex ? dark(bot.c, 0.9) : bot.c, x, 0.57, 0);
     if (bot.rips && !skirt) { up(0.2, 0.05, 0.02, SKIN, x + 0.03, 0.66, 0.235); lo(0.22, 0.07, 0.02, SKIN, x - 0.02, 0.45, 0.235); }
     part(S + 'Foot', sh.style === 'slides' ? SKIN : sh.c, K, sh.tex);
     if (sh.style === 'slides') { lo(0.48, 0.05, 0.5, dark(sh.c), x, 0.025, 0.01); lo(0.48, 0.06, 0.16, sh.c, x, 0.13, 0.12); }
@@ -231,7 +234,7 @@ export function buildChar(g, h, outfit, look) {
   if (st === 'stripes') for (const y of [1.28, 1.52, 1.76]) T(0.955, 0.08, 0.482, top.c2, 0, y, 0);
   if (top.stripes) for (const x of [-0.3, 0, 0.3]) T(0.13, 0.74, 0.482, top.stripes, x, 1.5, 0);
   if (st === 'jacket' || st === 'coat') { T(0.26, 0.74, 0.02, top.c2, 0, 1.5, front); for (const s of [-1, 1]) { T(0.03, 0.74, 0.03, dark(top.c), s * 0.14, 1.5, front); T(0.1, 0.2, 0.03, dark(top.c, 0.85), s * 0.17, 1.76, front + 0.005).rotation.z = s * 0.3; T(0.18, 0.03, 0.02, dark(top.c, 0.7), s * 0.31, 1.3, front); } T(0.955, 0.06, 0.482, dark(top.c), 0, 1.14, 0); }
-  if (st === 'coat') { T(1, 0.42, 0.53, top.c, 0, 0.92, -0.005); T(0.03, 0.42, 0.02, dark(top.c, 0.6), 0, 0.92, 0.265); T(1.01, 0.06, 0.54, dark(top.c, 0.8), 0, 1.13, 0); if (top.hood) T(0.62, 0.22, 0.2, top.c, 0, 1.84, -0.28); }
+  if (st === 'coat') { T(1, 0.16, 0.53, top.c, 0, 1.05, -0.005); T(1.01, 0.06, 0.54, dark(top.c, 0.8), 0, 1.13, 0); if (top.hood) T(0.62, 0.22, 0.2, top.c, 0, 1.84, -0.28); }
   if (top.buttons) for (const y of [1.25, 1.42, 1.59]) T(0.045, 0.045, 0.03, top.buttons, 0.06, y, front + 0.012);
   if (st === 'suit') { T(0.3, 0.5, 0.02, top.in || 0xf4f4f2, 0, 1.63, front); T(0.08, 0.44, 0.025, top.c2, 0, 1.6, front + 0.012); T(0.12, 0.07, 0.04, top.c2, 0, 1.83, front + 0.012);
     for (const s of [-1, 1]) T(0.11, 0.5, 0.03, dark(top.c, 0.82), s * 0.17, 1.63, front + 0.008).rotation.z = -s * 0.16; for (const y of [1.2, 1.32]) T(0.045, 0.045, 0.03, dark(top.c, 0.5), 0.03, y, front + 0.012); T(0.12, 0.05, 0.02, 0xf4f4f2, 0.31, 1.68, front + 0.005); }
@@ -256,8 +259,8 @@ export function buildChar(g, h, outfit, look) {
   const sleeve = ['tank', 'dress', 'hivis'].includes(st) ? (st === 'hivis' ? 3 : 0) : ['tee', 'polo'].includes(st) ? 1 : 2;
   for (const [U, E, S, x] of [[armL, foreL, 'Right', -0.705], [armR, foreR, 'Left', 0.705]]) {
     const sc = st === 'raglan' ? top.c2 : st === 'vest' ? top.c2 : st === 'hivis' ? 0x3d4a63 : top.arms || top.c, tx = st === 'raglan' ? null : top.tex, up = on(U), lo = on(E);
-    part(S + 'UpperArm', sleeve ? sc : SKIN, U, sleeve ? tx : null); part(S + 'LowerArm', sleeve > 1 ? sc : SKIN, E, sleeve > 1 ? tx : null); part(S + 'Hand', SKIN, E);
-    if (sleeve === 1) up(0.482, 0.05, 0.482, st === 'polo' ? top.c2 : tx ? dark(top.c, 0.9) : dark(sc, 0.88), x, 1.46, 0);
+    part(S + 'UpperArm', sleeve ? sc : SKIN, U, sleeve ? tx : null, { cx: x, y: ELBOW, up: false, min: sleeve === 1 ? 1.4 : null }); part(S + 'LowerArm', sleeve > 1 ? sc : SKIN, E, sleeve > 1 ? tx : null, { cx: x, y: ELBOW, up: true, k: sleeve === 1 ? 0.95 : 0.985 }); part(S + 'Hand', SKIN, E, null, { cx: x, y: 9, up: true, k: 0.965 });
+    if (sleeve === 1) up(0.482, 0.05, 0.482, st === 'polo' ? top.c2 : tx ? dark(top.c, 0.9) : dark(sc, 0.88), x, 1.425, 0);
     if (st === 'track') { up(0.02, 0.4, 0.1, top.c2, x * 1.336, 1.64, 0); lo(0.02, 0.4, 0.1, top.c2, x * 1.336, 1.26, 0); }
     if (sleeve > 1 && ['hoodie', 'jacket', 'track', 'work', 'coat', 'shirt', 'suit', 'stripes'].includes(st)) lo(0.482, 0.06, 0.482, st === 'work' || st === 'stripes' ? top.c2 : st === 'suit' ? 0xf4f4f2 : dark(sc, 0.82), x, 1.1, 0);
     if (acc && acc.style === 'watch' && x > 0) { lo(0.49, 0.06, 0.49, acc.face ? 0x1e2026 : acc.c, x, 1.17, 0); lo(0.02, 0.13, 0.15, acc.face || 0xf4f4f2, x + 0.25, 1.17, 0); }
