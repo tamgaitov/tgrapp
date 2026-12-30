@@ -1,9 +1,9 @@
 import { bodyPart, fabric } from './city-body.js';
 import { hairGeo, eyesGeo, HAIR_MAT } from './city-hair.js';
+// Clothes for your character (tops, bottoms, shoes, hats, accessories) sold in the Clothes shop,
 // and the free look picked at the Barber: skin tone, eyes, hairstyle, hair colour and beard (their shapes are in city-hair.js).
-// and the free look picked at the Barber: skin tone, eyes, hairstyle, hair colour and beard.
 // buildChar(g, h, outfit, look) builds the character and returns its moving parts.
-// The body is the blocky R15 rig from BlockyCharacter.fbx (city-body.js), coloured by the outfit, with a classic smiley face.
+// The body is the blocky R15 rig from BlockyCharacter.fbx (city-body.js), coloured by the outfit, with rounded eyes and no mouth.
 export const SKIN = 0xf1c27d;
 export const SLOTS = [['top', 'Tops'], ['bottom', 'Bottoms'], ['shoes', 'Shoes'], ['hat', 'Hats'], ['acc', 'Accessories']];
 export const DEFAULT_OUTFIT = { top: 'tee_yellow', bottom: 'jeans', shoes: 'sneak_black', hat: null, acc: null };
