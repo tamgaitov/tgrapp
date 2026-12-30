@@ -353,7 +353,7 @@
   /* profile */
   #prof-card { display: flex; align-items: center; gap: 10px; margin: 12px 8px 2px; padding: 8px 8px; border-radius: 10px; cursor: pointer; flex-shrink: 0; }
   #prof-card:hover, #prof-card.active { background: var(--sidebar-active); }
-  #prof-card + #sidebar-header { padding-top: 8px; }
+  #city-launch + #sidebar-header { padding-top: 8px; }
   .prof-av { border-radius: 50%; object-fit: cover; flex-shrink: 0; display: block; }
   .prof-av-empty { display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--accent), #9b5de5);
     color: #fff; font-weight: 800; }
@@ -412,21 +412,16 @@
     #city-frame.cf-phone { top: calc(60px + env(safe-area-inset-top)); bottom: 6px; left: 6px; right: 6px; width: auto; margin: 0; border-width: 8px; border-radius: 28px; }
   }
   #city-back { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 9999; border: none; border-radius: 22px; padding: 12px 20px; background: #4c8bf5; color: #fff; font: inherit; font-weight: 700; font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.28); cursor: pointer; }
-  .city-card { display: flex; gap: 18px; align-items: center; background: var(--surface, rgba(127,127,127,.06)); border: 1px solid var(--border); border-radius: 16px; padding: 16px; }
-  .city-art { position: relative; flex: none; width: 170px; height: 120px; border-radius: 12px; overflow: hidden; background: linear-gradient(#a9d8f5 0 55%, #8cc66b 55%); }
-  .city-art i { position: absolute; left: 0; right: 0; top: 78%; height: 12px; background: #55585e; }
-  .city-art span { position: absolute; bottom: 30px; }
-  .city-art .ca-h { left: 10px; width: 34px; height: 26px; background: #f3e3c3; }
-  .city-art .ca-h::before { content: ""; position: absolute; left: -4px; right: -4px; top: -16px; border-bottom: 16px solid #c4553f; border-left: 21px solid transparent; border-right: 21px solid transparent; height: 0; }
-  .city-art .ca-s1 { left: 52px; width: 32px; height: 34px; background: #f6d0dc; border-top: 6px solid #d94f7c; }
-  .city-art .ca-s2 { left: 90px; width: 32px; height: 42px; background: #d7e4f2; border-top: 6px solid #2f6fd6; }
-  .city-art .ca-s3 { left: 128px; width: 34px; height: 24px; background: rgba(191,230,255,.8); border: 3px solid #333842; }
-  .city-txt { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-  .city-txt > b { font-size: 17px; }
-  .city-txt span { color: var(--text-dim); font-size: 14px; line-height: 1.45; }
-  .city-txt .coin-b { display: inline-flex; align-items: center; gap: 3px; color: #e7b93e; }
-  .city-go { align-self: flex-start; border: none; border-radius: 10px; padding: 10px 18px; background: var(--accent, #4c8bf5); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-  @media (max-width: 600px) { .city-card { flex-direction: column; align-items: stretch; } .city-art { width: 100%; } }
+  #city-launch { display: flex; align-items: center; gap: 11px; flex-shrink: 0; margin: 6px 8px 4px; padding: 7px 10px 7px 7px;
+    border: 1px solid var(--sidebar-active); border-radius: 13px; background: var(--sidebar-hover); color: var(--sidebar-text); font: inherit; text-align: left; cursor: pointer; }
+  #city-launch:hover { background: var(--sidebar-active); }
+  #city-launch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  #city-launch > svg { flex: none; display: block; }
+  #city-launch .cl-t { flex: 1; min-width: 0; }
+  #city-launch b { display: block; font-size: 14px; }
+  #city-launch .cl-t span { display: block; font-size: 11.5px; color: var(--sidebar-text-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #city-launch .cl-go { color: var(--sidebar-text-dim); }
+  #sidebar.collapsed #city-launch, #city-frame #city-launch { display: none; }
   .rpg-px-toggle { position: absolute; top: 8px; right: 8px; background: rgba(0,0,0,.35); color: #fff; border: 1px solid rgba(255,255,255,.18); border-radius: 8px;
     font-family: inherit; font-size: 11px; font-weight: 700; line-height: 1; padding: 5px 8px; cursor: pointer; letter-spacing: .04em; }
   .rpg-px-toggle:hover { background: rgba(0,0,0,.55); }
@@ -2255,7 +2250,7 @@
     }
     const tabs = el('div', 'rpg-tabs');
     const alerts = c.ready.length + c.chests;
-    [['hero', 'Hero'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['city', 'City'], ['levels', 'Levels'], ['stats', 'Stats']].forEach(([k, label]) => {
+    [['hero', 'Hero'], ['rewards', 'Rewards' + (alerts ? ` <i class="rpg-badge">${alerts}</i>` : '')], ['levels', 'Levels'], ['stats', 'Stats']].forEach(([k, label]) => {
       const b = el('button', 'rpg-tab' + (pTab === k ? ' on' : ''), label);
       b.addEventListener('click', () => { pTab = k; window.renderProfilePage(); });
       tabs.appendChild(b);
@@ -2264,7 +2259,6 @@
     if (pTab === 'hero' || pTab === 'shop') renderHeroTab(c);
     else if (pTab === 'rewards') renderRewardsTab(c);
     else if (pTab === 'stats') { if (window.TgrStats) window.TgrStats.render(pageP); }
-    else if (pTab === 'city') renderCityTab(c);
     else renderProfLevels();
   };
 
@@ -2420,15 +2414,21 @@
       .finally(() => { cityLoading = false; });
   }
   window.openCity = openCity;
-  function renderCityTab(c) {
-    const card = el('div', 'city-card');
-    card.innerHTML = `<div class="city-art"><span class="ca-h"></span><span class="ca-s1"></span><span class="ca-s2"></span><span class="ca-s3"></span><i></i></div>
-      <div class="city-txt"><b>Your town</b><span>Walk around your town: your house, land to build on, shops for clothes, furniture, electronics, building materials and cars.
-      Coins from finished tasks buy everything there. Balance: <b class="coin-b">${R.coinSVG(13)}${c.balance}</b></span>
-      <button class="city-go">Open the city</button></div>`;
-    card.querySelector('.city-go').addEventListener('click', openCity);
-    pageP.appendChild(card);
-  }
+  // The game starts from its own button in the sidebar, under the profile (the bottom gets covered by snow).
+  const CITY_ICON = `<svg width="42" height="42" viewBox="0 0 48 48" aria-hidden="true"><defs>
+    <linearGradient id="cl-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f7fe0"/><stop offset="1" stop-color="#a5dcfb"/></linearGradient>
+    <clipPath id="cl-clip"><rect width="48" height="48" rx="11"/></clipPath></defs>
+    <g clip-path="url(#cl-clip)"><rect width="48" height="48" fill="url(#cl-sky)"/><circle cx="38" cy="10" r="4.5" fill="#ffd95a"/>
+    <path d="M5 38V17H15V38Z" fill="#e8eef7"/><path d="M33 38V20H43V38Z" fill="#f7c9a0"/>
+    <path d="M7.5 20.5h2v2.5h-2zM11 20.5h2v2.5h-2zM7.5 26h2v2.5h-2zM11 26h2v2.5h-2zM35.5 23.5h2v2.5h-2zM39 23.5h2v2.5h-2zM39 29h2v2.5h-2z" fill="#4d76b3"/>
+    <path d="M0 37H48V48H0Z" fill="#62b456"/><path d="M14 25H34V41H14Z" fill="#fff6e3"/><path d="M10.5 26.5L24 14L37.5 26.5Z" fill="#e2553f"/>
+    <path d="M21.5 32H26.5V41H21.5Z" fill="#8a5636"/><path d="M16 30h4v4h-4zM28 30h4v4h-4z" fill="#6fbdf0"/><path d="M0 41H48V48H0Z" fill="#4b5059"/>
+    <path d="M4 44.5H12M20 44.5H28M36 44.5H44" stroke="#fff" stroke-width="1.3"/></g></svg>`;
+  const cityBtn = el('button', '', CITY_ICON + `<span class="cl-t"><b>City</b><span>Open the game</span></span>
+    <svg class="cl-go" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3L11 8L6 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
+  cityBtn.id = 'city-launch'; cityBtn.type = 'button';
+  cityBtn.addEventListener('click', () => openCityAt(null));
+  profCard.after(cityBtn);
   function renderRewardsTab(c) {
     const st = c.st;
     const top = el('div', 'rpg-rw-top');
