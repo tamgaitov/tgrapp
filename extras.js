@@ -583,6 +583,28 @@
   :root[data-theme="vice"] .tree-row.active { box-shadow: inset 2px 0 0 #ff3d8b; }
   :root[data-theme="vice"] ::selection { background: #ff3d8b; color: #fff; }
 
+  /* gothic: black stone, bone lettering, cathedral windows behind the page */
+  :root[data-theme="gothic"] {
+    --bg: #050505; --bg-elevated: #0d0d0e; --sidebar-bg: #000000; --sidebar-text: #d3cdc2; --sidebar-text-dim: #78736b;
+    --sidebar-active: #1a1918; --sidebar-hover: #0f0f0f; --text: #e6e0d5; --text-dim: #928c82; --accent: #c9c0b0; --accent-soft: #1d1b19;
+    --border: #2a2826; --danger: #c8414b; --popover-bg: #111111; color-scheme: dark;
+  }
+  :root[data-theme="gothic"] #main { background: radial-gradient(900px 480px at 50% -12%, #191817 0%, transparent 65%), var(--bg); }
+  :root[data-theme="gothic"] body:not(.has-bgimg) #bg-layer { display: block; opacity: .085;
+    background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%22-200 -200 400 400%22%3E%3Cg fill=%22none%22 stroke=%22%23cfc7b8%22 stroke-width=%221.5%22%3E%3Ccircle r=%22196%22/%3E%3Ccircle r=%22186%22/%3E%3Ccircle r=%22104%22/%3E%3Ccircle r=%2244%22/%3E%3Ccircle r=%2238%22/%3E%3Cdefs%3E%3Cpath id=%22a%22 d=%22M0-44C-20-66-20-84 0-104C20-84 20-66 0-44Z%22/%3E%3Cg id=%22b%22%3E%3Cpath d=%22M-26-101V-140C-26-160-12-172 0-184C12-172 26-160 26-140V-101%22/%3E%3Ccircle cy=%22-146%22 r=%2213%22/%3E%3Cpath d=%22M0-104V-133M-13-103V-124Q-13-131 0-133Q13-131 13-124V-103%22/%3E%3C/g%3E%3Cpath id=%22c%22 d=%22M0 0C-14-12-14-26 0-38C14-26 14-12 0 0Z%22/%3E%3C/defs%3E%3Cuse href=%22%23a%22 transform=%22rotate(0)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(30)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(60)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(90)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(120)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(150)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(180)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(210)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(240)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(270)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(300)%22/%3E%3Cuse href=%22%23a%22 transform=%22rotate(330)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(0)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(30)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(60)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(90)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(120)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(150)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(180)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(210)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(240)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(270)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(300)%22/%3E%3Cuse href=%22%23b%22 transform=%22rotate(330)%22/%3E%3Cuse href=%22%23c%22 transform=%22rotate(0)%22/%3E%3Cuse href=%22%23c%22 transform=%22rotate(60)%22/%3E%3Cuse href=%22%23c%22 transform=%22rotate(120)%22/%3E%3Cuse href=%22%23c%22 transform=%22rotate(180)%22/%3E%3Cuse href=%22%23c%22 transform=%22rotate(240)%22/%3E%3Cuse href=%22%23c%22 transform=%22rotate(300)%22/%3E%3C/g%3E%3C/svg%3E") right -110px top -90px / 440px 440px no-repeat,
+      url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 160 260%22%3E%3Cg fill=%22none%22 stroke=%22%23cfc7b8%22 stroke-width=%221.3%22%3E%3Cpath d=%22M0 260V120Q4 50 80 4Q156 50 160 120V260M10 260V122Q14 62 80 18Q146 62 150 122V260%22/%3E%3Cpath d=%22M80 260V140M18 260V150Q20 118 47 98Q76 118 78 150V260M82 260V150Q84 118 113 98Q140 118 142 150V260%22/%3E%3Ccircle cx=%2280%22 cy=%2272%22 r=%2225%22/%3E%3Cpath d=%22M80 72m0-21a10.5 10.5 0 0 1 0 21a10.5 10.5 0 0 1 0-21M80 72a10.5 10.5 0 0 1 0 21a10.5 10.5 0 0 1 0-21M59 72a10.5 10.5 0 0 1 21 0a10.5 10.5 0 0 1-21 0M80 72a10.5 10.5 0 0 1 21 0a10.5 10.5 0 0 1-21 0%22/%3E%3C/g%3E%3C/svg%3E") center bottom / 160px 260px repeat-x; }
+  :root[data-theme="gothic"] #sidebar { background: linear-gradient(180deg, #0b0b0b 0%, #000 45%); box-shadow: inset -1px 0 0 #2a2826, inset -3px 0 0 #000, inset -4px 0 0 #171615; }
+  :root[data-theme="gothic"] .x-title, :root[data-theme="gothic"] .pl-title, :root[data-theme="gothic"] .prof-info h1, :root[data-theme="gothic"] .a-m-name, :root[data-theme="gothic"] .n-title {
+    font-family: 'Grenze Gotisch', 'Cormorant SC', Georgia, serif; font-weight: 600; letter-spacing: .02em; }
+  :root[data-theme="gothic"] .crumb.current, :root[data-theme="gothic"] #sidebar-title, :root[data-theme="gothic"] .tab-btn, :root[data-theme="gothic"] .rpg-tab, :root[data-theme="gothic"] .st-cat h4, :root[data-theme="gothic"] .st-sec, :root[data-theme="gothic"] #sidebar .row-name[style*="700"] {
+    font-family: 'Cormorant SC', Georgia, serif; font-weight: 700; letter-spacing: .04em; }
+  :root[data-theme="gothic"] #add-btn, :root[data-theme="gothic"] #weight-add-btn, :root[data-theme="gothic"] .x-btn.primary, :root[data-theme="gothic"] .tab-btn.active, :root[data-theme="gothic"] .pl-add, :root[data-theme="gothic"] .sync-actions button.primary, :root[data-theme="gothic"] .prof-cam, :root[data-theme="gothic"] button[style*="var(--accent)"] { color: #0a0a0a !important; }
+  :root[data-theme="gothic"] .task, :root[data-theme="gothic"] .pl-card, :root[data-theme="gothic"] .lv-hero, :root[data-theme="gothic"] .prof-top, :root[data-theme="gothic"] .t-card, :root[data-theme="gothic"] .a-card {
+    background: linear-gradient(180deg, #121212, #0a0a0a); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(201,192,176,.05), 0 6px 18px rgba(0,0,0,.6); }
+  :root[data-theme="gothic"] .tab-btn, :root[data-theme="gothic"] .x-btn, :root[data-theme="gothic"] .pl-add, :root[data-theme="gothic"] #add-btn, :root[data-theme="gothic"] #weight-add-btn, :root[data-theme="gothic"] input, :root[data-theme="gothic"] textarea, :root[data-theme="gothic"] select { border-radius: 3px; }
+  :root[data-theme="gothic"] .tree-row.active { box-shadow: inset 2px 0 0 #c9c0b0; }
+  :root[data-theme="gothic"] ::selection { background: #c9c0b0; color: #050505; }
+
   /* background image setting */
   body.has-bgimg #main { background: var(--bg); }
   #bg-layer { opacity: var(--bg-img-op, .16); }
@@ -3957,7 +3979,8 @@
     { id: 'skyrim', name: 'Skyrim', c: ['#16140f', '#201d17', '#0e0d0a', '#b8975a'] },
     { id: 'wayne', name: 'Bruce Wayne', c: ['#0a0b0d', '#16191d', '#050607', '#9fb0c3'] },
     { id: 'fallout', name: 'Fallout', c: ['#071a0d', '#0b2413', '#041208', '#3dff7e'] },
-    { id: 'vice', name: 'GTA VI', c: ['#140a22', '#1e1033', '#0d0618', '#ff3d8b'] }
+    { id: 'vice', name: 'GTA VI', c: ['#140a22', '#1e1033', '#0d0618', '#ff3d8b'] },
+    { id: 'gothic', name: 'Gothic', c: ['#050505', '#141413', '#000000', '#c9c0b0'] }
   ];
   function applyTheme(id) {
     if (id) document.documentElement.setAttribute('data-theme', id); else document.documentElement.removeAttribute('data-theme');
@@ -3975,6 +3998,11 @@
     if (id === 'vice' && !document.getElementById('vice-fonts')) {
       const l = document.createElement('link'); l.id = 'vice-fonts'; l.rel = 'stylesheet';
       l.href = 'https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap';
+      document.head.appendChild(l);
+    }
+    if (id === 'gothic' && !document.getElementById('gothic-fonts')) {
+      const l = document.createElement('link'); l.id = 'gothic-fonts'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Cormorant+SC:wght@600;700&display=swap';
       document.head.appendChild(l);
     }
     const t = THEMES.find(x => x.id === id);
