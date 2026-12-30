@@ -578,6 +578,25 @@
   :root[data-theme="vice"] .tree-row.active { box-shadow: inset 2px 0 0 #ff3d8b; }
   :root[data-theme="vice"] ::selection { background: #ff3d8b; color: #fff; }
 
+  /* gothic: black stone, bone lettering */
+  :root[data-theme="gothic"] {
+    --bg: #050505; --bg-elevated: #0d0d0e; --sidebar-bg: #000000; --sidebar-text: #d3cdc2; --sidebar-text-dim: #78736b;
+    --sidebar-active: #1a1918; --sidebar-hover: #0f0f0f; --text: #e6e0d5; --text-dim: #928c82; --accent: #c9c0b0; --accent-soft: #1d1b19;
+    --border: #2a2826; --danger: #c8414b; --popover-bg: #111111; color-scheme: dark;
+  }
+  :root[data-theme="gothic"] #main { background: radial-gradient(900px 480px at 50% -12%, #191817 0%, transparent 65%), var(--bg); }
+  :root[data-theme="gothic"] #sidebar { background: linear-gradient(180deg, #0b0b0b 0%, #000 45%); box-shadow: inset -1px 0 0 #2a2826, inset -3px 0 0 #000, inset -4px 0 0 #171615; }
+  :root[data-theme="gothic"] .x-title, :root[data-theme="gothic"] .pl-title, :root[data-theme="gothic"] .prof-info h1, :root[data-theme="gothic"] .a-m-name, :root[data-theme="gothic"] .n-title {
+    font-family: 'Grenze Gotisch', 'Cormorant SC', Georgia, serif; font-weight: 600; letter-spacing: .02em; }
+  :root[data-theme="gothic"] .crumb.current, :root[data-theme="gothic"] #sidebar-title, :root[data-theme="gothic"] .tab-btn, :root[data-theme="gothic"] .rpg-tab, :root[data-theme="gothic"] .st-cat h4, :root[data-theme="gothic"] .st-sec, :root[data-theme="gothic"] #sidebar .row-name[style*="700"] {
+    font-family: 'Cormorant SC', Georgia, serif; font-weight: 700; letter-spacing: .04em; }
+  :root[data-theme="gothic"] #add-btn, :root[data-theme="gothic"] #weight-add-btn, :root[data-theme="gothic"] .x-btn.primary, :root[data-theme="gothic"] .tab-btn.active, :root[data-theme="gothic"] .pl-add, :root[data-theme="gothic"] .sync-actions button.primary, :root[data-theme="gothic"] .prof-cam, :root[data-theme="gothic"] button[style*="var(--accent)"] { color: #0a0a0a !important; }
+  :root[data-theme="gothic"] .task, :root[data-theme="gothic"] .pl-card, :root[data-theme="gothic"] .lv-hero, :root[data-theme="gothic"] .prof-top, :root[data-theme="gothic"] .t-card, :root[data-theme="gothic"] .a-card {
+    background: linear-gradient(180deg, #121212, #0a0a0a); border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(201,192,176,.05), 0 6px 18px rgba(0,0,0,.6); }
+  :root[data-theme="gothic"] .tab-btn, :root[data-theme="gothic"] .x-btn, :root[data-theme="gothic"] .pl-add, :root[data-theme="gothic"] #add-btn, :root[data-theme="gothic"] #weight-add-btn, :root[data-theme="gothic"] input, :root[data-theme="gothic"] textarea, :root[data-theme="gothic"] select { border-radius: 3px; }
+  :root[data-theme="gothic"] .tree-row.active { box-shadow: inset 2px 0 0 #c9c0b0; }
+  :root[data-theme="gothic"] ::selection { background: #c9c0b0; color: #050505; }
+
   /* background image setting */
   body.has-bgimg #main { background: var(--bg); }
   #bg-layer { opacity: var(--bg-img-op, .16); }
@@ -3957,7 +3976,8 @@
     { id: 'skyrim', name: 'Skyrim', c: ['#16140f', '#201d17', '#0e0d0a', '#b8975a'] },
     { id: 'wayne', name: 'Bruce Wayne', c: ['#0a0b0d', '#16191d', '#050607', '#9fb0c3'] },
     { id: 'fallout', name: 'Fallout', c: ['#071a0d', '#0b2413', '#041208', '#3dff7e'] },
-    { id: 'vice', name: 'GTA VI', c: ['#140a22', '#1e1033', '#0d0618', '#ff3d8b'] }
+    { id: 'vice', name: 'GTA VI', c: ['#140a22', '#1e1033', '#0d0618', '#ff3d8b'] },
+    { id: 'gothic', name: 'Gothic', c: ['#050505', '#141413', '#000000', '#c9c0b0'] }
   ];
   function applyTheme(id) {
     if (id) document.documentElement.setAttribute('data-theme', id); else document.documentElement.removeAttribute('data-theme');
@@ -3975,6 +3995,11 @@
     if (id === 'vice' && !document.getElementById('vice-fonts')) {
       const l = document.createElement('link'); l.id = 'vice-fonts'; l.rel = 'stylesheet';
       l.href = 'https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&display=swap';
+      document.head.appendChild(l);
+    }
+    if (id === 'gothic' && !document.getElementById('gothic-fonts')) {
+      const l = document.createElement('link'); l.id = 'gothic-fonts'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@600&family=Cormorant+SC:wght@600;700&display=swap';
       document.head.appendChild(l);
     }
     const t = THEMES.find(x => x.id === id);
