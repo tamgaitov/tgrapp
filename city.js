@@ -1,4 +1,4 @@
-// City mini-game: a small low-poly town you walk around in. Loaded on demand from the Profile > City tab.
+// City mini-game: a small low-poly town you walk around in. Loaded on demand from the City button in the sidebar.
 // Coins come from the app (window.TgrCity bridge in extras.js). Furniture and electronics shops sell items you place in your house.
 import * as THREE from './vendor/three.module.min.js';
 import { CATALOG, ITEM, WALLS, FLOORS, SHOP_TABS, HOME_SET } from './city-items.js';
