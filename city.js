@@ -1174,10 +1174,11 @@ export function open(api) {
     const spd = Math.abs(v.v), dth = v.st * s.turn * (hand && spd > 5 ? 1.45 : 1) / (1 + spd / 26) * Math.max(-1, Math.min(1, v.v / 4.5)) * dt;
     v.slip = Math.max(-0.7, Math.min(0.7, ((v.slip || 0) + dth) * Math.exp(-(hand ? 1.7 : car ? 7 : 11) * dt)));
     const th = v.th + dth, dir = th - v.slip, vx = Math.cos(dir) * v.v * dt, vz = -Math.sin(dir) * v.v * dt;
-    if (vehFree(v, v.x + vx, v.z + vz, th)) { v.x += vx; v.z += vz; v.th = th; }
+    const canGo = (x, z, t) => vehFree(v, x, z, t) && !tooSteep(v.x, v.z, x, z, 0.62, 1.4);
+    if (canGo(v.x + vx, v.z + vz, th)) { v.x += vx; v.z += vz; v.th = th; }
     else if (!vehFree(v, v.x, v.z, v.th)) { if (!blocked(v.x + vx, v.z + vz, 0.3, v)) { v.x += vx; v.z += vz; v.th = th; v.v = Math.max(-3, Math.min(3, v.v)); } else v.v = 0; }   // stuck in something: always let it creep out
     else { // scrape along the wall when it is a glancing hit, stop on a square one
-      const okX = vehFree(v, v.x + vx, v.z, v.th), okZ = vehFree(v, v.x, v.z + vz, v.th), keep = okX && Math.abs(vx) > Math.abs(vz) ? 'x' : okZ && Math.abs(vz) >= Math.abs(vx) ? 'z' : null;
+      const okX = canGo(v.x + vx, v.z, v.th), okZ = canGo(v.x, v.z + vz, v.th), keep = okX && Math.abs(vx) > Math.abs(vz) ? 'x' : okZ && Math.abs(vz) >= Math.abs(vx) ? 'z' : null;
       if (keep) { if (keep === 'x') v.x += vx; else v.z += vz; v.v *= Math.max(0, 1 - 2.2 * dt); const [fx, fz] = fwd(v.th), al = keep === 'x' ? Math.atan2(0, Math.sign(fx || 1)) : Math.atan2(-Math.sign(fz || 1), 0); let q = al - v.th; q = Math.atan2(Math.sin(q), Math.cos(q)); const t2 = v.th + q * Math.min(1, dt * 2.5); if (vehFree(v, v.x, v.z, t2)) v.th = t2; }
       else { if (spd > 7) toast('Bump!'); if (spd > 2) sfx.bump(); v.v *= -0.25; v.slip = 0; if (Math.abs(v.v) < 0.6) v.v = 0; if (vehFree(v, v.x, v.z, th)) v.th = th; }
     }
@@ -1601,6 +1602,11 @@ export function open(api) {
     let h = 0; for (const [a, b, c, d, t] of floors) if (t > h && x >= a && x <= c && z >= b && z <= d) h = t;
     return Math.max(h, mountH(x, z));
   }
+  // is the way from (x, z) towards (x2, z2) a bank too steep to go up? k: the steepest slope, d: how far ahead to look. Going down is always free
+  function tooSteep(x, z, x2, z2, k, d) {
+    if (W !== cityW || z > -70) return false; const l = Math.hypot(x2 - x, z2 - z); if (l < 1e-6) return false;
+    return groundAt(x + (x2 - x) / l * d, z + (z2 - z) / l * d) - groundAt(x, z) > k * d;
+  }
   function blocked(x, z, rr = R, skip = null) {
     if (W.out(x, z)) return true;
     for (const [a, b, c, d] of W.solids) if (x > a - rr && x < c + rr && z > b - rr && z < d + rr) return true;
@@ -1670,8 +1676,8 @@ export function open(api) {
       // speed builds up and dies down over a few steps
       const e = 1 - Math.exp(-(on ? 11 : 15) * (jumpH > 0 ? 0.35 : 1) * dt); pvx += (dx * speed - pvx) * e; pvz += (dz * speed - pvz) * e; if (!on && Math.hypot(pvx, pvz) < 0.05) pvx = pvz = 0;
       const p = player.position, stuck = blocked(p.x, p.z), nx = p.x + pvx * dt, nz = p.z + pvz * dt;
-      if (stuck ? !W.out(nx, nz) : !blocked(nx, p.z)) p.x = nx; else pvx = 0;
-      if (stuck ? !W.out(p.x, nz) : !blocked(p.x, nz)) p.z = nz; else pvz = 0;
+      if (stuck ? !W.out(nx, nz) : !blocked(nx, p.z) && !tooSteep(p.x, p.z, nx, p.z, 1.3, 0.5)) p.x = nx; else pvx = 0;
+      if (stuck ? !W.out(p.x, nz) : !blocked(p.x, nz) && !tooSteep(p.x, p.z, p.x, nz, 1.3, 0.5)) p.z = nz; else pvz = 0;
       if (on || fp) { const target = fp ? yaw + Math.PI : Math.atan2(dx, dz); let diff = target - heading; diff = Math.atan2(Math.sin(diff), Math.cos(diff)); heading += diff * (fp ? 1 : 1 - Math.exp(-13 * dt)); }
       const v = Math.hypot(pvx, pvz); walk += dt * v * 1.8;
       if (jumpV || jumpH > 0) { jumpV -= 22 * dt; jumpH += jumpV * dt; if (jumpH <= 0) { jumpH = 0; jumpV = 0; sfx.step(!!W.room); } }

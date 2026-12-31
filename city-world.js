@@ -70,17 +70,17 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
 
   // ---------- the Mountain ----------
   const hillLamps = [];
-  { const { x: cx, z: cz, R, H, turns, top, W } = MOUNT, S = R + 5, N = 160, st = 2 * S / N, pos = [], col = [], idx = [];
+  { const { x: cx, z: cz, rx, rz, top, W } = MOUNT, NX = 172, NZ = 154, sx = 2 * (rx + 3) / NX, sz = 2 * (rz + 3) / NZ, pos = [], col = [], idx = [];
     const g1 = mul(0x86ab5a), g2 = mul(0x6f8f4c), rock = mul(0x9a917f), dirt = mul(0xa39573), c = new THREE.Color();
-    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-      const x = cx - S + i * st, z = cz - S + j * st; let y = mountH(x, z); const [bd] = mountRoad(x, z);
+    for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+      const x = cx - rx - 3 + i * sx, z = cz - rz - 3 + j * sz; let y = mountH(x, z); const [bd] = mountRoad(x, z);
       const steep = Math.abs(mountH(x + 1, z) - y) + Math.abs(mountH(x, z + 1) - y);
       if (y > 0) y -= 0.35 * Math.max(0, Math.min(1, W / 2 + 3.4 - bd));   // the road and its shoulders cover this strip
       if (y > 0 && inApron(x, z)) y -= 0.3;
-      c.copy(g1).lerp(g2, Math.min(1, y / top) * 0.7 + rnd() * 0.25); if (bd < W / 2 + 1.4) c.lerp(dirt, 0.6); if (steep > 1) c.lerp(rock, Math.min(0.9, (steep - 1) * 1.1));
+      c.copy(g1).lerp(g2, Math.min(1, y / top) * 0.7 + rnd() * 0.25); if (bd < W / 2 + 1.4) c.lerp(dirt, 0.6); if (steep > 1) c.lerp(rock, Math.min(0.9, (steep - 1) * 1.1)); if (y > top + 2) c.lerp(rock, Math.min(0.85, (y - top - 2) / 5));
       pos.push(x, y - (y <= 0 ? 0.05 : -0.02), z); col.push(c.r, c.g, c.b);
     }
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + 1, e = a + N + 1, d = e + 1; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[e * 3 + 1], pos[d * 3 + 1]) > 0) idx.push(a, e, b, b, e, d); }
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, e = a + NX + 1, d = e + 1; if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[e * 3 + 1], pos[d * 3 + 1]) > 0) idx.push(a, e, b, b, e, d); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
     const mt = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true })); mt.receiveShadow = true; scene.add(mt);
     // the road as one smooth ribbon, with kerbs, a dashed line and shoulders that follow the slope
@@ -100,14 +100,14 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
         for (const o of [-1.3, -0.45, 0.45, 1.3]) { const x = q.x + nx * o, z = q.z + nz * o; P.push(x, mountH(x, z) + 0.2, z); } if (i < L.length - 1) for (let k = 0; k < 3; k++) { const e = i * 4 + k; I.push(e, e + 4, e + 1, e + 1, e + 4, e + 5); } });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0xc9bda6, roughness: 0.95, side: THREE.DoubleSide })); m.receiveShadow = true; stat.add(m); }
     { const T = TURNAROUND; cyl(T.r + 0.25, T.r + 0.25, 0.1, KERB, T.x, top + 0.01, T.z, 32); cyl(T.r, T.r, 0.1, ROAD, T.x, top + 0.045, T.z, 32); }
-    for (let k = 1; k < 26; k++) {   // lamps
-      const t = k / 26, th = t * turns * Math.PI * 2; if (th > turns * Math.PI * 2 - 0.8) continue; const y = t * top, r = R * (1 - y / H) + W / 2 + 0.6, x = cx + Math.sin(th) * r, z = cz + Math.cos(th) * r;
-      hillLamps.push([kit('town', 'streetlight', x, y, z, th - Math.PI / 2, { h: 4.4 }), x, y, z]); circles.push([x, z, 0.35]);
+    for (let i = 0, last = 0; i < nl - 24; i++) {   // lamps on the lower side of the road, close enough to light every bend
+      if (run[i] < 34 || run[i] - last < 17) continue; const p = RL[i], [nx, nz] = side[i], s = mountH(p.x + nx * 6, p.z + nz * 6) < mountH(p.x - nx * 6, p.z - nz * 6) ? 1 : -1, x = p.x + nx * s * (W / 2 + 0.6), z = p.z + nz * s * (W / 2 + 0.6);
+      if (inApron(x, z, 2.2)) continue; last = run[i]; const y = mountH(x, z); hillLamps.push([kit('town', 'streetlight', x, y, z, Math.atan2(nx * s, nz * s) - Math.PI / 2, { h: 4.4 }), x, y, z]); circles.push([x, z, 0.35]);
     }
     for (let k = 0; k < 420; k++) {
-      const a = rnd() * Math.PI * 2, r = 6 + rnd() * (R - 4), x = cx + Math.sin(a) * r, z = cz + Math.cos(a) * r, y = mountH(x, z), [bd] = mountRoad(x, z);
-      if (bd < W / 2 + 1.9 || inApron(x, z, 2.6) || y < 0.5 || y > top - 0.5 || PLOTS.some(p => Math.abs(x - p.x) < p.w / 2 + 2.5 && Math.abs(z - p.z) < p.d / 2 + 2.5 || Math.abs(x - p.x) < p.w / 2 + 2 && z > p.z && z - p.z < p.d / 2 + 9)) continue;
-      const q = k % 7; if (q === 5) { kit('nature', 'stone-large-' + (k % 2 ? 'd' : 'b'), x, y - 0.15, z, a, { w: 1.4 + rnd() * 1.6 }); circles.push([x, z, 0.8]); continue; }
+      const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()), x = cx + Math.sin(a) * r * rx, z = cz + Math.cos(a) * r * rz, y = mountH(x, z), [bd] = mountRoad(x, z);
+      if (bd < W / 2 + 1.9 || inApron(x, z, 2.6) || y < 0.5 || y > 30 || PLOTS.some(p => Math.abs(x - p.x) < p.w / 2 + 2.5 && Math.abs(z - p.z) < p.d / 2 + 2.5 || Math.abs(x - p.x) < p.w / 2 + 2 && z > p.z && z - p.z < p.d / 2 + 9)) continue;
+      const steep = Math.abs(mountH(x + 1, z) - y) + Math.abs(mountH(x, z + 1) - y), q = steep > 1.1 ? 5 : k % 7; if (q === 5) { kit('nature', 'stone-large-' + (k % 2 ? 'd' : 'b'), x, y - 0.15, z, a, { w: 1.4 + rnd() * 1.6 }); circles.push([x, z, 0.8]); continue; }
       if (q === 6) { kit('nature', 'plant-bush-large', x, y - 0.05, z, a, { w: 1.2 + rnd() }); continue; }
       kit('nature', ['tree-pine-tall-a', 'tree-pine-round-a', 'tree-pine-round-c', 'tree-pine-round-a', 'tree-default'][q], x, y - 0.15, z, a, { h: 4 + rnd() * 3.2 }); circles.push([x, z, 0.5]);
     }
@@ -310,7 +310,7 @@ export function buildWorld({ scene, M, box: box0, cyl: cyl0, sign: sign0, solids
   function mapBase(c, X, Z, k) {
     const rect = (x0, z0, x1, z1, col, r = 0) => { c.fillStyle = col; c.beginPath(); c.roundRect(X(x0), Z(z0), (x1 - x0) * k, (z1 - z0) * k, r * k); c.fill(); };
     c.fillStyle = '#a9c98a'; c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-    for (let i = 0; i < 7; i++) { c.fillStyle = ['#97b877', '#8fb06f', '#89a969', '#83a263', '#7f9b60', '#8f9a70', '#a3a282'][i]; c.beginPath(); c.arc(X(MOUNT.x), Z(MOUNT.z), MOUNT.R * (1 - i * 0.11) * k, 0, 7); c.fill(); }
+    for (let i = 0; i < 7; i++) { c.fillStyle = ['#97b877', '#8fb06f', '#89a969', '#83a263', '#7f9b60', '#8f9a70', '#a3a282'][i]; const s = 1 - i * 0.12, e = v => Math.sign(v) * Math.abs(v) ** (2 / 2.6); c.beginPath(); for (let a = 0; a < 6.28; a += 0.1) c.lineTo(X(MOUNT.x + e(Math.cos(a)) * MOUNT.rx * s), Z(MOUNT.z - i * 5 + e(Math.sin(a)) * (MOUNT.rz * s - i * 1.2))); c.fill(); }
     c.strokeStyle = '#6a6c70'; c.lineWidth = 4.6 * k; c.lineCap = 'round'; c.beginPath(); for (const p of ROAD_LINE) c.lineTo(X(p.x), Z(p.z)); c.stroke();
     rect(-32, 12.4, 4, 27, '#8dbb6b', 1.5); rect(-17.6, 6, 4, 14, '#8dbb6b', 1.5); rect(70, 8, 94, 32, '#8dbb6b', 1.5);
     for (const [x0, z0, x1, z1] of [[-XMAX, -4, XMAX, 4], [-XMAX, -50, XMAX, -42], [-XMAX, 58, XMAX, 66], [-4, -46, 4, 0], [-52, 0, -44, 62], [44, 0, 52, 62]]) rect(x0, z0, x1, z1, '#6a6c70');
