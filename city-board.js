@@ -29,12 +29,14 @@ function lines(c, text, maxW) {
 }
 
 // pictures and icons load once and are kept; `done` is called when a new one is ready to be drawn
+// the new City runs in a frame: the photos belong to the app around it
+const FILES = () => { try { return window.TgrFiles || window.parent.TgrFiles || null; } catch (e) { return null; } }, fails = new Map();
 const pics = new Map();
 function pic(key, load, done) {
   let p = pics.get(key);
   if (!p) {
     p = { img: null, wait: new Set() }; pics.set(key, p);
-    const finish = im => { p.img = im; const w = [...p.wait]; p.wait.clear(); if (im) w.forEach(f => f()); else setTimeout(() => pics.delete(key), 15000); };   // a picture that failed is tried again later
+    const finish = im => { p.img = im; const w = [...p.wait]; p.wait.clear(); if (im) w.forEach(f => f()); else { const k = (fails.get(key) || 0) + 1; fails.set(key, k); setTimeout(() => { pics.delete(key); if (k < 6) w.forEach(f => f()); }, 4000 * k); } };   // a picture that failed (not synced yet) is tried again later
     Promise.resolve().then(load).then(u => new Promise((ok, no) => { if (!u) return ok(null); const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = u; }))
       .then(im => {
         if (!im) return finish(null);
@@ -145,7 +147,7 @@ export function drawBoardSnap(cv, snap, opt = {}) {
       shadow(0.14, 16, 6); rr(c, s.x, s.y, s.w, s.h, 6); c.fillStyle = s.bg || '#fff1a8'; c.fill(); plain();
       c.save(); rr(c, s.x, s.y, s.w, s.h, 6); c.clip(); const sz = s.size || 16; c.fillStyle = '#1a1b1e'; c.font = `500 ${sz}px ${FONT}`; lines(c, s.text, s.w - 28).forEach((l, i) => c.fillText(l, s.x + 14, s.y + 14 + (i + 0.5) * sz * 1.35)); c.restore();
     } else if (s.type === 'image') {
-      const im = pic('f' + s.fid, () => window.TgrFiles && window.TgrFiles.url(s.fid), again), k = s.crop || { x: 0, y: 0, w: 1, h: 1 };
+      const im = pic('f' + s.fid, () => FILES() && FILES().url(s.fid), again), k = s.crop || { x: 0, y: 0, w: 1, h: 1 };
       c.save(); c.translate(s.x + s.w / 2, s.y + s.h / 2); if (s.rot) c.rotate(s.rot * Math.PI / 180);
       if (s.shape === 'circle') { c.beginPath(); c.ellipse(0, 0, s.w / 2, s.h / 2, 0, 0, 7); } else rr(c, -s.w / 2, -s.h / 2, s.w, s.h, s.shape === 'round' ? Math.min(s.w, s.h) * 0.12 : 0);
       c.clip(); if (im) c.drawImage(im, k.x * im.width, k.y * im.height, k.w * im.width, k.h * im.height, -s.w / 2, -s.h / 2, s.w, s.h); else { c.fillStyle = 'rgba(127,127,127,.12)'; c.fillRect(-s.w / 2, -s.h / 2, s.w, s.h); }

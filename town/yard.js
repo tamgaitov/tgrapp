@@ -154,7 +154,8 @@ export function makeYard() {
   const folk = makeFolk({ map, uses, solids }, scene, matchMedia('(pointer: coarse)').matches);
   return { name: 'yard', folk, stops: STOPS, areas: AREAS, scene, solids, uses, base: 0, camClip: true, rain: 2.2, far: 620, map, world, homes: world.homes, height: heightAt,
     free: (x, z, y) => inWorld(x, z) && heightAt(x, z) < y + 0.42,
-    step(dt, cam, P, fp, sky) { const c = cam.position, { day, night, dusk } = sky, { cloud, rain: wet, fog, fall, flash } = W, dull = Math.max(cloud, fog), sn = W.cover;
+    // still: a picture for a window, with no people, traffic, rain or snowflakes in it
+    step(dt, cam, P, fp, sky, still) { const c = cam.position, { day, night, dusk } = sky, { cloud, rain: wet, fog, fall } = W, flash = still ? 0 : W.flash, dull = Math.max(cloud, fog), sn = W.cover;
       mixC(skyU.top.value, 0x060b22, 0x2a7ad6, day); mixC(skyU.low.value, 0x1b2340, 0xb4d6f0, day); skyU.low.value.lerp(A.set(0xf09a62), dusk * 0.7 * (1 - dull * 0.7)); skyU.top.value.lerp(A.set(0x5a4a7a), dusk * 0.4 * (1 - dull)); const over = Math.max(0, dull - 0.15) / 0.85;
       mixC(B2, 0x12162a, wet > 0.5 ? 0x7f8b98 : 0xa3adb8, day); skyU.top.value.lerp(B2, over * 0.92); mixC(B2, 0x1c2136, wet > 0.5 ? 0x98a3ad : 0xc0c8ce, day); skyU.low.value.lerp(B2, over * 0.9); if (flash > 0.02) { skyU.top.value.lerp(A.set(0xc8d4ff), flash * 0.7); skyU.low.value.lerp(A.set(0xdfe6ff), flash * 0.6); }
       scene.fog.color.copy(skyU.low.value); scene.background = null; const nf = 1 - 0.93 * fog; scene.fog.near = (24 + 66 * day) * (1 - 0.35 * Math.min(1, wet + fall)) * nf; scene.fog.far = Math.max(48, (125 + 480 * day) * (1 - 0.45 * Math.min(1, wet + fall)) * (1 - 0.88 * fog));
@@ -170,6 +171,7 @@ export function makeYard() {
       const lim = scene.fog.far + 6; for (const o of cells) { const s = o.geometry.boundingSphere; o.visible = Math.hypot(s.center.x - c.x, s.center.z - c.z) - s.radius < lim; }
       const gx = Math.round(P.x / 2) * 2, gz = Math.round(P.z / 2) * 2, gy = Math.round(P.y); sun.position.set(gx + sky.dir[0] * 50, gy + Math.max(0.3, sky.dir[1]) * 50, gz + sky.dir[2] * 50); sun.target.position.set(gx, gy, gz);
       const s = []; for (const l of lamps) { const d = Math.hypot(l[0] - P.x, l[1] - P.y - 3, l[2] - P.z); if (d < 26) s.push([d, l]); } s.sort((a, b) => a[0] - b[0]); near.forEach((p, i) => { if (!s[i]) { p.intensity = 0; return; } const [d, l] = s[i]; p.position.set(l[0], l[1], l[2]); p.intensity = night * 15 * Math.max(0, 1 - d / Math.min(12, (s[2] ? s[2][0] : 99) + 0.01)) ** 0.6; });
+      if (still) rain.visible = flakes.visible = false; for (const f of world.fleet) f.g.visible = !still; if (still) { for (const p of folk.list) p.h.root.visible = false; return; }
       world.step(dt, P); folk.step(dt, cam, P, sky, scene.fog.far, this.live); } };
 }
 export const DOORSTEP = [0, 13.2 - 1.45];
