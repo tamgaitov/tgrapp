@@ -9,6 +9,7 @@ import { kitPut, loadKits, onKits, kitsLoaded, bake, nightMats } from './city-ki
 import { PLOTS, mountH, HOUSES, HOUSE, HOUSE_Z, MATS, MAT, MAT_TABS } from './city-build.js';
 import { buildWorld, BUILDINGS, XMAX, GARAGE } from './city-world.js';
 import { createAnim } from './city-anim.js';
+import { makeFolk } from './city-folk.js';
 
 const SHOPS = ['furniture', 'tech', 'cars', 'clothes', 'realty', 'build', 'barber', 'casino', 'tuning'];
 const SOON = {};
@@ -166,7 +167,7 @@ export function open(api) {
   const root = document.createElement('div'); root.id = 'city';
   root.innerHTML = `<div class="c-load">Loading city…</div>
     <div class="c-top"><div class="c-pill c-coins">${COIN(20)}<span>0</span></div><button class="c-pill c-clock" title="Time of day (tap to skip ahead)"></button><div class="c-pill c-speed"><span>0</span>&nbsp;km/h</div><div class="c-sp"></div>
-      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st<span class="vw"> person</span></button><button class="c-pill c-phone" title="Phone (P)"><svg width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="1" width="12" height="18" rx="2.5"/><path d="M6.5 16h3" stroke-linecap="round"/></svg><span class="vw">Phone</span></button><button class="c-pill c-mapb" title="Map (M)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2Z"/><path d="M9 4v14M15 6v14"/></svg><span class="vw">Map</span></button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
+      <button class="c-pill c-snd" aria-label="Sound"></button><button class="c-pill c-look" title="Switch to the new City">New look</button><button class="c-pill c-editb">Edit room</button><button class="c-pill c-view" title="Switch view (V)">1st<span class="vw"> person</span></button><button class="c-pill c-phone" title="Phone (P)"><svg width="16" height="18" viewBox="0 0 16 20" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="1" width="12" height="18" rx="2.5"/><path d="M6.5 16h3" stroke-linecap="round"/></svg><span class="vw">Phone</span></button><button class="c-pill c-mapb" title="Map (M)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2Z"/><path d="M9 4v14M15 6v14"/></svg><span class="vw">Map</span></button><button class="c-pill c-tbtn">ToDo</button><button class="c-pill c-close" aria-label="Close">×</button></div>
     <div class="c-tasks"></div>
     <div class="c-joy idle"><i></i></div>
     <button class="c-act"></button><button class="c-act2"></button><button class="c-horn">Horn</button><button class="c-jump">Jump</button>
@@ -258,7 +259,7 @@ export function open(api) {
 
   // ---------- player ----------
   const player = new THREE.Group(); scene.add(player);
-  let rig = null; const anim = createAnim();
+  let rig = null, folk = null; const anim = createAnim();
   const PH = { box: (w, h, d, c, x, y, z, g) => box(w, h, d, c, x, y, z, g), cyl: (rt, rb, h, c, x, y, z, seg, g) => cyl(rt, rb, h, c, x, y, z, seg || 8, g),
     ico: (r, c, x, y, z, g) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 0), M(c)); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; } };
   function dress(outfit) {
@@ -892,6 +893,7 @@ export function open(api) {
   $('.c-tbtn').addEventListener('click', () => $('.c-tasks').classList.toggle('on'));
   if (!touch && innerWidth > 700) $('.c-tasks').classList.add('on');
   $('.c-close').addEventListener('click', () => close());
+  if (window.openTown) $('.c-look').addEventListener('click', () => { close(); window.openTown(); }); else $('.c-look').remove();
   let near = null, modalOn = false, toastT = 0;
   const toast = msg => { const t = $('.c-toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600); };
   const act = $('.c-act');
@@ -1722,6 +1724,7 @@ export function open(api) {
       const ob = []; if (!drive) ob.push([player.position.x, player.position.z, 0.5]);
       for (const v of fleet) if (Math.abs(v.z) < 70) for (const q of vehCircles(v)) ob.push(q);
       world.trafficStep(dt, ob);
+      if (kitsLoaded()) { folk = folk || makeFolk({ scene, helpers: PH, blocked, groundAt, say: t => toast(t), touch }); const f = drive && fwd(drive.th); folk.step(dt, camera, player.position, drive ? { x: drive.x, z: drive.z, v: drive.v, fx: f[0], fz: f[1] } : null, night, !drive && !seated); }
       if (!drive && !seated) { const p = player.position, c = world.hitTraffic(p.x, p.z, R * 0.8); // never end up inside a car
         if (c) { const nx = Math.sin(c.th), nz = Math.cos(c.th), side = Math.sign((p.x - c.x) * nx + (p.z - c.z) * nz) || 1; p.x += nx * side * dt * 6; p.z += nz * side * dt * 6; } }
       for (const c of clouds) { c.position.x += dt * 1.2; if (c.position.x > 110) c.position.x = -110; }
@@ -1816,6 +1819,6 @@ export function open(api) {
     root.remove();
     if (api.onClose) api.onClose();
   }
-  return { close, player, world, scene, homeScene, renderer, camera, state, fleet, PL, setClock, setView, getIn, getOut, openMap, sitOn, seats: () => seatsHere(), drv: dt => driveStep(dt), blocked: (x, z, r) => blocked(x, z, r), dress: o => dress(o), spots: () => carSpots(), setBuild, buyHouse, buyPlot, openShop, closeShop, keys, get drive() { return drive; }, get items() { return itemsG.children; }, zoom: k => zoomBy(k), cam: (y, p) => { camYaw = y; if (p) camPitch = p; first = true; }, at: (x, z, hd) => { if (W !== cityW) goTo(cityW, x, z, hd || 0); player.position.set(x, 0, z); heading = hd || 0; gy = groundAt(x, z); first = true; },
+  return { close, folk: () => folk, player, world, scene, homeScene, renderer, camera, state, fleet, PL, setClock, setView, getIn, getOut, openMap, sitOn, seats: () => seatsHere(), drv: dt => driveStep(dt), blocked: (x, z, r) => blocked(x, z, r), dress: o => dress(o), spots: () => carSpots(), setBuild, buyHouse, buyPlot, openShop, closeShop, keys, get drive() { return drive; }, get items() { return itemsG.children; }, zoom: k => zoomBy(k), cam: (y, p) => { camYaw = y; if (p) camPitch = p; first = true; }, at: (x, z, hd) => { if (W !== cityW) goTo(cityW, x, z, hd || 0); player.position.set(x, 0, z); heading = hd || 0; gy = groundAt(x, z); first = true; },
      go: id => enter({ b: BUILDINGS.find(b => b.id === id) || { id, name: id } }), edit: setEdit, pick: id => select(itemsG.children.find(g => g.userData.e.id === id) || null) };
 }

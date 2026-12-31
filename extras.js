@@ -187,6 +187,7 @@
   .th-card { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px; cursor: pointer; display: flex; flex-direction: column;
     gap: 7px; color: var(--text); font-family: inherit; text-align: left; }
   .th-card b { font-size: 13.5px; padding-left: 2px; }
+  .th-card img { display: block; width: 100%; height: 84px; object-fit: cover; border-radius: 8px; }
   .th-card.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
   .th-prev { display: flex; height: 58px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(128,128,128,.25); }
   .th-prev i { width: 28%; display: block; }
@@ -388,6 +389,16 @@
   .rpg-tab.on { color: var(--text); border-bottom-color: var(--accent); }
   .rpg-hero-wrap { display: flex; gap: 18px; align-items: stretch; }
   body.city-app #city { z-index: 1 !important; filter: brightness(.82) saturate(.9); }
+  #city.town { position: fixed; inset: 0; z-index: 10000; background: #1b1512; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #city.town iframe { display: block; width: 100%; height: 100%; border: 0; }
+  .x-look { position: fixed; inset: 0; z-index: 10001; display: grid; place-items: center; overflow-y: auto; padding: 16px; background: rgba(0,0,0,.55); }
+  .x-look > div { width: min(560px, 100%); padding: 20px; border-radius: 14px; background: var(--bg); color: var(--text); box-shadow: 0 24px 70px rgba(0,0,0,.5); }
+  .x-look h3 { margin: 0 0 6px; font-size: 20px; } .x-look p { margin: 0 0 14px; color: var(--text-dim); font-size: 14px; }
+  .xl-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .xl-row button { display: block; padding: 0 0 12px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .xl-row button:hover, .xl-row button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .xl-row img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; } .xl-row b { display: block; margin: 10px 12px 2px; } .xl-row span { display: block; margin: 0 12px; font-size: 12.5px; color: var(--text-dim); }
+  .xl-no { display: block; min-height: 40px; margin: 12px 0 0 auto; padding: 0 14px; border: none; background: none; color: var(--text-dim); font: inherit; cursor: pointer; }
   #city-shade { position: fixed; inset: 0; z-index: 3; }
   #city-frame { position: fixed; z-index: 5; display: flex; overflow: hidden; background: var(--bg); box-shadow: 0 24px 70px rgba(0,0,0,.5); }
   #city-frame > #main, #city-frame > #sidebar { height: auto; max-height: none; }
@@ -769,13 +780,14 @@
   cellsCol.orderBy('filledAt', 'asc').onSnapshot(s => { cells = s.docs.map(d => ({ id: d.id, ...d.data() })); renderAll(); });
   const customCol = SyncDB.collection('customTrophies');
   const settingsCol = SyncDB.collection('appSettings');
-  let customs = [], shelfLayout = {}, profile = {}, widgetCfg = {}, rpg = { owned: [], equipped: {}, spent: 0 };
+  let customs = [], shelfLayout = {}, profile = {}, widgetCfg = {}, rpg = { owned: [], equipped: {}, spent: 0 }, town = null;
   customCol.orderBy('createdAt', 'asc').onSnapshot(s => { customs = s.docs.map(d => ({ id: d.id, ...d.data() })); if (currentPage === 'achievements') renderAll(); });
   settingsCol.orderBy('k', 'asc').onSnapshot(s => {
     const wg = s.docs.find(x => x.id === 'widget'); widgetCfg = wg ? wg.data() : {};
     const d = s.docs.find(x => x.id === 'shelf'); shelfLayout = (d && d.data().slots) || {};
     const pr = s.docs.find(x => x.id === 'profile'); profile = pr ? pr.data() : {};
     const rg = s.docs.find(x => x.id === 'rpg'); rpg = { owned: [], equipped: {}, spent: 0, bonus: 0, claimed: [], chests: 0, ...(rg ? rg.data() : {}) };
+    const tw = s.docs.find(x => x.id === 'town'); town = tw ? tw.data().v || null : null;   // the new City keeps its things here, as text
     if (window.renderProfileCard) window.renderProfileCard();
     if (currentPage === 'profile' && window.renderProfilePage) window.renderProfilePage();
     if (currentPage === 'achievements' && aTab === 'mine' && !dragState) renderAchievements();
@@ -2201,12 +2213,13 @@
   // your City character as a picture (rendered once with three.js, cached until the outfit or look changes)
   const AV_KEY = 'tgr_avatar_v5'; let avBusy = null;
   function heroAv(kind, hgt) {
-    const c = rpg.city || {}, sig = JSON.stringify([c.outfit || null, c.look || null]);
+    // the picture follows the chosen look of the City: each game has its own character
+    const isNew = cityLook() === 'new', c = isNew ? townState() : rpg.city || {}, sig = JSON.stringify([c.outfit || null, c.look || null, ...(isNew ? ['new'] : [])]);
     let cache = null; try { cache = JSON.parse(localStorage.getItem(AV_KEY) || 'null'); } catch (e) {}
     if (cache && cache.sig === sig && cache[kind]) return `<img class="hero-av" src="${cache[kind]}" style="height:${hgt}px" alt="">`;
     if (avBusy !== sig) {
       avBusy = sig;
-      import('./city-avatar.js').then(m => { const r = m.renderAvatar(c.outfit, c.look); try { localStorage.setItem(AV_KEY, JSON.stringify({ sig, ...r })); } catch (e) {} renderAll(); })
+      import(isNew ? './town/avatar.js' : './city-avatar.js').then(m => { const r = m.renderAvatar(c.outfit, c.look); try { localStorage.setItem(AV_KEY, JSON.stringify({ sig, ...r })); } catch (e) {} avBusy = null; renderAll(); })
         .catch(e => console.error(e));
     }
     return `<span class="hero-av-ph" style="height:${hgt}px;width:${Math.round(hgt * (kind === 'head' ? 1 : 0.62))}px"></span>`;
@@ -2267,9 +2280,10 @@
     const wrap = el('div', 'rpg-hero-wrap');
     const stage = el('div', 'rpg-stage', heroAv('full', 300));
     const side = el('div', 'rpg-side');
-    const city = rpg.city || {}, things = (city.home || []).length + (city.inv || []).length, cars = (city.cars || []).length, plots = Object.keys(city.plots || {}).length;
+    const isNew = cityLook() === 'new', T = isNew ? townState() : null, sum = o => Object.values(o || {}).reduce((a, n) => a + n, 0);
+    const city = isNew ? { wardrobe: T.wear || [], cars: T.cars || [], plots: T.homes || {} } : rpg.city || {}, things = isNew ? sum(T.inv) + [T, ...Object.values(T.homes || {})].reduce((a, h) => a + (h.placed || []).filter(p => !String(p[0]).startsWith('st_') && p[0] !== 'board').length, 0) : (city.home || []).length + (city.inv || []).length, cars = (city.cars || []).length, plots = Object.keys(city.plots || {}).length;
     side.innerHTML = `<div class="rpg-wallet">${R.coinSVG(22)}<div><b>${c.balance}</b><span>coins · +${c.today} today</span></div></div>
-      <div class="rpg-mini-stats"><div><b>${(city.wardrobe || []).length}</b><span>Clothes</span></div><div><b>${things}</b><span>Furniture</span></div><div><b>${cars}</b><span>Cars</span></div><div><b>${plots}</b><span>Plots</span></div></div>
+      <div class="rpg-mini-stats"><div><b>${(city.wardrobe || []).length}</b><span>Clothes</span></div><div><b>${things}</b><span>Furniture</span></div><div><b>${cars}</b><span>Cars</span></div><div><b>${plots}</b><span>${isNew ? 'Houses' : 'Plots'}</span></div></div>
       <p class="hero-txt">This is your character from the City. Haircut, skin and eyes are free at the Barber; buy clothes in the Clothes shop. Changes show up here.</p>`;
     const row = el('div', 'rpg-chips');
     [['Change look', 'barber'], ['Clothes shop', 'clothes'], ['Open the city', null]].forEach(([label, where]) => {
@@ -2376,6 +2390,7 @@
       const wasCollapsed = !!(sb && sb.classList.contains('collapsed')), autoWas = window.autoCollapseOnMobile;
       // on the phone and the board the menu starts closed and closes again after you pick a folder
       if (mode !== 'pc' && typeof setCollapsed === 'function') { setCollapsed(true); window.autoCollapseOnMobile = () => setCollapsed(true); }
+      const menu = where.menu && wasCollapsed && innerWidth > 900 && typeof setCollapsed === 'function'; if (menu) setCollapsed(false);   // a wide monitor shows the whole app, menu included
       try {
         if (where.board && window.__tgr && window.__tgr.openBoard) window.__tgr.openBoard(where.board);
         else if (!(currentPage === 'todo' && currentFolderId) && typeof navigateTo === 'function') {
@@ -2399,6 +2414,7 @@
         moved.forEach((n, i) => marks[i].replaceWith(n));
         fr.remove(); shade.remove(); b.remove(); document.body.classList.remove('city-app');
         if (mode !== 'pc' && typeof setCollapsed === 'function') { window.autoCollapseOnMobile = autoWas; setCollapsed(wasCollapsed); }
+        if (menu) setCollapsed(true);
         dispatchEvent(new Event('resize')); back();
       };
       b.onclick = done; shade.onclick = done; addEventListener('keydown', onKey);
@@ -2406,8 +2422,37 @@
     }
   };
   let cityLoading = false;
+  // two looks of the City: the new one (town/, in its own frame) and the blocky one (city.js). They share the coins and the boards
+  const LOOK = 'tgr_city_look', cityLook = () => { try { return localStorage.getItem(LOOK); } catch (e) { return null; } };
+  const setLook = v => { try { localStorage.setItem(LOOK, v); } catch (e) {} const s = document.querySelector('#city-launch .cl-t span'); if (s) s.textContent = lookText(); renderAll(); };
+  const townState = () => { try { return (town && JSON.parse(town)) || {}; } catch (e) { return {}; } };
+  const lookText = () => ({ new: 'New look', old: 'Blocky look' })[cityLook()] || 'Open the game';
+  window.TgrCity.look = cityLook; window.TgrCity.setLook = setLook;
+  function openTown() {
+    if (document.getElementById('city')) return;
+    const root = el('div', 'town'), fr = document.createElement('iframe'); root.id = 'city'; fr.title = 'City'; fr.allow = 'autoplay; fullscreen';
+    const close = () => { try { fr.contentWindow.__leave && fr.contentWindow.__leave(); } catch (e) {} root.remove(); renderAll(); };
+    const C = window.TgrCity, start = C.start; C.start = null;
+    window.TgrTown = {
+      load: () => { try { return town ? JSON.parse(town) : null; } catch (e) { return null; } },
+      save: s => { const v = JSON.stringify(s); if (v !== town) { town = v; settingsCol.doc('town').set({ k: 'town', v }); } },
+      start, balance: C.balance, spend: n => C.buy(Math.round(n), rpg.city || {}), earn: C.win, tasks: C.tasks, boards: C.boards, mainFolder: C.mainFolder, boardSnap: C.boardSnap, openApp: (w, back) => C.openApp(w, () => { back(); fr.focus(); }),
+      exit: close, classic: () => { close(); setLook('old'); openCity(); }
+    };
+    fr.src = './town/index.html'; fr.addEventListener('load', () => fr.focus());
+    root.appendChild(fr); document.body.appendChild(root);
+  }
+  window.openTown = () => { setLook('new'); openTown(); };
+  function pickLook() {
+    const back = el('div', 'x-look'); back.innerHTML = `<div role="dialog" aria-modal="true" aria-label="City look"><h3>Which City?</h3><p>You can switch any time inside the game. Coins and boards are shared, homes are separate.</p>
+      <div class="xl-row"><button data-v="new"><img src="./assets/city/look-new.jpg" alt=""><b>New look</b><span>PS2-style town with seasons and weather</span></button><button data-v="old"><img src="./assets/city/look-old.jpg" alt=""><b>Blocky look</b><span>The first City</span></button></div><button class="xl-no">Cancel</button></div>`;
+    const done = v => { removeEventListener('keydown', key, true); back.remove(); if (v) { setLook(v); openCity(); } }, key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(); } };
+    back.addEventListener('click', e => { const b = e.target.closest('button'); if (e.target === back || b) done(b && b.dataset.v); }); addEventListener('keydown', key, true); document.body.appendChild(back); back.querySelector('button').focus();
+  }
   function openCity() {
     if (cityLoading || document.getElementById('city')) return;
+    const l = cityLook(); if (l === 'new') { openTown(); return; }
+    if (!l && !window.TgrCity.start) { pickLook(); return; }
     cityLoading = true;
     import('./city.js').then(m => m.open(window.TgrCity))
       .catch(err => { console.error(err); alert('Could not load the city. Check your connection and try again.'); })
@@ -2424,7 +2469,7 @@
     <path d="M0 37H48V48H0Z" fill="#62b456"/><path d="M14 25H34V41H14Z" fill="#fff6e3"/><path d="M10.5 26.5L24 14L37.5 26.5Z" fill="#e2553f"/>
     <path d="M21.5 32H26.5V41H21.5Z" fill="#8a5636"/><path d="M16 30h4v4h-4zM28 30h4v4h-4z" fill="#6fbdf0"/><path d="M0 41H48V48H0Z" fill="#4b5059"/>
     <path d="M4 44.5H12M20 44.5H28M36 44.5H44" stroke="#fff" stroke-width="1.3"/></g></svg>`;
-  const cityBtn = el('button', '', CITY_ICON + `<span class="cl-t"><b>City</b><span>Open the game</span></span>
+  const cityBtn = el('button', '', CITY_ICON + `<span class="cl-t"><b>City</b><span>${lookText()}</span></span>
     <svg class="cl-go" width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M6 3L11 8L6 13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`);
   cityBtn.id = 'city-launch'; cityBtn.type = 'button';
   cityBtn.addEventListener('click', () => openCityAt(null));
@@ -4063,6 +4108,8 @@
       <p class="a-m-sub" style="margin:4px 0 0">Background picture (this device)</p>
       <div class="bg-row"><button class="x-btn" id="set-bg">${document.body.classList.contains('has-bgimg') ? 'Change picture' : 'Choose picture'}</button>
         ${document.body.classList.contains('has-bgimg') ? '<button class="x-btn ghost-danger" id="set-bg-rm">Remove</button><input type="range" id="set-bg-op" min="0.05" max="0.5" step="0.01" aria-label="Picture visibility">' : ''}</div>
+      <p class="a-m-sub" style="margin:4px 0 0">City game look (this device)</p>
+      <div class="th-grid" id="set-city">${[['new', 'New look'], ['old', 'Blocky look']].map(([v, n]) => `<button class="th-card${window.TgrCity.look() === v ? ' on' : ''}" data-v="${v}" aria-pressed="${window.TgrCity.look() === v}"><img src="./assets/city/look-${v}.jpg" alt=""><b>${n}</b></button>`).join('')}</div>
       <p class="a-m-sub" style="margin:4px 0 0">Sync</p>
       <button class="x-btn" id="set-sync" style="text-align:left">Sync with GitHub</button>
       <p class="a-m-sub" style="margin:4px 0 0">Widget</p>
@@ -4078,6 +4125,7 @@
       b.addEventListener('click', () => { applyTheme(t.id); openSettings(); });
       grid.appendChild(b);
     });
+    setModal.querySelectorAll('#set-city button').forEach(b => b.addEventListener('click', () => { window.TgrCity.setLook(b.dataset.v); setModal.querySelectorAll('#set-city button').forEach(q => { q.classList.toggle('on', q === b); q.setAttribute('aria-pressed', q === b); }); }));
     setModal.querySelector('.th-system').addEventListener('click', () => { applyTheme(null); openSettings(); });
     setModal.querySelector('#set-sync').addEventListener('click', () => { setModal.classList.remove('open'); document.getElementById('sync-btn').click(); });
     setModal.querySelector('#set-widget').addEventListener('click', () => openWidgetPanel());

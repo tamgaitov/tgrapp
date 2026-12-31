@@ -1,0 +1,12 @@
+// The way to the real TGRAPP when the game runs inside it (a frame of the same site): coins, saved state, boards, the app itself on a computer.
+export const APP = (() => { try { return window.parent !== window && window.parent.TgrTown || null; } catch (e) { return null; } })();
+let draw = null; if (APP) import('../city-board.js').then(m => { draw = m.drawBoardSnap; for (const f of ready) f(); }).catch(e => console.error(e));
+const ready = []; export const onDraw = f => { ready.push(f); if (draw) f(); };
+const snap = () => { const f = APP.mainFolder(); return f && APP.boardSnap(f) || { name: 'ToDo', cards: APP.tasks(12).map((t, i) => ({ id: 't' + i, x: (i % 3) * 240, y: (i / 3 | 0) * 100, text: t })) }; };
+let last = ''; export const boardChanged = () => { if (!draw) return false; let s = ''; try { s = JSON.stringify([snap(), APP.boards()]); } catch (e) { return false; } if (s === last) return false; last = s; return true; };
+export function paintBoard(cv, again) { if (!draw) return; try { draw(cv, snap(), { again }); } catch (e) { console.error(e); } }
+// the monitor: the app's window with its menu on the left and the open board
+export function paintApp(cv, again) { const g = cv.getContext('2d'), W = cv.width, H = cv.height, side = Math.round(W * 0.24), top = Math.round(H * 0.07), s = snap(), t = s.theme || {}; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+  if (draw) { const b = paintApp.c ||= document.createElement('canvas'); b.width = W - side; b.height = H - top; paintBoard(b, again); g.drawImage(b, side, top); }
+  g.fillStyle = t.el || '#fff'; g.fillRect(side, 0, W - side, top); g.fillStyle = t.text || '#1a1b1e'; g.font = `700 ${Math.round(top * 0.5)}px Arial`; g.fillText((s.name || 'ToDo').slice(0, 34), side + 12, top * 0.68);
+  g.fillStyle = '#16181d'; g.fillRect(0, 0, side, H); g.fillStyle = '#fff'; g.font = `700 ${Math.round(H * 0.042)}px Arial`; g.fillText('TGRAPP', 12, H * 0.07); g.font = `${Math.round(H * 0.032)}px Arial`; const L = APP.boards().map(b => b.name); ['Profile', 'ToDo', ...L].slice(0, 13).forEach((n, i) => { const y = H * (0.14 + i * 0.062); if (n === s.name) { g.fillStyle = '#2c3342'; g.fillRect(6, y - H * 0.036, side - 12, H * 0.052); } g.fillStyle = n === s.name ? '#fff' : '#a9afbb'; g.save(); g.beginPath(); g.rect(0, 0, side - 8, H); g.clip(); g.fillText(n, i > 1 ? 22 : 12, y); g.restore(); }); }
