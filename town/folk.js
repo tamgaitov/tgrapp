@@ -24,7 +24,7 @@ export function makeFolk(yard, scene, touch) {
     const r = q.r, t = Math.random(), s = 0.5 + p.side * 0.7; let x = r[0] + (r[2] - r[0]) * (q.wide ? t : s), z = r[1] + (r[3] - r[1]) * (q.wide ? s : t); const far = 45; x = Math.max(p.x - far, Math.min(p.x + far, x)); z = Math.max(p.z - far, Math.min(p.z + far, z)); p.way = [inset(r, x, z)]; }
   let make = 0;
   return { list: folk, say: null, danger: null, step(dt, cam, P, sky, far, live) { fr.setFromProjectionMatrix(M.multiplyMatrices(cam.projectionMatrix, M.copy(cam.matrixWorld).invert()));
-      if (folk.length < N && (make -= dt) < 0) { make = 0.12; const p = { i: folk.length, h: makeHero(), pace: 1.15 + Math.random() * 0.45 }; p.h.root.rotation.order = 'YXZ'; folk.push(p); outfit(p); scene.add(p.h.root); place(p, P, true); }
+      if (folk.length < N && (make -= dt) < 0) { make = 0.12; const p = { i: folk.length, h: makeHero(null), pace: 1.15 + Math.random() * 0.45 }; p.h.root.rotation.order = 'YXZ'; folk.push(p); outfit(p); scene.add(p.h.root); place(p, P, true); }
       const crowd = sky.night > 0.9 ? N * 0.5 : N, rain = W.rain > 0.35; make -= dt;
       for (const p of folk) { const root = p.h.root; if (p.season !== seasonNow() && make < 0) { make = 0.5; outfit(p); } if (p.i >= crowd && (!p.on || !seen(p.x, p.z))) { stand(p); p.on = false; root.visible = false; continue; }
         const dp = Math.hypot(p.x - P.x, p.z - P.z); if (!p.on || dp > 58) { if ((p.t = (p.t || 0) - dt) < 0) { p.t = 0.5 + Math.random(); place(p, P, dp > 90 && p.on); } if (!p.on) { root.visible = false; continue; } }
