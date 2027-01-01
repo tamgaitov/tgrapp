@@ -2214,7 +2214,7 @@
   const AV_KEY = 'tgr_avatar_v5'; let avBusy = null;
   function heroAv(kind, hgt) {
     // the picture follows the chosen look of the City: each game has its own character
-    const isNew = cityLook() === 'new', c = isNew ? townState() : rpg.city || {}, sig = JSON.stringify([c.outfit || null, c.look || null, ...(isNew ? ['new3'] : [])]);
+    const isNew = cityLook() === 'new', c = isNew ? townState() : rpg.city || {}, sig = JSON.stringify([c.outfit || null, c.look || null, ...(isNew ? ['new4'] : [])]);
     let cache = null; try { cache = JSON.parse(localStorage.getItem(AV_KEY) || 'null'); } catch (e) {}
     if (cache && cache.sig === sig && cache[kind]) return `<img class="hero-av" src="${cache[kind]}" style="height:${hgt}px" alt="">`;
     if (avBusy !== sig) {

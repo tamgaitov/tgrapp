@@ -2,7 +2,7 @@
 // Pose = numbers (foot targets, arm angles, lean). States are mixed as numbers, then the legs are solved so that feet reach their targets.
 import * as THREE from 'three';
 import { rng, toTex, grainy, mat, noise } from './tex.js';
-import { makeHead, TALL } from './head.js';
+import { makeHead, TALL, facet } from './head.js';
 import { W, START, SKINS } from './wear.js';
 
 const HIP = 0.93, KNEE = 0.5, ANK = 0.085, L1 = HIP - KNEE, L2 = KNEE - ANK;
@@ -17,7 +17,7 @@ const IDX = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
 // a tube through rings [y, x, z, rx, rz, bone, bone2, share of bone2]; its vertices follow the bones
 function shell(tubes, seg = 8) {
   const pos = [], uv = [], si = [], sw = [], idx = [], seams = [];
-  for (const { rings, seg: s = seg, cap0, cap1, jit = 0, seed = 3, pow = 1 } of tubes) {
+  for (const { rings, seg: s = seg, cap0, cap1, jit = 0.11, seed = 3, pow = 1 } of tubes) {
     const r = rng(seed), base = pos.length / 3, n = s + 1;
     rings.forEach(([y, x, z, rx, rz, b, b2, k = 0], j) => {
       const js = Array.from({ length: s }, () => 1 + (r() - 0.5) * jit);
@@ -28,7 +28,7 @@ function shell(tubes, seg = 8) {
     });
     rings.forEach((_, j) => seams.push([base + j * n, base + j * n + s]));
     const up = rings[1][0] > rings[0][0];
-    for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < s; i++) { const a = base + j * n + i, b = a + 1, c = a + n, d = c + 1; up ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d); }
+    for (let j = 0; j < rings.length - 1; j++) for (let i = 0; i < s; i++) { const a = base + j * n + i, b = a + 1, c = a + n, d = c + 1; (i + j) % 2 ? (up ? idx.push(a, b, c, b, d, c) : idx.push(a, c, b, b, c, d)) : (up ? idx.push(a, b, d, a, d, c) : idx.push(a, d, b, a, c, d)); }
     for (const [on, j] of [[cap0, 0], [cap1, rings.length - 1]]) if (on) {
       const [y, x, z, , , b, b2, k = 0] = rings[j], c = pos.length / 3; pos.push(x, y + (on === true ? 0 : on), z); uv.push(0.5, y * 1.2); si.push(IDX[b], IDX[b2 || b], 0, 0); sw.push(1 - k, k, 0, 0);
       for (let i = 0; i < s; i++) { const a = base + j * n + i; ((j === 0) === up) ? idx.push(a + 1, a, c) : idx.push(a, a + 1, c); }
@@ -49,11 +49,11 @@ export function makeHero(outfit = START, look = LOOK) {
   for (const [n, p, x, y, z] of BONES) { const b = new THREE.Bone(); b.name = n; const q = p && BONES[IDX[p]]; b.position.set(x - (q ? q[2] : 0), y - (q ? q[3] : 0), z - (q ? q[4] : 0)); (p ? B[p] : root).add(b); B[n] = b; list.push(b); }
   root.updateMatrixWorld(true);
   const skel = new THREE.Skeleton(list), I = new THREE.Matrix4();
-  const add = (g, m) => { const s = new THREE.SkinnedMesh(g, m); s.bind(skel, I); s.frustumCulled = false; s.castShadow = s.receiveShadow = true; root.add(s); return s; };
-  const fix = (bone, geo, m, x, y, z) => { const o = new THREE.Mesh(geo, m); const b = BONES[IDX[bone]]; o.position.set(x - b[2], y - b[3], z - b[4]); o.castShadow = o.receiveShadow = true; B[bone].add(o); return o; };
+  const add = (g, m) => { const s = new THREE.SkinnedMesh(facet(g, m), m); s.bind(skel, I); s.frustumCulled = false; s.castShadow = s.receiveShadow = true; root.add(s); return s; };
+  const fix = (bone, geo, m, x, y, z) => { const o = new THREE.Mesh(facet(geo, m), m); const b = BONES[IDX[bone]]; o.position.set(x - b[2], y - b[3], z - b[4]); o.castShadow = o.receiveShadow = true; B[bone].add(o); return o; };
 
-  const soft = t => { t.magFilter = THREE.LinearFilter; return t; };
-  const tx = (c, o = {}, rx = 1, ry = 1, fo = folds(rx, ry)) => mat(soft(toTex(grainy(o.px || 128, o.px || 128, c, { stain: 12, seed: 9, ...o, grain: Math.min(5, (o.grain ?? 9) * 0.4), f: (u, v, p, r) => { p = (o.f && o.f(u, v, p, r)) || p; const k = fo[(v * 128 | 0) * 128 + (u * 128 | 0)]; return [p[0] * k, p[1] * k, p[2] * k]; } }), rx, ry)));
+  const soft = t => t;   // pixels stay visible
+  const tx = (c, o = {}, rx = 1, ry = 1, fo = folds(rx, ry)) => mat(soft(toTex(grainy(o.px || 128, o.px || 128, c, { stain: 12, seed: 9, ...o, grain: Math.min(15, 6 + (o.grain ?? 9) * 0.5), f: (u, v, p, r) => { p = (o.f && o.f(u, v, p, r)) || p; const k = fo[(v * 128 | 0) * 128 + (u * 128 | 0)]; return [p[0] * k, p[1] * k, p[2] * k]; } }), rx, ry)));
   // patterns; the body texture runs once round the waist (0.5 = front) and by height
   const PAT = { stripes: c2 => ({ f: (u, v, p) => v * 9 % 1 < 0.42 ? c2.map((q, i) => q + (p[1] % 9) - 4) : p }), plaid: () => ({ f: (u, v, p) => { const a = u * 4 % 1 < 0.45, b = v * 6 % 1 < 0.45, k = a && b ? 0.42 : a || b ? 0.72 : 1.12, l = Math.abs(u * 4 % 1 - 0.7) < 0.05 || Math.abs(v * 6 % 1 - 0.7) < 0.05 ? 46 : 0; return p.map(q => q * k + l); } }),
     camo: () => { const n = noise(33, 5), m = noise(34, 7); return { f: (u, v, p) => n(u, v) > 0.58 ? [52, 56, 40] : m(u, v) > 0.6 ? [122, 112, 78] : p }; }, denim: () => ({ grain: 20, stain: 30, f: (u, v, p) => { const k = Math.sin((u + v) * 200) * 5; return [p[0] + k, p[1] + k, p[2] + k]; } }) };
@@ -62,7 +62,7 @@ export function makeHero(outfit = START, look = LOOK) {
   const keep = o => { worn.push(o); return o; };
   const sleeve = (s, e = 0) => ({ seg: 11, seed: 30 + s, rings: [[1.456 + e * 0.4, s * 0.11, -0.002, 0.0276 + e, 0.0502 + e, 'chest'], [1.433 + e * 0.4, s * 0.171, 0, 0.0405 + e, 0.0558 + e, 'chest', side(s)[0], 0.5], [1.385, s * 0.205, 0, 0.0488 + e, 0.0586 + e, side(s)[0]], [1.3, s * 0.219, 0, 0.0524 + e, 0.0605 + e, side(s)[0]], [1.215, s * 0.229, 0, 0.0561 + e, 0.0632 + e, side(s)[0]]] });
   const longArm = (s, e = 0) => { const [u, f, h] = side(s), a = sleeve(s, e); a.rings.pop(); a.rings.push([1.22, s * 0.229, 0, 0.0489 + e, 0.0536 + e, u], [1.15, s * 0.235, 0, 0.0451 + e, 0.0489 + e, u, f, 0.5], [1.07, s * 0.241, 0.002, 0.0451 + e, 0.0489 + e, f], [0.98, s * 0.247, 0.002, 0.0414 + e, 0.0451 + e, f], [0.915, s * 0.251, 0.002, 0.042 + e * 0.6, 0.046 + e * 0.6, f], [0.895, s * 0.252, 0.002, 0.031, 0.037, f, h, 0.4]); return a; };
-  const torso = (e = 0, hem = 0.885, neck = 0) => ({ seg: 18, seed: 4, pow: 0.9, rings: [[hem, 0, 0, 0.178 + e, 0.134 + e, 'hips'], [0.985, 0, 0, 0.168 + e, 0.124 + e, 'hips', 'spine', 0.3], [1.09, 0, 0, 0.16 + e, 0.116 + e, 'spine'], [1.19, 0, 0.003, 0.162 + e, 0.115 + e, 'spine', 'chest', 0.6],
+  const torso = (e = 0, hem = 0.885, neck = 0) => ({ seg: 16, seed: 4, jit: 0.07, pow: 0.9, rings: [[hem, 0, 0, 0.178 + e, 0.134 + e, 'hips'], [0.985, 0, 0, 0.168 + e, 0.124 + e, 'hips', 'spine', 0.3], [1.09, 0, 0, 0.16 + e, 0.116 + e, 'spine'], [1.19, 0, 0.003, 0.162 + e, 0.115 + e, 'spine', 'chest', 0.6],
     [1.285, 0, 0.004, 0.169 + e, 0.117 + e, 'chest'], [1.355, 0, 0.003, 0.17 + e, 0.114 + e, 'chest'], [1.405, 0, -0.001, 0.163 + e, 0.104 + e, 'chest'], [1.443, 0, -0.005, 0.137 + e * 0.6, 0.092 + e, 'chest'], [1.472, 0, -0.008, 0.101 + e * 0.5, 0.08 + e * 0.6, 'chest'], [1.494 + neck, 0, -0.01, 0.075 + e * 0.4, 0.071 + e * 0.4, 'chest', 'neck', 0.3]] });
   const lump = (bone, geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { if ((bone === 'chest' || bone === 'spine') && z > 0.12 && z < 0.16) z += 0.004; const o = keep(fix(bone, geo, typeof m === 'number' ? new THREE.MeshLambertMaterial({ color: m }) : m, x, y, z)); o.rotation.set(rx, ry, rz); return o; };
   const BX = (...a) => new THREE.BoxGeometry(...a);
@@ -74,7 +74,7 @@ export function makeHero(outfit = START, look = LOOK) {
     // open jackets: the shirt shows down the middle
     jacket(w) { const m = tx(w.c, { grain: 12, stain: 20, f: (u, v, p) => { const d = Math.abs(u - 0.5); return d < 0.055 ? w.c2 : d < 0.068 ? p.map(q => q * 0.5) : p; } }), a = tx(w.c, { grain: 12, stain: 20 }); m.side = a.side = THREE.DoubleSide; keep(add(shell([torso(0.016, 0.9)]), m)); keep(add(shell([longArm(1, 0.009), longArm(-1, 0.009), { seg: 10, rings: [[1.455, 0, -0.012, 0.13, 0.1, 'chest'], [1.52, 0, -0.016, 0.1, 0.092, 'chest']] }]), a)); for (const s of [-1, 1]) lump('chest', BX(0.06, 0.05, 0.01), a, s * 0.09, 1.31, 0.138, 0, s * 0.35); },
     puffer(w) { const m = tx(w.c, { grain: 8, f: (u, v, p) => { const k = Math.abs(u - 0.5) < 0.008 ? 0.4 : 1; return p.map(q => q * k); } }); m.side = THREE.DoubleSide; const puff = t => { const r = []; t.rings.forEach((q, i) => { if (i) { const o = t.rings[i - 1]; r.push(q.map((v, k) => typeof v === 'number' && k < 5 ? (v + o[k]) / 2 - (k > 2 ? 0.013 : 0) : v)); } r.push(q); }); t.rings = r; return t; }; keep(add(shell([puff(torso(0.036, 0.885, 0.035)), puff(longArm(1, 0.022)), puff(longArm(-1, 0.022))]), m)); },
-    suit(w) { const m = tx(w.c, { px: 384, grain: 6, stain: 8, f: (u, v, p) => { const d = Math.abs(u - 0.5), y = (1 - v) / 1.2 + (v < 0.2 ? 0.8333 : 0.8333), k = Math.max(0, (y - 1.17) / 0.32); return y > 1.17 && d < 0.085 * k ? (d < 0.016 ? w.c2 : [204, 202, 196]) : y > 1.13 && d < 0.085 * k + 0.028 ? p.map(q => q * 0.72) : d < 0.006 ? p.map(q => q * 0.6) : p; } }), a = tx(w.c, { grain: 6, stain: 8 }); m.side = a.side = THREE.DoubleSide; keep(add(shell([torso(0.013, 0.84)]), m)); keep(add(shell([longArm(1, 0.004), longArm(-1, 0.004)]), a)); keep(add(shell([{ seg: 10, rings: [[1.47, 0, -0.01, 0.085, 0.079, 'chest'], [1.522, 0, -0.012, 0.07, 0.07, 'neck']] }]), tx([204, 202, 196], {}, 1, 1))); }
+    suit(w) { const m = tx(w.c, { px: 256, grain: 6, stain: 8, f: (u, v, p) => { const d = Math.abs(u - 0.5), y = (1 - v) / 1.2 + (v < 0.2 ? 0.8333 : 0.8333), k = Math.max(0, (y - 1.17) / 0.32); return y > 1.17 && d < 0.085 * k ? (d < 0.016 ? w.c2 : [204, 202, 196]) : y > 1.13 && d < 0.085 * k + 0.028 ? p.map(q => q * 0.72) : d < 0.006 ? p.map(q => q * 0.6) : p; } }), a = tx(w.c, { grain: 6, stain: 8 }); m.side = a.side = THREE.DoubleSide; keep(add(shell([torso(0.013, 0.84)]), m)); keep(add(shell([longArm(1, 0.004), longArm(-1, 0.004)]), a)); keep(add(shell([{ seg: 10, rings: [[1.47, 0, -0.01, 0.085, 0.079, 'chest'], [1.522, 0, -0.012, 0.07, 0.07, 'neck']] }]), tx([204, 202, 196], {}, 1, 1))); }
   };
   const pelvis = { seg: 14, pow: 0.86, rings: [[1.0, 0, 0, 0.145, 0.104, 'hips'], [0.93, 0, 0, 0.162, 0.114, 'hips'], [0.86, 0, 0, 0.158, 0.116, 'hips'], [0.81, 0, 0, 0.09, 0.08, 'hips']] };
   const LEG = { sweat: [[0.8, 0.089, 0.104], [0.68, 0.081, 0.093], [0.57, 0.075, 0.084, 0.12], [0.5, 0.072, 0.08, 0.5], [0.43, 0.071, 0.081], [0.31, 0.069, 0.08], [0.19, 0.066, 0.076], [0.125, 0.064, 0.074], [0.09, 0.046, 0.054, 0.4, 1]], jeans: [[0.8, 0.086, 0.1], [0.68, 0.077, 0.088], [0.57, 0.069, 0.078, 0.12], [0.5, 0.065, 0.074, 0.5], [0.43, 0.064, 0.074], [0.31, 0.062, 0.072], [0.19, 0.062, 0.072], [0.085, 0.065, 0.078]],
@@ -95,13 +95,13 @@ export function makeHero(outfit = START, look = LOOK) {
     backpack(w) { const m = tx(rgb(w.c), { grain: 14, stain: 20 }), d = tx(rgb(w.c).map(q => q * 0.7)); const g = BX(0.3, 0.42, 0.15, 3, 3, 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 0.21, z = p.getZ(i); p.setX(i, p.getX(i) * (1 - Math.max(0, y) ** 3 * 0.25)); if (z < 0) p.setZ(i, z * (1 - y * y * 0.35)); } g.computeVertexNormals(); lump('chest', g, m, 0, 1.24, -0.225); lump('chest', BX(0.22, 0.17, 0.05), d, 0, 1.15, -0.315); for (const s of [-1, 1]) { lump('chest', BX(0.045, 0.3, 0.012), d, s * 0.105, 1.31, 0.142, -0.08); lump('chest', BX(0.045, 0.014, 0.25), d, s * 0.105, 1.468, 0.01, 0.1); } }
   };
   const rgb = c => [c >> 16, c >> 8 & 255, c & 255];
-  const put = (h, geo, m, x, y, z, rx = 0, ry = 0, rz = 0, sc, two) => { const o = new THREE.Mesh(geo, typeof m === 'number' ? new THREE.MeshLambertMaterial({ color: m }) : m); if (two) o.material.side = THREE.DoubleSide; o.position.set(x, y - 1.575 + Math.min(0.07, Math.max(0, y - 1.708)) * TALL, z); o.rotation.set(rx, ry, rz); if (sc) o.scale.set(...sc); o.castShadow = o.receiveShadow = true; h.add(o); return o; };
+  const put = (h, geo, m, x, y, z, rx = 0, ry = 0, rz = 0, sc, two) => { const o = new THREE.Mesh(geo, typeof m === 'number' ? new THREE.MeshLambertMaterial({ color: m }) : m); o.geometry = facet(o.geometry, o.material); if (two) o.material.side = THREE.DoubleSide; o.position.set(x, y - 1.575 + Math.min(0.07, Math.max(0, y - 1.708)) * TALL, z); o.rotation.set(rx, ry, rz); if (sc) o.scale.set(...sc); o.castShadow = o.receiveShadow = true; h.add(o); return o; };
   const dome = (h, m, rx, ry, rz, y) => put(h, new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, y, -0.006, 0, 0, 0, [rx, ry, rz]);
   let lastSkin = null, headKey = '', headG = null;
   // outfit: { top, bottom, shoes, hat, acc } ids; look: { skin, eyes, hair, hairc, beard } numbers and ids
   function dress(outfit, look) {
     for (const o of worn) { o.removeFromParent(); o.geometry.dispose(); if (o.material.map && o.material !== skin && o.material !== skinS) o.material.map.dispose(); } worn = [];
-    if (lastSkin !== look.skin) { lastSkin = look.skin; for (const o of base) { o.removeFromParent(); o.geometry.dispose(); } base = []; skin = mat(soft(toTex(grainy(64, 64, SKINS[look.skin], { grain: 3, stain: 16, seed: 5 }), 1, 1))); skinS = mat(skin.map); headKey = '';
+    if (lastSkin !== look.skin) { lastSkin = look.skin; for (const o of base) { o.removeFromParent(); o.geometry.dispose(); } base = []; skin = mat(soft(toTex(grainy(32, 128, SKINS[look.skin], { grain: 24, stain: 18, seed: 5 }), 1, 1))); skinS = mat(skin.map); headKey = '';
       const skinArm = s => { const [u, f, h] = side(s); return { seg: 10, cap1: true, seed: 40 + s, rings: [[1.32, s * 0.215, 0, 0.041, 0.045, u], [1.22, s * 0.229, 0, 0.04, 0.044, u], [1.15, s * 0.235, 0, 0.037, 0.04, u, f, 0.5],
         [1.08, s * 0.240, 0.002, 0.04, 0.043, f], [0.98, s * 0.247, 0.002, 0.034, 0.037, f], [0.905, s * 0.252, 0.002, 0.0255, 0.031, f, h, 0.5], [0.87, s * 0.253, 0.004, 0.024, 0.044, h], [0.835, s * 0.254, 0.004, 0.021, 0.049, h], [0.812, s * 0.252, 0.003, 0.0145, 0.044, h]] }; };
       const fingers = s => [[0.036, 0.082, 'fi'], [0.014, 0.092, 'fi'], [-0.008, 0.087, 'fk'], [-0.029, 0.071, 'fk']].map(([z, l, b]) => { const n = b + (s > 0 ? 'L' : 'R'); return { seg: 6, cap1: true, rings: [[0.826, s * 0.253, z, 0.0142, 0.0142, n], [0.822 - l * 0.5, s * 0.248, z, 0.0132, 0.0132, n], [0.822 - l, s * 0.233, z, 0.0098, 0.0105, n]] }; });
@@ -109,7 +109,7 @@ export function makeHero(outfit = START, look = LOOK) {
       for (const s of [1, -1]) { const t = fix(s > 0 ? 'haL' : 'haR', (() => { const g = new THREE.CapsuleGeometry(0.0135, 0.042, 3, 7); return g; })(), skin, s * 0.246, 0.838, 0.052); t.rotation.x = -0.45; base.push(t); } }
     const top = W[outfit.top], bot = W[outfit.bottom], sh = W[outfit.shoes], hat = W[outfit.hat], acc = W[outfit.acc];
     TOPS[top.style](top);
-    { const o = bot.tex ? PAT[bot.tex]() : { grain: 16, stain: 26, seed: 11 }, m = tx(bot.c, o, 2, 2), k = bot.style; m.side = THREE.DoubleSide; keep(add(shell([pelvis, leg(1, k), leg(-1, k)]), m)); if (k === 'shorts') keep(add(shell([leg(1, 'skin'), leg(-1, 'skin')]), skin));
+    { const o = bot.tex ? PAT[bot.tex]() : { grain: 16, stain: 26, seed: 11 }, m = tx(bot.c, o, 1, 1), k = bot.style; m.side = THREE.DoubleSide; keep(add(shell([pelvis, leg(1, k), leg(-1, k)]), m)); if (k === 'shorts') keep(add(shell([leg(1, 'skin'), leg(-1, 'skin')]), skin));
       for (const s of [1, -1]) { const [t, h] = legB(s); if (bot.pockets) lump(t, BX(0.03, 0.15, 0.11), m, s * 0.178, 0.63, 0); if (bot.c2) { lump(t, BX(0.006, 0.3, 0.02), 0xc8c8c4, s * 0.18, 0.7, 0, 0, 0, s * -0.05); lump(h, BX(0.006, 0.32, 0.02), 0xc8c8c4, s * 0.163, 0.32, 0); } } }
     { const sock = tx([206, 204, 198], { grain: 12, stain: 20, seed: 15 }), k = sh.style, B0 = k === 'boots';
       for (const s of [1, -1]) { const [, h, f] = legB(s), x = s * 0.092; if (k === 'socks' || k === 'slides') { lump(f, foot.clone(), sock, x, 0.041, 0.055); if (bot.style === 'shorts') keep(add(shell([{ seg: 9, rings: [[0.17, x, 0, 0.044, 0.05, h], [0.1, x, 0, 0.038, 0.044, h], [0.06, x, 0.004, 0.036, 0.046, f]] }]), sock)); if (k === 'slides') { lump(f, BX(0.098, 0.014, 0.275), 0x2a2c30, x, 0.007, 0.056); lump(f, BX(0.102, 0.02, 0.075), sh.c, x, 0.075, 0.092, 0.3); lump(f, BX(0.012, 0.055, 0.075), sh.c, x + 0.046, 0.045, 0.092); lump(f, BX(0.012, 0.055, 0.075), sh.c, x - 0.046, 0.045, 0.092); } }
@@ -120,7 +120,7 @@ export function makeHero(outfit = START, look = LOOK) {
     const extra = new THREE.Group(); if (hat) HATS[hat.style](hat, extra); if (acc) (['glasses', 'shades', 'phones'].includes(acc.style) ? ACC[acc.style](acc, extra) : ACC[acc.style](acc)); extra.children.slice().forEach(o => { B.head.add(o); keep(o); });
   }
   if (outfit) dress(outfit, look);
-  B.head.position.y -= 0.018; B.head.scale.setScalar(1.06);
+  B.head.position.y -= 0.043; B.head.scale.setScalar(1.06);
   return { root, B, dress, animate: animator(root, B) };
 }
 
